@@ -302,14 +302,29 @@ export function validateGraph(raw: unknown): ValidateResult {
   const start = isNonEmptyString(raw.start) ? raw.start : undefined;
   if (start === undefined) errors.push('graph.start: expected a non-empty string');
 
-  if (!Array.isArray(raw.nodes)) {
-    errors.push('graph.nodes: expected an array');
+  // Two authoring shapes are accepted. The canonical one is an array of nodes
+  // that each carry their own `id`, because that is the only form in which a
+  // duplicate id can survive JSON.parse and therefore be reported. The build
+  // prompt's §6 example instead keys nodes by id, and the authored content in
+  // src/content/district-01/dialogue/ is written that way — so an id-keyed
+  // object is normalised into the array form here, taking each key as the id.
+  // Duplicates are structurally impossible in that shape, which is exactly why
+  // the array form remains canonical.
+  let rawNodes: unknown[];
+  if (Array.isArray(raw.nodes)) {
+    rawNodes = raw.nodes;
+  } else if (isRecord(raw.nodes)) {
+    rawNodes = Object.entries(raw.nodes).map(([key, value]) =>
+      isRecord(value) && value.id === undefined ? { ...value, id: key } : value,
+    );
+  } else {
+    errors.push('graph.nodes: expected an array of nodes, or an object keyed by node id');
     return { ok: false, errors };
   }
 
   const nodes: DialogueNode[] = [];
   const seenIds = new Set<string>();
-  raw.nodes.forEach((rawNode, i) => {
+  rawNodes.forEach((rawNode, i) => {
     const node = parseNode(rawNode, `graph.nodes[${i}]`, errors);
     if (!node) return;
     if (seenIds.has(node.id)) {
