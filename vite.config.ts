@@ -5,11 +5,9 @@ export default defineConfig({
   build: {
     target: 'es2022',
     assetsInlineLimit: 0,
-    rollupOptions: {
-      output: {
-        manualChunks: { three: ['three'] },
-      },
-    },
+    // No manual chunking: one page, one entry, everything needed at boot.
+    // Splitting three into its own chunk only adds a request. (The object form
+    // is also rejected by vite 7's rolldown bundler.)
   },
   server: {
     port: 5173,
