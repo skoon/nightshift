@@ -1,0 +1,181 @@
+{
+  "id": "voss-thread",
+  "start": "start",
+  "nodes": {
+    "start": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "text": "The collections window is bulletproof glass with a coin slot worn smooth by decades of desperate transactions, and Voss sits behind it the way a man sits when he has already had this exact conversation eleven times today. He doesn't bother with hello. \"Vent stack's not free just because it isn't glamorous. Baumgard Holdings owns the airspace, the ductwork, and technically the exhaled breath in it, and you are eleven weeks behind on all three.\" He taps a stylus against a tablet without looking at it. \"I'm not here to make your life worse than it already is. I'm here because the ledger doesn't care either way, and it's my name on the reconciliation report.\"",
+      "effects": {
+        "flags": [
+          "met-voss"
+        ]
+      },
+      "choices": [
+        {
+          "text": "I don't have it. Not yet.",
+          "to": "excuse"
+        },
+        {
+          "text": "Put me to work. I'll clear it the hard way.",
+          "to": "work-off"
+        },
+        {
+          "text": "Who do you actually work for?",
+          "to": "corp-question"
+        },
+        {
+          "text": "How much do I still owe?",
+          "to": "debt-status-early",
+          "requires": {
+            "clockAtMost": {
+              "rent-debt": 2
+            }
+          }
+        },
+        {
+          "text": "How much do I still owe?",
+          "to": "debt-status-mid",
+          "requires": {
+            "clockAtLeast": {
+              "rent-debt": 3
+            },
+            "clockAtMost": {
+              "rent-debt": 5
+            }
+          }
+        },
+        {
+          "text": "We're square now.",
+          "to": "rent-cleared",
+          "requires": {
+            "clockAtLeast": {
+              "rent-debt": 6
+            }
+          }
+        },
+        {
+          "text": "I should go.",
+          "to": "leave"
+        }
+      ]
+    },
+    "excuse": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "text": "He doesn't raise his voice, which somehow lands harder than if he had. \"'Not yet' doesn't reconcile against anything, but it also doesn't trigger the penalty tier by itself, so I'll take it over a lot of other answers I could be getting right now.\" He makes a note on the tablet, unhurried. \"You've got some runway before this gets ugly on paper. I'd rather it didn't. Genuinely. Filing an escalation is more work for me than it is satisfying, and I have never once found it satisfying.\"",
+      "choices": [
+        {
+          "text": "(Say nothing.)",
+          "to": "ledger-aside"
+        },
+        {
+          "text": "I mean it, I'll figure it out.",
+          "to": "start"
+        }
+      ]
+    },
+    "ledger-aside": {
+      "speaker": "The Ledger",
+      "portrait": "ledger-voice",
+      "end": true,
+      "text": "Eleven weeks doesn't sound like much until you multiply it by the daily accrual rate and the vent stack's listed square footage and the administrative fee for the reminder notices you've been deleting unread. You do the math anyway, standing there, because some part of you always does the math, compulsively, uselessly, the way a tongue keeps finding a broken tooth. The number it arrives at is not a number you can currently produce. You already knew that. You just needed to confirm it hadn't gotten smaller on its own."
+    },
+    "corp-question": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "text": "\"Baumgard Holdings. Property trust, portfolio's mostly residential blocks on Tiers Six through Eleven, plus a few logistics leases they don't advertise as loudly.\" He says it the way you'd recite a mailing address — flat, factual, faintly resentful of having to say it out loud. \"I don't own anything. I administer. There's a difference, mostly in who gets blamed when the pipes freeze.\" He almost smiles. \"They own the air rights, the water rights, and about four hundred square meters of profound institutional silence whenever a tenant asks a follow-up question. I'm the follow-up question's designated recipient.\" He taps the glass between you, not unkindly. \"You want to actually reach someone at Baumgard who can answer for a decision, you'd need to climb about six layers of holding company first. I've tried. I work here. I still couldn't do it.\"",
+      "choices": [
+        {
+          "text": "So it's not personal.",
+          "to": "not-personal"
+        },
+        {
+          "text": "Fair enough.",
+          "to": "start"
+        }
+      ]
+    },
+    "not-personal": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "end": true,
+      "text": "\"Nothing about a property trust is personal, that's sort of the design.\" He shrugs, a small economical motion that costs him nothing. \"I've been doing this eight years. I've evicted people I liked and carried people I didn't for reasons that made sense on the spreadsheet and nowhere else. Doesn't make it personal. Just makes it mine to sit across the glass from you and say so.\""
+    },
+    "work-off": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "text": "He looks almost surprised, like this is an option fewer people take than it should be. \"Fine by me. Building's short-staffed on the maintenance side and I've got a list as long as your arm — vent seals, meter checks, the paperwork side of chasing down other tenants who are worse off than you.\" He slides a badge through the coin slot, magnetic, cheap, functional. \"Show up, do the rounds, and I mark it against the ledger at a rate that's honestly better than what the corp would pay a licensed contractor for the same work. Don't tell Baumgard I said that.\"",
+      "effects": {
+        "flags": [
+          "voss-work-unlocked"
+        ]
+      },
+      "choices": [
+        {
+          "text": "I'll get started.",
+          "to": "leave"
+        },
+        {
+          "text": "What's the job exactly?",
+          "to": "job-detail"
+        }
+      ]
+    },
+    "job-detail": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "end": true,
+      "text": "\"Nothing that requires a license or a strong stomach, mostly.\" He counts it off on his fingers, unhurried. \"Vent seals on the upper floors are original spec and failing faster than the budget accounts for. Meters need physical checks because half of them stopped reporting digitally sometime before either of us worked here. And there's a stack of overdue notices that land better coming from a person's hand than a printed slip under a door — you'd be surprised how much that matters to people who've stopped opening their mail.\" No mention of anything that involves raising a fist. That's not how this building solves problems, whatever the corp above it might prefer. \"You knock, you listen for thirty seconds before you knock again, and you never, ever threaten anyone on my behalf. First time I hear otherwise, the arrangement's over, badge and all.\""
+    },
+    "debt-status-early": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "end": true,
+      "text": "He glances at the tablet, unimpressed but not unkind about it. \"Still most of it. You've made a dent, which is more than a lot of people manage in the first stretch, but a dent isn't a number Baumgard's system recognizes as meaningfully different from zero. Keep going. It adds up slower than you'd like and faster than you'd expect, in that order.\""
+    },
+    "debt-status-mid": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "end": true,
+      "text": "He actually turns the tablet slightly, like he's considering showing you the number and then decides against it out of habit rather than policy. \"You're past the halfway mark. I'll say that much.\" There's something almost like approval in how he says it, buried under eight years of not letting approval show. \"Most people who start working it off stop after the first cycle. You haven't. Keep at it.\""
+    },
+    "rent-cleared": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "text": "He checks the ledger twice, which he never does, and for a second the professional flatness slips entirely. \"Huh.\" He sets the tablet down. \"You actually did it. I process maybe one of these clean clears a quarter, and most of those are people who inherited cred, not people who worked a building's meters and a market stall into a debt-free line item.\" He slides your badge back through the slot, unlinked now, just a badge. \"Square. Officially, on paper, in the system Baumgard actually audits. That's — good. That's genuinely good.\"",
+      "effects": {
+        "flags": [
+          "rent-paid"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Thanks, Voss.",
+          "to": "leave"
+        },
+        {
+          "text": "Actually, tell me something true.",
+          "to": "voss-personal"
+        }
+      ]
+    },
+    "voss-personal": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "end": true,
+      "text": "He considers it longer than the question probably warranted. \"Something true. Fine.\" He looks past you, out at the corridor, tired in a specific administrative way that has nothing to do with sleep. \"Baumgard doesn't pay me a wage that clears this district's own rents, not without overtime I'm not supposed to log. I administer a system I can't personally afford to live inside of, on the salary it pays me to administer it. That's not a complaint, particularly. Just the thing nobody asks the man behind the glass, so I figured I'd hand it over, since you're one of the few who cleared their line honestly.\" He almost smiles again. \"Go on. Go be square somewhere that isn't my window.\"",
+      "effects": {
+        "flags": [
+          "voss-opened-up"
+        ]
+      }
+    },
+    "leave": {
+      "speaker": "Voss",
+      "portrait": "voss",
+      "end": true,
+      "text": "\"Mind the stairwell on nine, the sensor's been lying about the step count again.\" He's already back to the tablet, the next line in a queue that never really ends."
+    }
+  }
+}

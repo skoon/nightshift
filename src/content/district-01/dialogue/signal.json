@@ -1,0 +1,205 @@
+{
+  "id": "signal-thread",
+  "start": "start",
+  "nodes": {
+    "start": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "text": "The Signal Booth is a shipping container with better ventilation than it has any right to, three dead monitors stacked as furniture, and one live monitor that Ora Chen keeps angled so nobody standing in the doorway can read it. She doesn't look up. \"You're the sleeve out of the vent stack. I know because I know most things that move through here, and because your maintenance contract pinged a routing anomaly three weeks ago that I still haven't fully explained to myself.\" Now she looks up. \"Your paper's messier than it should be for somebody this broke. That's usually interesting. Sometimes it's just dangerous. With you I genuinely can't tell yet.\"",
+      "effects": {
+        "flags": [
+          "met-ora"
+        ]
+      },
+      "choices": [
+        {
+          "text": "I don't want trouble with Halcyon.",
+          "to": "cautious"
+        },
+        {
+          "text": "Tell me what you know about my contract.",
+          "to": "contract-hook"
+        },
+        {
+          "text": "What's it going to cost me?",
+          "to": "cost-question"
+        },
+        {
+          "text": "I found something on the roof.",
+          "to": "rooftop-followup",
+          "requires": {
+            "clockAtLeast": {
+              "leverage": 2
+            },
+            "flags": [
+              "signal-work-unlocked"
+            ]
+          }
+        },
+        {
+          "text": "I think I know who actually owns my paper.",
+          "to": "reveal",
+          "requires": {
+            "clockAtLeast": {
+              "leverage": 6
+            }
+          }
+        },
+        {
+          "text": "Things are getting hot. Talk to me.",
+          "to": "heat-warning",
+          "requires": {
+            "clockAtLeast": {
+              "heat": 3
+            }
+          }
+        },
+        {
+          "text": "Not today.",
+          "to": "leave"
+        }
+      ]
+    },
+    "cautious": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "text": "She shrugs, entirely unbothered. \"Smart, actually. Most of my clients should want less trouble with Halcyon than they end up asking for.\" She goes back to her monitor. \"I'm not selling trouble. I'm selling information, which occasionally happens to imply trouble on somebody else's end, not yours, if you're careful and if I do my job right. Those are both currently true. Statistically that won't last forever.\" She says the last part like a weather forecast, not a threat — just a probability she's long since made peace with, the way everyone in this business eventually does or stops doing this business.",
+      "choices": [
+        {
+          "text": "(Say nothing.)",
+          "to": "static-aside"
+        },
+        {
+          "text": "Fine. What do you actually do here?",
+          "to": "cost-question"
+        }
+      ]
+    },
+    "static-aside": {
+      "speaker": "Static",
+      "portrait": "static-voice",
+      "end": true,
+      "text": "Somewhere behind your eyes, a low hum you've been ignoring for weeks gets very slightly louder — the specific, useless paranoia of a body that has learned, correctly, that it is being tracked by something it cannot see. It doesn't have information. It just has the frequency. You've stopped being able to tell whether that hum is instinct or just anxiety wearing instinct's coat. Either way, it doesn't shut up, and either way, it's usually right often enough to be worth listening to."
+    },
+    "contract-hook": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "text": "She pulls up something on the live monitor and turns it just enough that you can see shapes but not text. \"Halcyon Trust leases synthetic contractor sleeves district-wide, standard model — you don't own the chassis, you rent decay against a maintenance clause, and Condition is just the polite word for how much wear they'll tolerate before the lease terminates for cause.\" She taps the screen. \"What's not standard is that eighteen months ago, somebody amended the servicing rights on a specific block of those leases, quietly, and didn't route the paperwork back through Halcyon's own system the way they should have. Your contract is in that block. I can find out whose hands are actually on the wheel. It costs time, and it costs a little heat.\"",
+      "effects": {
+        "flags": [
+          "signal-hooked"
+        ]
+      },
+      "choices": [
+        {
+          "text": "How do I get proof?",
+          "to": "proof-path"
+        },
+        {
+          "text": "Not interested in digging that deep.",
+          "to": "start"
+        }
+      ]
+    },
+    "proof-path": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "end": false,
+      "text": "\"Two ways in, both of which I can point you at.\" She counts them off, businesslike. \"Scrub jobs — I get data packages through here that need their provenance cleaned before I can move them, and sometimes the metadata on the way through tells us something useful about the block your contract sits in. Or the direct route: dig straight into your own contract paper and follow the amendment trail yourself. Riskier. Faster. Your call which order you do it in, but the direct route needs you to have found something through the scrub work first — I'm not sending you in blind.\"",
+      "effects": {
+        "flags": [
+          "signal-work-unlocked"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Understood.",
+          "to": "start"
+        }
+      ]
+    },
+    "cost-question": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "end": false,
+      "text": "\"Depends what you're buying. Scrubbed data, contacts, a blind eye — all negotiable, all cred, all upfront because I don't extend credit to people whose own credit situation is the reason they're standing in my container.\" She says it without malice, just policy. \"I don't sell people out, for what it's worth. Not to Halcyon, not to Baumgard, not to anyone currently paying better than you are. That's not ethics, particularly. It's just bad for repeat business, and repeat business is the whole model down here.\" She finally looks up properly. \"Ask around the Underpass. Nobody who's come through this container has a story about me burning them. Plenty have stories about other brokers. That reputation took years and I intend to keep it.\"",
+      "choices": [
+        {
+          "text": "Good to know.",
+          "to": "start"
+        }
+      ]
+    },
+    "rooftop-followup": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "text": "She actually stands up when you describe the relay tap, which for Ora is roughly equivalent to another person shouting. \"That array's not on any public utility map. Somebody built it specifically to listen to something, and if it caught even a sliver of your contract traffic, we're closer than I expected to be this fast.\" She's already cross-referencing something on the dead monitors, using them as scratch surfaces. \"Keep the data. Don't go back up there more than you have to — whatever's routing through that relay now knows a tap happened, even if it doesn't know it was you.\"",
+      "choices": [
+        {
+          "text": "(Nod. Let her work.)",
+          "to": "static-aside-2"
+        },
+        {
+          "text": "What's next?",
+          "to": "start"
+        }
+      ]
+    },
+    "static-aside-2": {
+      "speaker": "Static",
+      "portrait": "static-voice",
+      "end": true,
+      "text": "For once the hum resolves into something almost like clarity instead of noise — not an answer, but the shape of one, the way you can sense a room's dimensions in the dark by the way sound behaves in it. Something big owns that relay. Something patient enough to route its own listening equipment through a residential rooftop instead of corporate infrastructure, which means it didn't want Halcyon's own security noticing it either. That's not paranoia. That's a fact with the serial numbers filed off, and you intend to find the rest of it."
+    },
+    "heat-warning": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "end": false,
+      "text": "She doesn't look up from the monitor, which is somehow more alarming than if she had. \"You've been loud. Not you personally — the digging has been loud, and loud things get noticed by systems that don't need a human to notice them, just a pattern to flag.\" She finally meets your eyes. \"Go dark for a stretch. Sleep somewhere boring, work somewhere boring, let the pattern lose its shape. The vent stack's fine for that, ironically — least surveilled airspace on this whole tier, which is presumably why you ended up there in the first place.\" She adds, almost gently, \"I've seen people push through a heat spike because they were close and didn't want to stop. Usually they get their proof. Sometimes they get flagged for contract termination before they get to use it. Don't be the second kind.\"",
+      "choices": [
+        {
+          "text": "I'll lay low.",
+          "to": "start"
+        }
+      ]
+    },
+    "reveal": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "text": "She lays it out flat on the live monitor this time, doesn't bother hiding it anymore — the amendment chain, the shell registry, and at the bottom of it, unmistakably, a servicing assignment stamped with a name you already know. \"Baumgard Holdings,\" she says, watching your face for the moment it lands. \"Eighteen months ago, Baumgard bought the servicing rights on a block of Halcyon's sleeve-lease contracts — yours included — quietly, off-book, probably as collateral on some property deal that had nothing to do with you. The corp charging you rent on a vent and the corp holding paper on your own decaying body are, as of eighteen months ago, the same accountant's spreadsheet.\"",
+      "effects": {
+        "flags": [
+          "endgame-reveal"
+        ]
+      },
+      "choices": [
+        {
+          "text": "So Voss...",
+          "to": "voss-connection"
+        },
+        {
+          "text": "What do I do with that?",
+          "to": "leverage-use"
+        }
+      ]
+    },
+    "voss-connection": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "end": true,
+      "text": "\"Voss almost certainly doesn't know. He's collections, not portfolio strategy — Baumgard tells him what to bill, not what it's collateralizing.\" She says it evenly, no particular sympathy for him and none against. \"That's usually how it works. The guy behind the glass and the guy in the vent stack both work for the same spreadsheet, and neither of them gets shown the whole sheet. It's not a conspiracy. It's just how leverage likes to be organized — diffuse enough that nobody feels responsible for the shape of the whole thing.\""
+    },
+    "leverage-use": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "end": true,
+      "text": "\"Now you have something they didn't intend for you to have — proof your own maintenance contract is being used as loan collateral without a renegotiated servicing agreement, which is, minimally, a compliance problem for whoever signed off on it.\" She starts packing the evidence into a clean data shell for you. \"You don't burn something like this. You leverage it — quietly, carefully, for better terms, for slower decay clauses, for something that looks less like a lease and more like a life. That's the whole game down here. Nobody wins outright. You just get better paper.\""
+    },
+    "leave": {
+      "speaker": "Ora",
+      "portrait": "ora",
+      "end": true,
+      "text": "\"Door's always open. Mind the noise on your way out — this container amplifies footsteps for reasons I've genuinely never bothered to fix.\" She's already back in the glow of the monitor before you're through the flap."
+    }
+  }
+}

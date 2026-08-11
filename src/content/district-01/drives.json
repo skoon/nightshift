@@ -1,0 +1,36 @@
+[
+  {
+    "id": "square-the-ledger",
+    "label": "Square the Ledger",
+    "blurb": "Voss doesn't do violence. He does paperwork, and paperwork compounds. Work off what you owe before the next penalty tier kicks in.",
+    "clocks": [
+      "rent-debt"
+    ],
+    "completeWhen": [
+      "rent-debt"
+    ]
+  },
+  {
+    "id": "kudo-bond",
+    "label": "A Seat at the Counter",
+    "blurb": "Kudo feeds half the block for free and asks nothing back. Earn enough of his trust and there might be a steadier place for you than the vents.",
+    "clocks": [
+      "kudo-trust"
+    ],
+    "completeWhen": [
+      "kudo-trust"
+    ]
+  },
+  {
+    "id": "whose-paper",
+    "label": "Whose Paper This Is",
+    "blurb": "Somebody holds the lease on your own maintenance contract, and it isn't who you were told. Ora Chen can help you find out, if the heat doesn't find you first.",
+    "clocks": [
+      "leverage",
+      "heat"
+    ],
+    "completeWhen": [
+      "leverage"
+    ]
+  }
+]

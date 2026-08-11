@@ -1,0 +1,207 @@
+{
+  "id": "kudo-thread",
+  "start": "start",
+  "nodes": {
+    "start": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "text": "You're back. Or you never left — hard to tell with the ones who sleep in the vent stack. Steam off the broth fogs the plastic awning, and for a second the whole stall smells like the inside of a good year. Kudo doesn't look up from the pot; there's a stainless ladle in his hand with three notches worn into the handle where his thumb sits every night. \"Bowl's eight cred if you're paying. Free if you're not, long as you don't make a habit of the second one.\" He says it like he's said it four hundred times, because he has. Somewhere under the counter a portable heater ticks against the cold. The Ninth Tier doesn't shut off at night, it just gets quieter and meaner. Kudo's stall is the one warm rectangle in about sixty meters of shuttered storefronts, and he knows it, and he still doesn't charge what he could for that.",
+      "effects": {
+        "flags": [
+          "met-kudo"
+        ]
+      },
+      "choices": [
+        {
+          "text": "I'll be gone by morning.",
+          "to": "deflect"
+        },
+        {
+          "text": "Smells like fish that remembers being alive. What is this place?",
+          "to": "curious-origin"
+        },
+        {
+          "text": "I need work.",
+          "to": "work-offer"
+        },
+        {
+          "text": "You're sleeve-leased. I can tell. What's your read on people like me?",
+          "to": "probe-sleeve"
+        },
+        {
+          "text": "You ever think about going back to the water?",
+          "to": "boat-story",
+          "requires": {
+            "clockAtLeast": {
+              "kudo-trust": 4
+            }
+          }
+        },
+        {
+          "text": "I want to actually work the counter with you. Steady.",
+          "to": "steady-offer",
+          "requires": {
+            "clockAtLeast": {
+              "kudo-trust": 7
+            }
+          }
+        },
+        {
+          "text": "I should get moving.",
+          "to": "leave"
+        }
+      ]
+    },
+    "deflect": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "end": true,
+      "text": "He finally looks up, and there's no heat in it, just a kind of professional patience worn smooth by repetition. \"Everybody's gone by morning, until they're not. I've fed the same 'just passing through' for six months running.\" He slides the bowl across anyway, doesn't wait for payment, turns back to the pot. \"Offer stands. Come back when you're less busy being fine.\" He's not wrong, and you both know it, which is somehow the least annoying part of the whole exchange. There's a particular skill to being told the truth kindly, without an audience, by a man who has clearly had a lot of practice not making it a performance."
+    },
+    "curious-origin": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "text": "\"This?\" He gestures at the stall with the ladle, broth dripping in a small arc onto the grate below. \"This is what's left over after a bigger thing stopped existing. I used to run galley on a co-op trawler, out past the reef lattices, before the automated boats made co-ops a sentimental idea instead of a livelihood. Cooking for forty people who work with their hands all day teaches you to make a lot of food taste like it matters. Turns out that skill transfers fine to a folding table and a butane ring.\" He says it without bitterness, which is somehow worse than bitterness would be. \"Stall's smaller than a galley. Customers are quieter. Nobody's ever thrown up from the swell in the middle of my dinner service, which I'll admit is an improvement.\"",
+      "choices": [
+        {
+          "text": "So why here, why now?",
+          "to": "work-offer"
+        },
+        {
+          "text": "(Nod. Let it sit.)",
+          "to": "start"
+        }
+      ]
+    },
+    "probe-sleeve": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "text": "Something in his posture changes, not unfriendly exactly, just careful, the way a man gets careful about a subject he's watched go badly for someone he liked. \"I've fed a few of you through here. Contractors, chassis-leased, whatever the polite term is this quarter.\" He wipes the counter down, doesn't meet your eyes. \"My read is that the corps figured out a body's easier to lease than a person is to hire, and cheaper to maintain than either. My read is that whoever's holding your paper knows exactly how much decay they can extract out of you before it's cheaper to replace the contract than renew it.\" He sets the rag down, finally looks at you straight. \"I watched one of you fold on that exact math, right here at this counter, about a year back. Good kid. Just ran out of Condition faster than he ran out of hope, and the two don't refill at the same rate. Eat your noodles. This part's free.\"",
+      "choices": [
+        {
+          "text": "That's a bleak way to run a stall.",
+          "to": "start"
+        },
+        {
+          "text": "I need work.",
+          "to": "work-offer"
+        }
+      ]
+    },
+    "work-offer": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "text": "\"Dishes,\" he says, like it's an offer of real consequence, which around here it is. \"Sink's in the back, water's hot enough, and I don't dock pay for chipped bowls unless you're making a habit of it. Do it right and there's usually a late-shift counter slot in it for you eventually, once I trust you not to short the till or scare off the regulars.\" He nods toward the back without further ceremony, already moving on to the next thing. It isn't much. It's more than most of the Ninth Tier is offering a stranger this week.",
+      "effects": {
+        "flags": [
+          "kudo-work-unlocked"
+        ],
+        "clocks": {
+          "kudo-trust": 1
+        }
+      },
+      "choices": [
+        {
+          "text": "Good. I'll get to it.",
+          "to": "leave"
+        },
+        {
+          "text": "Anything else going on around here I should know?",
+          "to": "start"
+        }
+      ]
+    },
+    "boat-story": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "text": "He goes quiet for a second, the kind of quiet that means the question landed somewhere real. \"Every night, if I'm honest.\" He sets the ladle down, which he almost never does mid-shift. \"We had a twelve-boat co-op, out of a mooring past the reef lattices — Long Reach Fisheries undercut every one of us inside eighteen months with algorithm boats that don't sleep, don't eat, don't need a galley cook, and don't unionize. They didn't outcompete us. They just made the arithmetic of being human on the water stop making sense.\" He picks the ladle back up like it's an anchor. \"Boats are still out there. Just none of the people who used to run them.\"",
+      "effects": {
+        "clocks": {
+          "kudo-trust": 1
+        }
+      },
+      "choices": [
+        {
+          "text": "That's rough.",
+          "to": "boat-story-2"
+        },
+        {
+          "text": "(Say nothing. Eat the noodles.)",
+          "to": "appetite-aside"
+        }
+      ]
+    },
+    "boat-story-2": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "text": "\"Rough is one word for watching your best friend's family lose a boat his grandfather built, to a company that's never once sent a human being to look at what it bought.\" He's not looking at you now, he's looking somewhere past the awning. \"Halcyon Trust financed most of Long Reach's fleet expansion, for what it's worth. Same people who write the sleeve-leases you're carrying, probably, or someone just like them wearing a different letterhead. It's a small ocean of money out there and it's all connected under the waterline, whatever they tell you about competition.\" He shrugs it off, physically, like shaking water from a coat. \"Anyway. That's the boat. I make noodles now.\"",
+      "effects": {
+        "clocks": {
+          "kudo-trust": 1
+        }
+      },
+      "choices": [
+        {
+          "text": "(Nod. Go back to the counter.)",
+          "to": "start"
+        },
+        {
+          "text": "(Say nothing. Eat the noodles.)",
+          "to": "appetite-aside"
+        }
+      ]
+    },
+    "appetite-aside": {
+      "speaker": "Appetite",
+      "portrait": "appetite",
+      "end": true,
+      "text": "You don't say anything, because there isn't anything useful to say, and because the broth is genuinely, distractingly good. Your body doesn't care about co-ops or reef lattices or Halcyon Trust's fleet financing. Your body cares that it's warm and fed for the first time today, and it says so, loudly, in the specific dumb animal language of a stomach that has been running on fumes and bad decisions. There will be time to feel appropriately sad about the fishing boats. Right now there is soup."
+    },
+    "steady-offer": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "text": "He watches you for a second longer than the conversation strictly requires, the way you check a plank before you put your full weight on it. \"I've been doing the math,\" he says finally. \"Rent on the second burner, the storage locker, all of it — I can carry it alone, but I'd rather not, and I trust maybe four people on this whole tier enough to hand them a knife and my till code. You've been four of those people for a while now.\" He says it plainly, no ceremony, because ceremony isn't really his register. \"Steady counter work. Real cred, not scraps. You'd be the second name on the awning if I ever got around to fixing the awning.\"",
+      "effects": {
+        "flags": [
+          "kudo-partner-offered"
+        ],
+        "clocks": {
+          "kudo-trust": 1
+        }
+      },
+      "choices": [
+        {
+          "text": "I'm in.",
+          "to": "kudo-partner-end"
+        },
+        {
+          "text": "I can't promise steady. Not yet.",
+          "to": "kudo-partner-decline"
+        }
+      ]
+    },
+    "kudo-partner-end": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "end": true,
+      "text": "Something in his face unclenches, a tension you hadn't clocked as tension until it was gone. \"Good.\" He says it the way other people might say something enormous, because for him it is enormous, and reaches under the counter for a second apron, slightly less burned than his own. \"Don't make me regret the math.\" It's the closest thing to a welcome the Ninth Tier has offered you since you got here, and it comes wrapped in a stained apron and the smell of good broth, which is about as much ceremony as either of you needed.",
+      "effects": {
+        "flags": [
+          "kudo-partner"
+        ]
+      }
+    },
+    "kudo-partner-decline": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "end": true,
+      "text": "He nods, unsurprised, no hurt in it that he lets you see. \"Fair. It's a big thing to promise somebody, especially somebody who's already got a corp holding paper on his own hands.\" He goes back to the pot, the offer still sitting there, unwithdrawn. \"Door's open whenever the math changes for you. I'm not going anywhere. Boat's long gone, but the stall stays put.\""
+    },
+    "leave": {
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "end": true,
+      "text": "\"Go on, then. Don't fall asleep somewhere colder than here.\" He's already back in the rhythm of the pot before you're three steps gone, steam curling up past the awning into a sky that never quite goes dark on this tier."
+    }
+  }
+}

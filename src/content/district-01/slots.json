@@ -1,0 +1,470 @@
+[
+  {
+    "id": "kudo-dishwash",
+    "location": "kudo-noodle",
+    "label": "Wash dishes for Kudo",
+    "risk": "safe",
+    "unlockIf": {
+      "flags": [
+        "met-kudo"
+      ]
+    },
+    "outcomes": {
+      "positive": {
+        "cred": 3,
+        "clocks": {
+          "kudo-trust": 1
+        },
+        "text": "You get into a rhythm with the sink and the steam, and somewhere between the fourth and fifth bowl Kudo starts talking to you like a person who might come back tomorrow. He slides three cred across the counter without being asked."
+      },
+      "neutral": {
+        "cred": 1,
+        "text": "You wash what needs washing. Kudo nods once, the universal signal for adequate, and hands over a single cred like it costs him something to count that low."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "You crack a bowl on the edge of the basin. Kudo doesn't yell — he just goes quiet in a way that costs you more than yelling would, and you spend the rest of the shift working off the embarrassment instead of getting paid for it."
+      }
+    }
+  },
+  {
+    "id": "kudo-late-shift",
+    "location": "kudo-noodle",
+    "label": "Run the counter alone, late",
+    "risk": "standard",
+    "unlockIf": {
+      "clockAtLeast": {
+        "kudo-trust": 3
+      }
+    },
+    "outcomes": {
+      "positive": {
+        "cred": 5,
+        "clocks": {
+          "kudo-trust": 1
+        },
+        "text": "A rush hits at 3 a.m. — dock workers coming off a shift, hungry and half-asleep — and you run the whole counter without dropping a ticket. Kudo watches from the back and doesn't say anything, which from him is a standing ovation."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "It's a slow night. You keep the broth from scorching and the till honest. Kudo counts the drawer twice out of habit, finds nothing wrong, and pays you for showing up."
+      },
+      "negative": {
+        "condition": -1,
+        "text": "You burn your forearm reaching past the steam vent for a stacked bowl. It is not a serious burn. It is the kind of small, cumulative damage that a body on a lease contract is not supposed to be taking on someone else's behalf."
+      }
+    }
+  },
+  {
+    "id": "voss-oddjobs",
+    "location": "voss-office",
+    "label": "Work off the debt",
+    "risk": "safe",
+    "unlockIf": {
+      "flags": [
+        "voss-work-unlocked"
+      ]
+    },
+    "outcomes": {
+      "positive": {
+        "clocks": {
+          "rent-debt": 2
+        },
+        "text": "You clear a backlog of vent-seal inspections in under an hour and catch two code violations Voss hadn't logged yet. He marks the ledger down without comment, but it's a bigger mark than the job strictly earned."
+      },
+      "neutral": {
+        "clocks": {
+          "rent-debt": 1
+        },
+        "text": "You do the rounds Voss assigns — checking meters, chasing signatures, the unglamorous connective tissue of a building that technically still functions. It counts. It always counts, just slowly."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "The stairwell lights are out again on six floors and you spend most of the shift finding that out the hard way. No progress on the ledger tonight, just tired legs and a note to bring a torch next time."
+      }
+    }
+  },
+  {
+    "id": "voss-collections-run",
+    "location": "voss-office",
+    "label": "Run collections for Voss",
+    "risk": "dangerous",
+    "unlockIf": {
+      "clockAtLeast": {
+        "rent-debt": 2
+      }
+    },
+    "outcomes": {
+      "positive": {
+        "cred": 6,
+        "text": "You knock on six doors and five of them pay without a fight — people mostly want to be asked like a human being instead of getting a printed notice slid under the door. Voss cuts you a real percentage, surprised and trying not to show it."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "Half the doors don't open, the other half open just enough to hand over a partial payment and a lot of excuses you've used yourself. You bring back what you can."
+      },
+      "negative": {
+        "condition": -2,
+        "text": "A tenant on eleven decides you're close enough to a corp enforcer to take a swing at, and you're slow enough tonight that it connects. Voss files an incident report and, to his credit, looks genuinely sorry about it."
+      }
+    }
+  },
+  {
+    "id": "signal-scrub",
+    "location": "signal-booth",
+    "label": "Scrub a data package for Ora",
+    "risk": "standard",
+    "unlockIf": {
+      "flags": [
+        "signal-work-unlocked"
+      ]
+    },
+    "outcomes": {
+      "positive": {
+        "cred": 4,
+        "clocks": {
+          "leverage": 1
+        },
+        "text": "You strip the metadata clean and find, buried in the package's provenance chain, a routing stamp that shouldn't be there. Ora pays you and pockets the stamp without a word of thanks, which from her is enthusiasm."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "The scrub goes fine. Nothing surprising surfaces. Ora pays the flat rate and moves the package into whatever pile of things she is quietly building toward something."
+      },
+      "negative": {
+        "clocks": {
+          "heat": 1
+        },
+        "energy": -1,
+        "text": "You trip a tracer buried in the package's checksum. Nothing catastrophic — a ping, logged somewhere, gone before you can trace it back — but Ora's jaw tightens and she tells you to walk different routes home for a while."
+      }
+    }
+  },
+  {
+    "id": "signal-dig",
+    "location": "signal-booth",
+    "label": "Dig into your own contract paper",
+    "risk": "dangerous",
+    "unlockIf": {
+      "flags": [
+        "signal-work-unlocked"
+      ],
+      "clockAtLeast": {
+        "leverage": 1
+      }
+    },
+    "outcomes": {
+      "positive": {
+        "clocks": {
+          "leverage": 2
+        },
+        "text": "You find an amendment clause buried nine revisions deep, dated eighteen months back, reassigning something called 'servicing rights' on your maintenance contract. Ora goes very still reading it over your shoulder. 'That's not a Halcyon clause,' she says. 'That's somebody else's paper.'"
+      },
+      "neutral": {
+        "clocks": {
+          "leverage": 1,
+          "heat": 1
+        },
+        "text": "You confirm the contract exists and that it has, in fact, been amended — but the trail dead-ends at a shell registry with a name that means nothing to you yet. Someone notices you looking. You feel it more than you see it."
+      },
+      "negative": {
+        "clocks": {
+          "heat": 2
+        },
+        "condition": -1,
+        "text": "The registry you're picking at has a live alarm on it, and it doesn't care that you're the subject of the document. Something on the other end pushes back through the connection hard enough that your rig throws a fault code and your hands don't stop shaking for an hour."
+      }
+    }
+  },
+  {
+    "id": "rooftop-intercept",
+    "location": "rooftop",
+    "label": "Tap the relay array",
+    "risk": "dangerous",
+    "unlockIf": {
+      "clockAtLeast": {
+        "leverage": 2
+      },
+      "flags": [
+        "signal-work-unlocked"
+      ]
+    },
+    "outcomes": {
+      "positive": {
+        "clocks": {
+          "leverage": 2
+        },
+        "cred": 1,
+        "text": "Nine floors up with the wind doing its best to peel you off the gantry, you get a clean tap on the relay Ora flagged and pull three minutes of unencrypted traffic before it reroutes. It's enough. It's more than enough."
+      },
+      "neutral": {
+        "clocks": {
+          "leverage": 1
+        },
+        "text": "You get the tap on but the traffic is mostly noise — building telemetry, weather feeds, nothing with your name on it. Still, you've confirmed the relay is real and it is, in fact, listening for something."
+      },
+      "negative": {
+        "condition": -2,
+        "clocks": {
+          "heat": 1
+        },
+        "text": "A gust catches you wrong and you go down hard on the gantry grating, cracking a rib you'll be feeling for cycles. Whatever's on the other end of that relay logs your tap attempt on the way out."
+      }
+    }
+  },
+  {
+    "id": "scrapyard-salvage",
+    "location": "scrapyard",
+    "label": "Strip cable for scrap",
+    "risk": "dangerous",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 6,
+        "text": "You find a coil of pre-collapse copper wedged under a dead transformer that the last three people through here somehow missed. The yard boss weighs it twice like he doesn't believe the number either, then pays it out."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "You strip what's strippable and haul it to the scale. It weighs what it weighs. The yard boss pays what it's worth and not a cred more."
+      },
+      "negative": {
+        "condition": -2,
+        "text": "You put your hand through a housing you assumed was dead and it wasn't fully dead, just dead enough to have stopped warning anyone. The yard boss has a first-aid kit that has clearly been used before, recently, on someone else."
+      }
+    }
+  },
+  {
+    "id": "dock-loading",
+    "location": "loading-dock",
+    "label": "Load freight at Gate 4",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 4,
+        "text": "The dispatcher likes your pace and slots you onto a priority manifest, which pays out at the good rate instead of the standard one. Nobody explains why some crates are priority. Nobody asks."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "You move crates for four hours. Your back will remember this tomorrow in a general, unspecific way. The dispatcher pays on time, which around here counts as a compliment."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "The manifest is wrong twice and you end up re-stacking half a container by hand while the dispatcher argues with someone on a headset about whose error this was. It was not yours. You get paid anyway, eventually, but not tonight."
+      }
+    }
+  },
+  {
+    "id": "market-haggle",
+    "location": "market-stalls",
+    "label": "Move goods through the market",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 5,
+        "text": "You read the buyer right, hold your price, and walk away with more than the goods were worth an hour ago. The stall next to you notices and starts asking around about who you are."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "You get a fair price for fair goods. Nobody's thrilled, nobody's cheated. The Underpass runs on exactly this much friction, day after day."
+      },
+      "negative": {
+        "cred": 0,
+        "energy": -1,
+        "text": "You get talked down twice by the same trick and walk away having covered your time and nothing more. Somewhere under the awning, someone is laughing at you very quietly."
+      }
+    }
+  },
+  {
+    "id": "market-watch",
+    "location": "market-stalls",
+    "label": "Mind a stall for cred",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 2,
+        "text": "You watch the stall, watch the crowd, and catch a lifter's hand before it clears the till. The vendor slips you an extra cred and a look that says she'll remember your face."
+      },
+      "neutral": {
+        "cred": 1,
+        "text": "Nothing happens. You stand there for two hours being a deterrent by simple presence, and get paid the going rate for standing."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "It's a long, cold, uneventful shift and by the end of it your feet have opinions about your life choices. The vendor pays but forgets to say thanks, which somehow stings more than the cold did."
+      }
+    }
+  },
+  {
+    "id": "gig-board-work",
+    "location": "gig-board",
+    "label": "Take a listed gig",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 3,
+        "text": "The gig is exactly as described for once — sort, scan, stack — and the kiosk releases full pay the moment the terminal confirms the job's done."
+      },
+      "neutral": {
+        "cred": 1,
+        "text": "The gig is fine. Not interesting, not cruel. The kiosk pays what the posting said it would, which is more consistency than most of the district offers."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "The gig runs long past its posted hours and the kiosk's dispute system informs you, cheerfully, that overtime requires a supervisor signature you cannot get at this hour."
+      }
+    }
+  },
+  {
+    "id": "gig-board-overtime",
+    "location": "gig-board",
+    "label": "Pull a double shift",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 5,
+        "text": "You push through the double and the kiosk, for once, applies the overtime multiplier without a fight. Whoever wrote that clause into the posting clearly forgot it existed."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "You get through both shifts on will alone. The pay is the pay. Your body will send you an invoice for this later, in its own currency."
+      },
+      "negative": {
+        "condition": -1,
+        "text": "Somewhere in the second shift your attention frays and you take a knock you'd have seen coming fresh. Nothing dramatic. Just another small withdrawal from an account that doesn't refill on its own."
+      }
+    }
+  },
+  {
+    "id": "clinic-patch",
+    "location": "clinic",
+    "label": "Get patched up by Auntie Row",
+    "risk": "safe",
+    "unlockIf": {
+      "resourceAtLeast": {
+        "cred": 10
+      }
+    },
+    "outcomes": {
+      "positive": {
+        "condition": 10,
+        "cred": -10,
+        "text": "Auntie Row works fast and doesn't lecture, which is its own kind of mercy. Whatever she does to the joint that's been grinding leaves you standing straighter than you have in weeks."
+      },
+      "neutral": {
+        "condition": 5,
+        "cred": -10,
+        "text": "She does the standard maintenance pass — cleans the interface ports, tightens what's loose, replaces a seal that was overdue two cycles ago. It helps. It always helps, just less than you hoped."
+      },
+      "negative": {
+        "condition": 2,
+        "cred": -10,
+        "energy": -1,
+        "text": "Something about your rig doesn't like today's procedure and Auntie Row has to stop halfway through and reroute around a fault she didn't expect. She still charges you the full rate. She still apologizes for it, which is more than the clinic across the tier would do."
+      }
+    }
+  },
+  {
+    "id": "diner-meal",
+    "location": "diner",
+    "label": "Buy a meal at the Charge Bar",
+    "risk": "safe",
+    "unlockIf": {
+      "resourceAtLeast": {
+        "cred": 3
+      }
+    },
+    "outcomes": {
+      "positive": {
+        "energy": 2,
+        "cred": -3,
+        "text": "The cook slides you the good version off the menu — the one that's not on the printed board — and doesn't charge extra for it. You leave functional in a way you weren't an hour ago."
+      },
+      "neutral": {
+        "energy": 1,
+        "cred": -3,
+        "text": "You eat. It is food. It does what food is supposed to do, no more, no less, and the counter light hums the same tired frequency it always does."
+      },
+      "negative": {
+        "cred": -3,
+        "condition": -1,
+        "text": "Whatever's in tonight's special disagrees with your digestive interface hardware in a way the menu did not warn you about. You pay for the meal and then, functionally, pay again."
+      }
+    }
+  },
+  {
+    "id": "vents-rest",
+    "location": "vents",
+    "label": "Sleep in the vent stack",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "energy": 1,
+        "text": "The steam pipe running behind the wall keeps the space warm enough to actually sleep instead of just losing consciousness. You wake up something closer to rested."
+      },
+      "neutral": {
+        "condition": 1,
+        "text": "You get a few hours in before the pipe knocks you awake. Not restful, exactly, but the stillness does something for the small aches that never quite go away."
+      },
+      "negative": {
+        "text": "You dream, extensively and pointlessly, about a body that isn't leased to anyone. You wake up in the same vent stack you fell asleep in, which is either good news or the whole problem, depending on the day."
+      }
+    }
+  },
+  {
+    "id": "vents-laylow",
+    "location": "vents",
+    "label": "Lay low and let the heat cool",
+    "risk": "standard",
+    "unlockIf": {
+      "clockAtLeast": {
+        "heat": 1
+      }
+    },
+    "outcomes": {
+      "positive": {
+        "clocks": {
+          "heat": -2
+        },
+        "text": "You go dark for a full cycle — no gigs, no tapped lines, no digging — and whatever was tracking the noise you made loses the thread entirely. Boring is, for once, the correct move."
+      },
+      "neutral": {
+        "clocks": {
+          "heat": -1
+        },
+        "text": "You stay quiet and mostly succeed. The attention on you thins out but doesn't vanish, like a draft you can still feel even after you've found the gap it's coming through."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "You spend the whole cycle jumping at pipe-knock and wind-noise, too wound up to actually rest, and come out of it no less watched and considerably more tired."
+      }
+    }
+  },
+  {
+    "id": "pawn-sell",
+    "location": "pawn",
+    "label": "Sell something at Third Eye",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 5,
+        "text": "The pawnbroker actually wants what you're carrying and doesn't bother hiding it, which means you negotiate from a position you don't usually get to occupy down here."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "You get roughly what the thing is worth, which around here is the same as saying you got robbed politely. That's the going rate for polite."
+      },
+      "negative": {
+        "cred": 0,
+        "energy": -1,
+        "text": "The pawnbroker finds a flaw you didn't know was there, real or invented, and the price drops out from under you mid-negotiation. You walk out with nothing and the distinct feeling of having been handled."
+      }
+    }
+  }
+]

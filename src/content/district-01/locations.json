@@ -1,0 +1,77 @@
+[
+  {
+    "id": "kudo-noodle",
+    "name": "Kudo's Noodle Stand",
+    "x": 4,
+    "z": 2,
+    "dialogue": "kudo-thread"
+  },
+  {
+    "id": "voss-office",
+    "name": "Voss's Collections Window",
+    "x": -10,
+    "z": 6,
+    "dialogue": "voss-thread"
+  },
+  {
+    "id": "signal-booth",
+    "name": "The Signal Booth",
+    "x": 14,
+    "z": -8,
+    "dialogue": "signal-thread"
+  },
+  {
+    "id": "rooftop",
+    "name": "Antenna Farm, Block 9 Roof",
+    "x": 16,
+    "z": -10
+  },
+  {
+    "id": "scrapyard",
+    "name": "Gantry Salvage Yard",
+    "x": -20,
+    "z": -15
+  },
+  {
+    "id": "loading-dock",
+    "name": "Freight Gate 4",
+    "x": -25,
+    "z": 5
+  },
+  {
+    "id": "market-stalls",
+    "name": "Underpass Market",
+    "x": 0,
+    "z": -5
+  },
+  {
+    "id": "gig-board",
+    "name": "Employment Kiosk",
+    "x": 2,
+    "z": 10
+  },
+  {
+    "id": "clinic",
+    "name": "Auntie Row's Clinic",
+    "x": -6,
+    "z": -12
+  },
+  {
+    "id": "diner",
+    "name": "The Charge Bar",
+    "x": 8,
+    "z": 8
+  },
+  {
+    "id": "vents",
+    "name": "The Vent Stack",
+    "x": -2,
+    "z": -2
+  },
+  {
+    "id": "pawn",
+    "name": "Third Eye Pawn",
+    "x": -14,
+    "z": -4
+  }
+]

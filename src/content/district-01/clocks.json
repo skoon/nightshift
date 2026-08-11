@@ -1,0 +1,27 @@
+[
+  {
+    "id": "rent-debt",
+    "label": "Owed to Voss",
+    "segments": 6,
+    "onFill": "voss-rent-cleared"
+  },
+  {
+    "id": "kudo-trust",
+    "label": "Trust with Kudo",
+    "segments": 8,
+    "onFill": "kudo-trust-full"
+  },
+  {
+    "id": "leverage",
+    "label": "Leverage on the Lease",
+    "segments": 8,
+    "onFill": "signal-leverage-full"
+  },
+  {
+    "id": "heat",
+    "label": "Heat",
+    "segments": 5,
+    "hidden": true,
+    "onFill": "signal-heat-max"
+  }
+]
