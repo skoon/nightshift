@@ -10,7 +10,19 @@
 
 import { BoxGeometry, Color, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import { Loop } from './core/Loop';
+import { EventBus } from './core/EventBus';
+import * as SaveGame from './core/SaveGame';
 import locationsData from './content/district-01/locations.json';
+import clocksData from './content/district-01/clocks.json';
+import drivesData from './content/district-01/drives.json';
+import slotsData from './content/district-01/slots.json';
+import kudoDialogue from './content/district-01/dialogue/kudo.json';
+import vossDialogue from './content/district-01/dialogue/voss.json';
+import signalDialogue from './content/district-01/dialogue/signal.json';
+import { DialogueGraph, type DialogueRunAccess } from './narrative/DialogueGraph';
+import { validateGraph } from './narrative/DialogueSchema';
+import { Sim, type SimContent } from './sim/Sim';
+import type { ClockDef, DriveDef, LocationDef, SlotDef } from './sim/types';
 import { Atlas, createTileTexture } from './render/Atlas';
 import { buildBuildings, type BuildingBox } from './render/BuildingMesh';
 import {
@@ -42,6 +54,10 @@ import {
 import { NavGrid } from './world/NavGrid';
 import { Player } from './world/Player';
 import { scatterProps } from './world/Props';
+import { HUD } from './ui/HUD';
+import { CycleView } from './ui/CycleView';
+import { SlotView } from './ui/SlotView';
+import { DialogueView } from './ui/DialogueView';
 
 const params = new URLSearchParams(location.search);
 const bench = params.get('bench') ?? 'game';
@@ -304,20 +320,148 @@ if (bench === 'cubes' || bench === 'm1') {
 
   renderer.camera.warpTo(player.x, 0, player.z);
 
+  // ── simulation + UI (§7 M5) ─────────────────────────────────────────────
+  // sim/ never imports render/ or ui/ (§3) — the dependency only runs this
+  // direction: this file wires the headless Sim to the DOM overlay classes
+  // and lets EventBus carry every state change back out to them.
+  const locations = locationsData as LocationDef[];
+  const content: SimContent = {
+    slots: slotsData as SlotDef[],
+    clocks: clocksData as ClockDef[],
+    drives: drivesData as DriveDef[],
+  };
+
+  const bus = new EventBus();
+  const simSeed = seed ^ 0x51a7;
+  const savedGame = SaveGame.load(localStorage);
+  let activeSeed = savedGame ? savedGame.seed : simSeed;
+  const sim = new Sim(bus, content, activeSeed, savedGame?.run);
+
+  // DialogueGraph's own doc comment calls this "implemented by whoever owns
+  // Sim" — that's here. Sim.testRequirement/applyEffects (added for this
+  // milestone) are the only points where narrative/ touches run state, and
+  // both delegate to the same pure mutators Slots.spendDie uses, so a
+  // dialogue effect emits identical events to a slot outcome.
+  const dialogueAccess: DialogueRunAccess = {
+    test: (req) => sim.testRequirement(req),
+    apply: (fx) => sim.applyEffects(fx),
+  };
+  const dialogueGraph = new DialogueGraph(bus, dialogueAccess);
+  for (const raw of [kudoDialogue, vossDialogue, signalDialogue]) {
+    const result = validateGraph(raw);
+    if (!result.ok) throw new Error(`invalid dialogue content: ${result.errors.join('; ')}`);
+    dialogueGraph.register(result.graph);
+  }
+  if (savedGame) dialogueGraph.restore(savedGame.dialogue);
+
+  const hud = new HUD(bus, sim, content.clocks, content.drives);
+  // CycleView owns die selection, SlotView reads it to preview/spend a die —
+  // each needs a handle to the other, so slotView's ref is filled in just
+  // after construction and read only from callbacks that fire later.
+  let slotViewRef: SlotView | undefined;
+  const cycleView = new CycleView(bus, sim, doSave, doLoad, () => slotViewRef?.refresh());
+  const slotView = new SlotView(
+    bus,
+    sim,
+    content.slots,
+    content.clocks,
+    content.drives,
+    () => cycleView.selectedDieIndex,
+  );
+  slotViewRef = slotView;
+  const dialogueView = new DialogueView(bus, dialogueGraph);
+  if (savedGame) dialogueView.refresh();
+
+  function doSave(): void {
+    SaveGame.save(localStorage, activeSeed, sim.snapshot(), dialogueGraph.snapshot());
+    bus.emit('toast', { text: 'Run saved.' });
+  }
+
+  function doLoad(): void {
+    const payload = SaveGame.load(localStorage);
+    if (!payload) {
+      bus.emit('toast', { text: 'No valid save found.' });
+      return;
+    }
+    activeSeed = payload.seed;
+    sim.reseed(payload.seed);
+    sim.restore(payload.run);
+    dialogueGraph.restore(payload.dialogue);
+    slotView.close();
+    cycleView.clearSelection();
+    hud.refresh();
+    cycleView.refresh();
+    dialogueView.refresh();
+    bus.emit('toast', { text: 'Run loaded.' });
+  }
+
+  // Interior locations (kudo-noodle, voss-office, signal-booth) sit on the
+  // door-trigger radius itself in district space, so their work slots only
+  // make sense once the player is actually inside; every other location's
+  // slots are reachable by walking up to it in the district.
+  const INTERACT_RADIUS = 2.4;
+
+  const doorOnKey = (code: string): void => {
+    if (!sim.running) return;
+    const inside = interiors.active;
+    const loc = inside ? locations.find((l) => l.id === inside.id) : findNearbyLocation();
+    if (!loc) return;
+
+    if (code === 'KeyE' && loc.dialogue && !dialogueGraph.isOpen()) {
+      dialogueGraph.start(loc.dialogue);
+      slotView.close();
+    } else if (code === 'KeyF' && !dialogueGraph.isOpen()) {
+      slotView.toggle(loc.id, loc.name);
+    }
+  };
+
+  function findNearbyLocation(): LocationDef | undefined {
+    let best: LocationDef | undefined;
+    let bestDist = INTERACT_RADIUS;
+    for (const loc of locations) {
+      if (INTERIORS[loc.id]) continue; // handled via interior entry instead
+      const d = Math.hypot(loc.x - player.x, loc.z - player.z);
+      if (d <= bestDist) {
+        best = loc;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  addEventListener('keydown', (e) => {
+    if (e.code === 'KeyE' || e.code === 'KeyF') doorOnKey(e.code);
+    else if (e.code === 'Escape') slotView.close();
+    else if ((e.code === 'Space' || e.code === 'Enter') && dialogueView.isOpen) {
+      e.preventDefault();
+      dialogueView.handleSkipKey();
+    }
+  });
+
   const WALK_SPEED = 3.2; // m/s
   const RUN_SPEED = 6.4;
 
+  let lastPrompt: string | null = null;
+
   const loop = new Loop(
     (dt) => {
+      dialogueView.tick(dt * 1000);
+
+      // Dialogue is a modal focus (Citizen-Sleeper-style — talking pauses the
+      // world); a finished run freezes movement too, though the HUD's
+      // full-screen end overlay already blocks every click.
+      const canMove = sim.running && !dialogueGraph.isOpen();
       const speed = held.has('ShiftLeft') ? RUN_SPEED : WALK_SPEED;
       // Screen-relative (§4.4): the camera is locked at 45°, so W is "up-screen".
       const r = renderer.camera.right2D;
       let mx = 0;
       let mz = 0;
-      if (held.has('KeyW')) (mx -= -r.y), (mz -= r.x);
-      if (held.has('KeyS')) (mx += -r.y), (mz += r.x);
-      if (held.has('KeyA')) (mx -= r.x), (mz -= r.y);
-      if (held.has('KeyD')) (mx += r.x), (mz += r.y);
+      if (canMove) {
+        if (held.has('KeyW')) (mx -= -r.y), (mz -= r.x);
+        if (held.has('KeyS')) (mx += -r.y), (mz += r.x);
+        if (held.has('KeyA')) (mx -= r.x), (mz -= r.y);
+        if (held.has('KeyD')) (mx += r.x), (mz += r.y);
+      }
       const len = Math.hypot(mx, mz) || 1;
       const dx = mx === 0 && mz === 0 ? 0 : (mx / len) * speed * dt;
       const dz = mx === 0 && mz === 0 ? 0 : (mz / len) * speed * dt;
@@ -336,6 +480,8 @@ if (bench === 'cubes' || bench === 'm1') {
           player.z = p.z;
           player.setBounds(new InteriorBounds(entered));
           renderer.camera.warpTo(player.x, 0, player.z);
+          const loc = locations.find((l) => l.id === entered.id);
+          if (loc?.dialogue && !dialogueGraph.isOpen()) dialogueGraph.start(loc.dialogue);
         }
       } else if (interiors.checkExitTrigger(player.x, player.z)) {
         const back = interiors.exit();
@@ -344,8 +490,32 @@ if (bench === 'cubes' || bench === 'm1') {
           player.z = back.z;
           player.setBounds(navGrid);
           renderer.camera.warpTo(player.x, 0, player.z);
+          slotView.close();
         }
       }
+
+      // Bottom-center interaction prompt (HUD.setPrompt already exists for
+      // this — reused rather than building a second one).
+      let prompt: string | null = null;
+      let contextLocationId: string | null = null;
+      if (sim.running && !dialogueGraph.isOpen()) {
+        const inside = interiors.active;
+        const loc = inside ? locations.find((l) => l.id === inside.id) : findNearbyLocation();
+        if (loc) {
+          contextLocationId = loc.id;
+          const actions: string[] = ['F: WORK'];
+          if (loc.dialogue) actions.unshift('E: TALK');
+          prompt = `${actions.join(' · ')} — ${loc.name}`;
+        }
+      }
+      if (prompt !== lastPrompt) {
+        hud.setPrompt(prompt);
+        lastPrompt = prompt;
+      }
+      // The slot board only makes sense for wherever it was opened — walking
+      // away (or the district context otherwise changing) closes it rather
+      // than leaving a stale location's gating on screen.
+      if (slotView.isOpen && slotView.locationId !== contextLocationId) slotView.close();
 
       renderer.lighting.clear();
       let lit = 0;
@@ -368,6 +538,11 @@ if (bench === 'cubes' || bench === 'm1') {
     },
   );
   loop.start();
+
+  // Auto-save at the natural checkpoint the game already has — the end of a
+  // cycle — so Load always has something recent without the player having
+  // to remember to hit Save.
+  bus.on('cycle:ended', () => doSave());
 
   // Handy for driving the game headlessly from the screenshot/verification harness.
   Object.assign(window, {
