@@ -36,6 +36,42 @@ function px(c: Ctx, x: number, y: number, w: number, h: number, fill: string): v
   c.fillRect(x | 0, y | 0, w | 0, h | 0);
 }
 
+function hexToRgb(hex: string): readonly [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/**
+ * createBuildingMaterial (Materials.ts) has no separate emissive texture the
+ * way sprites do — it reads its bloom mask straight out of the ALBEDO
+ * texture's alpha channel (`float emissive = texel.a`). Canvas fillRect
+ * always paints fully opaque, so every facade/roof pixel drawn the normal
+ * way ends up alpha=1 — every wall would read as 100% emissive, which both
+ * bypasses ns_light() shading entirely (mix(lit, albedo, 1.0) = albedo) and
+ * floods the bloom pass with the whole building instead of just its windows.
+ * This bakes the already-authored emissive canvas (white=bloom, per the
+ * house rules) into the albedo canvas's alpha channel so that contract is
+ * actually satisfied, without changing createBuildingMaterial's signature —
+ * main.ts's single-texture call site keeps working untouched.
+ */
+function bakeEmissiveAlpha(a: Ctx, e: Ctx, w: number, h: number): void {
+  // getImageData/putImageData read and write in absolute canvas pixels and
+  // ignore the current transform, but Atlas.add() translates each context to
+  // its shelf-packed cell before calling the draw function — (0,0) here is
+  // that cell's origin on screen, not the atlas's. Read the translation back
+  // out so this works both for packed atlas cells and untranslated standalone
+  // tiles (e.g. if ever reused outside Atlas.add).
+  const t = a.getTransform();
+  const ox = Math.round(t.e);
+  const oy = Math.round(t.f);
+  const albedo = a.getImageData(ox, oy, w, h);
+  const emissive = e.getImageData(ox, oy, w, h);
+  for (let i = 0; i < albedo.data.length; i += 4) {
+    albedo.data[i + 3] = emissive.data[i]!;
+  }
+  a.putImageData(albedo, ox, oy);
+}
+
 /** Vertical dither between two ramp steps — cheap gradient that stays pixel-art. */
 function ditherV(c: Ctx, x: number, y: number, w: number, h: number, a: string, b: string): void {
   px(c, x, y, w, h, a);
@@ -71,7 +107,12 @@ export function drawFacadeTile(a: Ctx, e: Ctx, rng: Rng, opts: FacadeOptions): v
   const R = RAMPS[opts.ramp];
   const S = FACADE_TILE;
 
-  ditherV(a, 0, 0, S, S, R[1], R[2]);
+  // R[3]/R[4], not R[1]/R[2]: walls now actually receive ns_light() shading
+  // (see bakeEmissiveAlpha) instead of bypassing straight to raw albedo, and
+  // the darkest ramp steps read as a black silhouette under night ambient —
+  // same failure mode the ground and roof tiles hit before their base tone
+  // moved up. Windows and pilasters still use the full ramp for contrast.
+  ditherV(a, 0, 0, S, S, R[3], R[4]);
 
   // Vertical pilasters break up the flatness at almost no cost.
   for (let x = 0; x < S; x += irange(rng, 10, 16)) {
@@ -134,21 +175,106 @@ export function drawFacadeTile(a: Ctx, e: Ctx, rng: Rng, opts: FacadeOptions): v
     px(a, gx, gy, 1, h, R[0]);
     a.globalAlpha = 1;
   }
+
+  bakeEmissiveAlpha(a, e, S, S);
 }
 
-/** Roof / underside tile so box tops are not flat colour. */
-export function drawRoofTile(a: Ctx, _e: Ctx, rng: Rng, ramp: RampName): void {
+/**
+ * Roof tile. Under the 35° camera, low buildings show their roof as a large
+ * fraction of screen area — this is a full rooftop scene, not a repeating
+ * texture (the geometry stretches one tile across the whole footprint), so it
+ * has to carry its own detail rather than tiling. Mid-to-bright ramp steps
+ * only: the darkest two steps of a ramp multiply down to near-zero under
+ * night ambient and that is exactly the "black diamond" problem being fixed.
+ */
+export function drawRoofTile(a: Ctx, e: Ctx, rng: Rng, ramp: RampName): void {
   const R = RAMPS[ramp];
   const S = FACADE_TILE;
-  ditherV(a, 0, 0, S, S, R[0], R[1]);
-  for (let i = 0, n = irange(rng, 2, 4); i < n; i++) {
-    const w = irange(rng, 4, 9);
-    const h = irange(rng, 4, 9);
-    const x = irange(rng, 1, S - w - 1);
-    const y = irange(rng, 1, S - h - 1);
-    px(a, x, y, w, h, R[2]);
-    px(a, x, y, w, 1, R[3]);
+
+  ditherV(a, 0, 0, S, S, R[2], R[3]);
+  for (let i = 0, n = S * S * 0.1; i < n; i++) {
+    const x = irange(rng, 0, S - 1);
+    const y = irange(rng, 0, S - 1);
+    px(a, x, y, 1, 1, rng() < 0.5 ? R[1] : R[4]);
   }
+
+  // Parapet: dark on the far edges, catching light on the near ones.
+  px(a, 0, 0, S, 2, R[1]);
+  px(a, 0, 0, 2, S, R[1]);
+  px(a, 0, S - 2, S, 2, R[4]);
+  px(a, S - 2, 0, 2, S, R[4]);
+
+  const spot = (): readonly [number, number] => [irange(rng, 4, S - 18), irange(rng, 4, S - 18)];
+
+  // AC condenser unit with a grille and a status LED.
+  if (chance(rng, 0.8)) {
+    const [x, y] = spot();
+    const w = irange(rng, 10, 14);
+    const h = irange(rng, 8, 11);
+    px(a, x + 1, y + h, w, 2, RAMPS.concrete[0]);
+    px(a, x, y, w, h, RAMPS.steel[2]);
+    px(a, x, y, w, 2, RAMPS.steel[4]);
+    for (let i = 2; i < w - 2; i += 3) px(a, x + i, y + 2, 1, h - 3, RAMPS.steel[0]);
+    px(a, x + w - 3, y + h - 3, 2, 2, NEON.blood);
+    px(e, x + w - 3, y + h - 3, 2, 2, '#ffffff');
+  }
+
+  // Vent stack with a cap.
+  if (chance(rng, 0.7)) {
+    const [x, y] = spot();
+    px(a, x + 1, y + 9, 6, 2, RAMPS.concrete[0]);
+    px(a, x, y, 5, 9, RAMPS.steel[3]);
+    px(a, x, y, 5, 2, RAMPS.steel[4]);
+    px(a, x - 1, y - 2, 7, 3, RAMPS.steel[1]);
+  }
+
+  // Squat water tank / bulk tank.
+  if (chance(rng, 0.45)) {
+    const [x, y] = spot();
+    const w = 12;
+    const h = 15;
+    px(a, x + 1, y + h, w, 2, RAMPS.concrete[0]);
+    ditherV(a, x, y + 2, w, h - 2, RAMPS.rust[2], RAMPS.rust[1]);
+    px(a, x, y, w, 3, RAMPS.rust[3]);
+    px(a, x, y + 2, w, 1, RAMPS.rust[0]);
+  }
+
+  // Skylight — the one bit of roof that is meant to glow, warm light bleeding
+  // up through glass with a silhouette punched into the emissive mask. Small
+  // and dithered rather than a flat saturated fill: this whole tile gets
+  // stretched over the building footprint with no mipmapping, so a bold flat
+  // colour block here becomes a solid-colour aliasing artefact the moment the
+  // roof is small on screen (i.e. most roofs, most of the time).
+  if (chance(rng, 0.5)) {
+    const [x, y] = spot();
+    const w = 7;
+    const h = 5;
+    const lit = pick(rng, WINDOW_LIT);
+    ditherV(a, x, y, w, h, lit, R[3]);
+    px(a, x, y, w, 1, R[0]);
+    px(a, x, y + h - 1, w, 1, R[0]);
+    px(a, x + (w >> 1), y, 1, h, R[0]);
+    px(e, x + 1, y + 1, w - 2, h - 2, '#707070');
+  }
+
+  // Puddle sheen — roofs pool water too, and a bright rim reads even without
+  // the ground shader's screen-space reflection trick. Dithered for the same
+  // anti-aliasing reason as the skylight above.
+  if (chance(rng, 0.55)) {
+    const [x, y] = spot();
+    const w = irange(rng, 6, 10);
+    const h = irange(rng, 4, 6);
+    ditherV(a, x, y, w, h, R[4], R[3]);
+  }
+
+  // Low railing along one edge.
+  if (chance(rng, 0.6)) {
+    const y = S - 6;
+    for (let x = 3; x < S - 3; x += 4) px(a, x, y, 1, 5, RAMPS.steel[1]);
+    px(a, 3, y, S - 6, 1, RAMPS.steel[4]);
+  }
+
+  bakeEmissiveAlpha(a, e, S, S);
 }
 
 // ──────────────────────────────────────────────────────────────── ground ────
@@ -160,18 +286,23 @@ export function drawGroundTile(a: Ctx, _e: Ctx, rng: Rng, wet: number): void {
   // FLAT base, not a dithered gradient. This texture tiles 32× across the
   // street; any vertical ramp inside the cell makes the seams line up into an
   // unmistakable checkerboard the moment it repeats.
-  px(a, 0, 0, S, S, R[1]);
+  //
+  // Base is R[2] (mid ramp), not R[1] (near-darkest): the roof tile made the
+  // same mistake and read as a black void until its base moved up two steps.
+  // Dry asphalt under a lit sky should be a legible mid-grey, not the
+  // second-darkest colour in a 5-step ramp.
+  px(a, 0, 0, S, S, R[2]);
 
   // Value break-up has to be noise, not structure, for the same reason.
-  for (let i = 0, n = S * S * 0.09; i < n; i++) {
+  for (let i = 0, n = S * S * 0.14; i < n; i++) {
     const x = irange(rng, 0, S - 1);
     const y = irange(rng, 0, S - 1);
     const t = rng();
-    px(a, x, y, 1, 1, t < 0.45 ? R[0] : t < 0.85 ? R[2] : R[3]);
+    px(a, x, y, 1, 1, t < 0.4 ? R[1] : t < 0.75 ? R[3] : R[0]);
   }
   // Coarse aggregate.
-  for (let i = 0, n = 26; i < n; i++) {
-    px(a, irange(rng, 0, S - 2), irange(rng, 0, S - 2), 2, 2, rng() < 0.5 ? R[0] : R[2]);
+  for (let i = 0, n = 40; i < n; i++) {
+    px(a, irange(rng, 0, S - 2), irange(rng, 0, S - 2), 2, 2, rng() < 0.5 ? R[1] : R[3]);
   }
 
   // Cracks. Wrapped with modulo so a crack that leaves one edge re-enters the
@@ -191,21 +322,35 @@ export function drawGroundTile(a: Ctx, _e: Ctx, rng: Rng, wet: number): void {
   // smears the bloom buffer into it. This is the whole rain-slick look.
   // Centres are wrapped too, so a puddle straddling an edge completes itself
   // on the far side instead of being cut in half at every tile boundary.
+  //
+  // They also get a faint direct albedo sheen so a puddle reads as a shape
+  // even in frames with no neon overhead for the reflection to pick up. Kept
+  // deliberately subtle and single-toned (no bullseye rim/centre split) —
+  // this tile repeats 32× across the street, so any bold, sharply-contoured
+  // shape here turns into an obvious stamped-grid pattern at that scale.
+  // Smaller, softer, more numerous puddles read as texture instead of tiling.
+  const sheen = hexToRgb(R[3]);
   const img = a.getImageData(0, 0, S, S);
-  for (let i = 0, n = irange(rng, 4, 7); i < n; i++) {
+  for (let i = 0, n = irange(rng, 3, 5); i < n; i++) {
     const cx = irange(rng, 0, S - 1);
     const cy = irange(rng, 0, S - 1);
-    const rx = irange(rng, 7, 20);
-    const ry = irange(rng, 5, 13);
+    const rx = irange(rng, 3, 8);
+    const ry = irange(rng, 2, 5);
     for (let y = 0; y < S; y++) {
       for (let x = 0; x < S; x++) {
         const dx = Math.min(Math.abs(x - cx), S - Math.abs(x - cx)) / rx;
         const dy = Math.min(Math.abs(y - cy), S - Math.abs(y - cy)) / ry;
         const d = dx * dx + dy * dy;
         if (d > 1) continue;
-        const v = Math.round(255 * wet * (1 - d) ** 0.6);
-        const o = (y * S + x) * 4 + 3;
-        if (v > img.data[o]!) img.data[o] = v;
+        const strength = (1 - d) ** 0.7;
+        const v = Math.round(255 * wet * strength);
+        const o = (y * S + x) * 4;
+        if (v > img.data[o + 3]!) img.data[o + 3] = v;
+
+        const t = wet * strength * 0.18;
+        img.data[o] = img.data[o]! + (sheen[0] - img.data[o]!) * t;
+        img.data[o + 1] = img.data[o + 1]! + (sheen[1] - img.data[o + 1]!) * t;
+        img.data[o + 2] = img.data[o + 2]! + (sheen[2] - img.data[o + 2]!) * t;
       }
     }
   }
@@ -502,7 +647,7 @@ export interface AtlasIndex {
 }
 
 export const FACADE_VARIANTS = 8;
-export const ROOF_VARIANTS = 3;
+export const ROOF_VARIANTS = 6;
 export const SIGN_VARIANTS = 24;
 export const PROP_VARIANTS = 3;
 export const CHARACTER_LOOKS = 6;

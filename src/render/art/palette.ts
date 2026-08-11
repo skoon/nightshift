@@ -12,8 +12,11 @@ export type Ramp = readonly [string, string, string, string, string];
 export const RAMPS = {
   concrete: ['#1a1f2b', '#272e3f', '#39435b', '#4d5a76', '#657394'],
   brick: ['#1f171b', '#312026', '#472c34', '#5d3a43', '#764c55'],
-  steel: ['#151b25', '#212a38', '#31404f', '#45566c', '#5d7089'],
-  asphalt: ['#12161f', '#1b212e', '#262e3f', '#333d52', '#44506a'],
+  steel: ['#151b25', '#212a38', '#31404f', '#4a5d76', '#6f88a4'],
+  // Brighter than the original ramp: at the sRGB->linear decode the old steps
+  // (peak #44506a) rendered as near-zero linear light even under full
+  // ambient, which is why the street used to read as a flat navy void.
+  asphalt: ['#161b26', '#212838', '#2e3850', '#3d4a68', '#5a6c8c'],
   skin: ['#2a1a1e', '#4a2f31', '#6d4a46', '#8f6a5e', '#b08b78'],
   cloth: ['#101724', '#1a2436', '#28354c', '#3a4a66', '#4f6383'],
   rust: ['#241811', '#3a2718', '#553520', '#6e4527', '#8a5a33'],

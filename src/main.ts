@@ -3,12 +3,14 @@
  *
  * Query flags:
  *   ?bench=cubes  — M0 acceptance: 200 unbatched cubes, budget check must fire
- *   ?bench=m1     — M1 acceptance: 2000 sprites + 300 buildings + full post FX
+ *   ?bench=m1     — M1 acceptance: 2000 sprites + 300 buildings + full post chain
+ *   (no bench)    — the real game: M2 procedural district + M3 character controller
  *   ?seed=N       — district seed
  */
 
 import { BoxGeometry, Color, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import { Loop } from './core/Loop';
+import locationsData from './content/district-01/locations.json';
 import { Atlas, createTileTexture } from './render/Atlas';
 import { buildBuildings, type BuildingBox } from './render/BuildingMesh';
 import {
@@ -27,16 +29,28 @@ import {
   type PropKind,
 } from './render/art/generate';
 import { NEON } from './render/art/palette';
+import { generateDistrict, type LocationSeed } from './world/DistrictGen';
+import {
+  buildInteriorWalls,
+  doorPoint,
+  entryPoint,
+  InteriorBounds,
+  InteriorManager,
+  INTERIORS,
+  type DistrictDoor,
+} from './world/Interior';
+import { NavGrid } from './world/NavGrid';
+import { Player } from './world/Player';
+import { scatterProps } from './world/Props';
 
 const params = new URLSearchParams(location.search);
-const bench = params.get('bench') ?? 'm1';
+const bench = params.get('bench') ?? 'game';
 const seed = Number(params.get('seed') ?? 1337);
 
 const canvas = document.getElementById('game');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('missing #game canvas');
 
 const renderer = new Renderer(canvas);
-const rng = makeRng(seed);
 
 // ── art ─────────────────────────────────────────────────────────────────────
 const atlas = new Atlas(1024);
@@ -44,209 +58,340 @@ const index = buildAtlas(atlas, seed, 0.3);
 
 const GROUND_TILE_PX = FACADE_TILE * 2;
 const GROUND_TILE_M = GROUND_TILE_PX / 16;
-const groundTex = createTileTexture(
-  GROUND_TILE_PX,
-  (a, e) => drawGroundTile(a, e, makeRng(seed ^ 0x9e37), 0.85),
-  192 / GROUND_TILE_M,
-);
 
 const spriteMaterial = createSpriteMaterial(renderer.uniforms, atlas.texture, atlas.emissiveTexture);
 const buildingMaterial = createBuildingMaterial(renderer.uniforms, atlas.texture);
-const groundMaterial = createGroundMaterial(
-  renderer.uniforms,
-  groundTex,
-  renderer.reflectionTexture,
-);
 
-// ── ground ──────────────────────────────────────────────────────────────────
-const ground = new Mesh(new PlaneGeometry(192, 192), groundMaterial);
-ground.rotation.x = -Math.PI / 2;
-ground.updateMatrix();
-ground.matrixAutoUpdate = false;
-renderer.scene.add(ground);
-
-// ── district ────────────────────────────────────────────────────────────────
-/** Blocks on a street grid; the real seeded generator lands in M2. */
-function layoutBlocks(count: number): BuildingBox[] {
-  const boxes: BuildingBox[] = [];
-  // The orthographic camera sees ~20 m × 11 m at 24 px/m, so the street grid
-  // has to be tight enough that a building is always in frame. A 31 m pitch
-  // (the obvious "city block" number) puts every wall outside the viewport and
-  // the player walks through an empty void.
-  const street = 10;
-  const block = 13;
-  const pitch = block + street;
-  // Size the grid to the count and CENTRE it on the origin. Sizing it to a
-  // generous bound and filling from one corner puts the whole district
-  // hundreds of metres from where the player starts.
-  const side = Math.max(1, Math.ceil(Math.sqrt(count / 4)));
-  const half = Math.floor(side / 2);
-  for (let gz = -half; gz < side - half && boxes.length < count; gz++) {
-    for (let gx = -half; gx < side - half && boxes.length < count; gx++) {
-      // Leave the origin block empty — the player starts here and needs to be
-      // standing in a street, not inside a wall.
-      if (gx === 0 && gz === 0) continue;
-      const bx = gx * pitch;
-      const bz = gz * pitch;
-      // 2×2 buildings per block, jittered, so the skyline is not a checkerboard.
-      for (let i = 0; i < 4 && boxes.length < count; i++) {
-        const ox = (i % 2) * (block / 2) - block / 4;
-        const oz = ((i / 2) | 0) * (block / 2) - block / 4;
-        const w = 5 + rng() * 2.5;
-        const d = 5 + rng() * 2.5;
-        boxes.push({
-          x: bx + ox + (rng() - 0.5) * 1.5,
-          z: bz + oz + (rng() - 0.5) * 1.5,
-          width: w,
-          depth: d,
-          // Heights are whole storeys (TILE_M = 3 m). The camera only sees
-          // ~17 m of world vertically, so most frontage must be 1–3 storeys or
-          // the street is permanently occluded and the player walks a canyon
-          // floor they can never see.
-          height: 3 * (1 + Math.floor(rng() * 3)) + (rng() < 0.14 ? 3 * (2 + Math.floor(rng() * 4)) : 0),
-        });
-      }
-    }
-  }
-  return boxes;
+function makeGround(repeatTiles: number) {
+  const tex = createTileTexture(
+    GROUND_TILE_PX,
+    (a, e) => drawGroundTile(a, e, makeRng(seed ^ 0x9e37), 0.85),
+    repeatTiles,
+  );
+  return createGroundMaterial(renderer.uniforms, tex, renderer.reflectionTexture);
 }
 
-const BUILDING_COUNT = bench === 'cubes' ? 40 : 300;
-const boxes = layoutBlocks(BUILDING_COUNT);
-renderer.scene.add(buildBuildings(boxes, index.facades, index.roofs, buildingMaterial, rng));
+function makeFloor(material: ReturnType<typeof makeGround>, width: number, depth: number, x: number, z: number): Mesh {
+  const m = new Mesh(new PlaneGeometry(width, depth), material);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0, z);
+  m.updateMatrix();
+  m.matrixAutoUpdate = false;
+  return m;
+}
 
-// ── sprites ─────────────────────────────────────────────────────────────────
-const SPRITE_CAP = 2400;
-const sprites = new SpriteBatch(spriteMaterial, SPRITE_CAP);
+// ── sprites (one InstancedMesh, one draw call for every character/prop/sign) ─
+const sprites = new SpriteBatch(spriteMaterial, 2400);
 renderer.scene.add(sprites.mesh);
 
-const PROP_KINDS = Object.keys(PROP_SIZE) as PropKind[];
+// ── input ───────────────────────────────────────────────────────────────────
+const held = new Set<string>();
+addEventListener('keydown', (e) => held.add(e.code));
+addEventListener('keyup', (e) => held.delete(e.code));
 
-/** Signs live on building faces; props and people live on the street. */
-function populate(target: number): void {
-  let placed = 0;
-  // Signs: hung off the two visible walls of each building.
-  for (const b of boxes) {
-    if (placed >= target * 0.55) break;
-    const n = 1 + ((rng() * 3) | 0);
-    for (let i = 0; i < n && placed < target * 0.55; i++) {
-      const region = index.signs[(rng() * index.signs.length) | 0]!;
-      const onZ = rng() < 0.5;
-      const y = 2 + rng() * Math.max(1, b.height - 4);
+let buildingCount = 0;
+
+if (bench === 'cubes' || bench === 'm1') {
+  // ── M0/M1 perf-harness benches, unchanged from the milestones that passed
+  // their acceptance gates. Real gameplay lives in the `else` branch below. ──
+  const rng = makeRng(seed);
+
+  /** Blocks on a street grid; a fixed layout purely for measuring draw calls
+   *  and triangle counts at a known density. */
+  function layoutBlocks(count: number): BuildingBox[] {
+    const boxes: BuildingBox[] = [];
+    const street = 10;
+    const block = 13;
+    const pitch = block + street;
+    const side = Math.max(1, Math.ceil(Math.sqrt(count / 4)));
+    const half = Math.floor(side / 2);
+    for (let gz = -half; gz < side - half && boxes.length < count; gz++) {
+      for (let gx = -half; gx < side - half && boxes.length < count; gx++) {
+        if (gx === 0 && gz === 0) continue;
+        const bx = gx * pitch;
+        const bz = gz * pitch;
+        for (let i = 0; i < 4 && boxes.length < count; i++) {
+          const ox = (i % 2) * (block / 2) - block / 4;
+          const oz = ((i / 2) | 0) * (block / 2) - block / 4;
+          const w = 5 + rng() * 2.5;
+          const d = 5 + rng() * 2.5;
+          boxes.push({
+            x: bx + ox + (rng() - 0.5) * 1.5,
+            z: bz + oz + (rng() - 0.5) * 1.5,
+            width: w,
+            depth: d,
+            height: 3 * (1 + Math.floor(rng() * 3)) + (rng() < 0.14 ? 3 * (2 + Math.floor(rng() * 4)) : 0),
+          });
+        }
+      }
+    }
+    return boxes;
+  }
+
+  const groundMaterial = makeGround(192 / GROUND_TILE_M);
+  renderer.scene.add(makeFloor(groundMaterial, 192, 192, 0, 0));
+
+  const BUILDING_COUNT = bench === 'cubes' ? 40 : 300;
+  const boxes = layoutBlocks(BUILDING_COUNT);
+  buildingCount = BUILDING_COUNT;
+  renderer.scene.add(buildBuildings(boxes, index.facades, index.roofs, buildingMaterial, rng));
+
+  const PROP_KINDS = Object.keys(PROP_SIZE) as PropKind[];
+
+  function populate(target: number): void {
+    let placed = 0;
+    for (const b of boxes) {
+      if (placed >= target * 0.55) break;
+      const n = 1 + ((rng() * 3) | 0);
+      for (let i = 0; i < n && placed < target * 0.55; i++) {
+        const region = index.signs[(rng() * index.signs.length) | 0]!;
+        const onZ = rng() < 0.5;
+        const y = 2 + rng() * Math.max(1, b.height - 4);
+        sprites.add({
+          region,
+          x: onZ ? b.x + (rng() - 0.5) * b.width * 0.7 : b.x + b.width / 2 + 0.35,
+          y,
+          z: onZ ? b.z + b.depth / 2 + 0.35 : b.z + (rng() - 0.5) * b.depth * 0.7,
+          emissive: 1,
+        });
+        placed++;
+      }
+    }
+    while (placed < target * 0.85) {
+      const kind = PROP_KINDS[(rng() * PROP_KINDS.length) | 0]!;
+      const variants = index.props[kind];
       sprites.add({
-        region,
-        x: onZ ? b.x + (rng() - 0.5) * b.width * 0.7 : b.x + b.width / 2 + 0.35,
-        y,
-        z: onZ ? b.z + b.depth / 2 + 0.35 : b.z + (rng() - 0.5) * b.depth * 0.7,
+        region: variants[(rng() * variants.length) | 0]!,
+        x: (rng() - 0.5) * 170,
+        y: 0,
+        z: (rng() - 0.5) * 170,
+        emissive: 0.9,
+      });
+      placed++;
+    }
+    while (placed < target) {
+      const look = index.characters[(rng() * index.characters.length) | 0]!;
+      const dir = (rng() * look.length) | 0;
+      sprites.add({
+        region: look[dir]![0]!,
+        x: (rng() - 0.5) * 170,
+        y: 0,
+        z: (rng() - 0.5) * 170,
         emissive: 1,
       });
       placed++;
     }
   }
-  // Street clutter.
-  while (placed < target * 0.85) {
-    const kind = PROP_KINDS[(rng() * PROP_KINDS.length) | 0]!;
-    const variants = index.props[kind];
-    sprites.add({
-      region: variants[(rng() * variants.length) | 0]!,
-      x: (rng() - 0.5) * 170,
-      y: 0,
-      z: (rng() - 0.5) * 170,
-      emissive: 0.9,
-    });
-    placed++;
+  populate(bench === 'cubes' ? 200 : 2000);
+
+  if (bench === 'cubes') {
+    const geo = new BoxGeometry(1, 1, 1);
+    for (let i = 0; i < 200; i++) {
+      const m = new Mesh(geo, new MeshBasicMaterial({ color: 0x44ff88 }));
+      m.position.set((rng() - 0.5) * 40, 0.5 + rng() * 3, (rng() - 0.5) * 40);
+      renderer.scene.add(m);
+    }
+    console.warn('[bench] 200 unbatched cubes spawned — FrameBudget should report draw calls > 150');
   }
-  // Crowd.
-  while (placed < target) {
-    const look = index.characters[(rng() * index.characters.length) | 0]!;
-    const dir = (rng() * look.length) | 0;
+
+  const lightSpots = Array.from({ length: 12 }, () => ({
+    pos: new Vector3((rng() - 0.5) * 120, 2.5 + rng() * 2, (rng() - 0.5) * 120),
+    color: new Color([NEON.magenta, NEON.cyan, NEON.amber, NEON.violet][(rng() * 4) | 0] ?? NEON.cyan),
+    phase: rng() * Math.PI * 2,
+    rate: 0.6 + rng() * 2.4,
+  }));
+
+  const walker = new Vector3(0, 0, 0);
+  let t = 0;
+
+  const loop = new Loop(
+    (dt) => {
+      t += dt;
+      const speed = held.has('ShiftLeft') ? 24 : 8;
+      const r = renderer.camera.right2D;
+      let mx = 0;
+      let mz = 0;
+      if (held.has('KeyW')) (mx -= -r.y), (mz -= r.x);
+      if (held.has('KeyS')) (mx += -r.y), (mz += r.x);
+      if (held.has('KeyA')) (mx -= r.x), (mz -= r.y);
+      if (held.has('KeyD')) (mx += r.x), (mz += r.y);
+      const len = Math.hypot(mx, mz) || 1;
+      walker.x += (mx / len) * speed * dt;
+      walker.z += (mz / len) * speed * dt;
+
+      renderer.camera.follow(walker.x, 0, walker.z, dt);
+
+      renderer.lighting.clear();
+      for (let i = 0; i < lightSpots.length; i++) {
+        const l = lightSpots[i]!;
+        const flicker = 0.6 + 0.4 * Math.sin(t * l.rate + l.phase) ** 2;
+        renderer.lighting.request({
+          id: `spot-${i}`,
+          position: l.pos,
+          color: l.color,
+          intensity: 1.6 * flicker,
+          range: 14,
+          priority: -l.pos.distanceToSquared(renderer.camera.target) / 1000,
+        });
+      }
+    },
+    (_alpha, frameMs) => {
+      renderer.render(frameMs / 1000, frameMs);
+    },
+  );
+  loop.start();
+} else {
+  // ── the real game: M2 procedural district + M3 character controller ──────
+  const district = generateDistrict(makeRng(seed ^ 0x1d15), locationsData as LocationSeed[]);
+  const navGrid = new NavGrid(district.buildings, district.bounds);
+  const scatter = scatterProps(makeRng(seed ^ 0x9707), district.buildings, district.bounds);
+
+  const interiorWalls = Object.values(INTERIORS).flatMap(buildInteriorWalls);
+  const allBoxes = [...district.buildings, ...interiorWalls];
+  buildingCount = allBoxes.length;
+  renderer.scene.add(
+    buildBuildings(allBoxes, index.facades, index.roofs, buildingMaterial, makeRng(seed ^ 0xfaca)),
+  );
+
+  const groundSize = district.bounds.maxX - district.bounds.minX + 20;
+  const groundMaterial = makeGround(groundSize / GROUND_TILE_M);
+  renderer.scene.add(makeFloor(groundMaterial, groundSize, groundSize, 0, 0));
+  for (const def of Object.values(INTERIORS)) {
+    renderer.scene.add(makeFloor(groundMaterial, def.width + 1, def.depth + 1, def.originX, def.originZ));
+  }
+
+  // Signs and street props (§7 M2): positions come from Props.ts, atlas
+  // region choice is render-layer work and stays here.
+  const rngSignPick = makeRng(seed ^ 0x5196);
+  for (const s of scatter.signs) {
+    const region = index.signs[Math.floor(rngSignPick() * index.signs.length) % index.signs.length]!;
+    sprites.add({ region, x: s.x, y: s.y, z: s.z, emissive: 1 });
+  }
+  const rngPropPick = makeRng(seed ^ 0x9707 ^ 0x1);
+  for (const p of scatter.props) {
+    const variants = index.props[p.kind];
+    const region = variants[Math.floor(rngPropPick() * variants.length) % variants.length]!;
+    sprites.add({ region, x: p.x, y: 0, z: p.z, emissive: 0.9 });
+  }
+
+  // Ambient crowd — cosmetic only, no AI, no collision.
+  const rngCrowd = makeRng(seed ^ 0xc70d);
+  for (let i = 0; i < 24; i++) {
+    const look = index.characters[Math.floor(rngCrowd() * index.characters.length) % index.characters.length]!;
+    const dir = Math.floor(rngCrowd() * look.length) % look.length;
     sprites.add({
       region: look[dir]![0]!,
-      x: (rng() - 0.5) * 170,
+      x: district.bounds.minX + rngCrowd() * (district.bounds.maxX - district.bounds.minX),
       y: 0,
-      z: (rng() - 0.5) * 170,
+      z: district.bounds.minZ + rngCrowd() * (district.bounds.maxZ - district.bounds.minZ),
       emissive: 1,
     });
-    placed++;
   }
+
+  // ── player ──────────────────────────────────────────────────────────────
+  const look = index.characters[0]!;
+  const player = new Player(district.spawn.x, district.spawn.z, navGrid);
+  const playerHandle = sprites.add({
+    region: look[player.dir]![player.frame]!,
+    x: player.x,
+    y: 0,
+    z: player.z,
+    emissive: 1,
+  });
+
+  const doors: DistrictDoor[] = district.plots.map((p) => ({ id: p.id, x: p.x, z: p.z }));
+  const interiors = new InteriorManager();
+
+  renderer.camera.warpTo(player.x, 0, player.z);
+
+  const WALK_SPEED = 3.2; // m/s
+  const RUN_SPEED = 6.4;
+
+  const loop = new Loop(
+    (dt) => {
+      const speed = held.has('ShiftLeft') ? RUN_SPEED : WALK_SPEED;
+      // Screen-relative (§4.4): the camera is locked at 45°, so W is "up-screen".
+      const r = renderer.camera.right2D;
+      let mx = 0;
+      let mz = 0;
+      if (held.has('KeyW')) (mx -= -r.y), (mz -= r.x);
+      if (held.has('KeyS')) (mx += -r.y), (mz += r.x);
+      if (held.has('KeyA')) (mx -= r.x), (mz -= r.y);
+      if (held.has('KeyD')) (mx += r.x), (mz += r.y);
+      const len = Math.hypot(mx, mz) || 1;
+      const dx = mx === 0 && mz === 0 ? 0 : (mx / len) * speed * dt;
+      const dz = mx === 0 && mz === 0 ? 0 : (mz / len) * speed * dt;
+
+      player.update(dt, dx, dz);
+      sprites.move(playerHandle, player.x, 0, player.z);
+      sprites.setRegion(playerHandle, look[player.dir]![player.frame]!);
+
+      renderer.camera.follow(player.x, 0, player.z, dt);
+
+      if (!interiors.active) {
+        const entered = interiors.checkEnter(player.x, player.z, doors);
+        if (entered) {
+          const p = entryPoint(entered);
+          player.x = p.x;
+          player.z = p.z;
+          player.setBounds(new InteriorBounds(entered));
+          renderer.camera.warpTo(player.x, 0, player.z);
+        }
+      } else if (interiors.checkExitTrigger(player.x, player.z)) {
+        const back = interiors.exit();
+        if (back) {
+          player.x = back.x;
+          player.z = back.z;
+          player.setBounds(navGrid);
+          renderer.camera.warpTo(player.x, 0, player.z);
+        }
+      }
+
+      renderer.lighting.clear();
+      let lit = 0;
+      for (const s of scatter.signs) {
+        if (lit >= 8) break;
+        if (Math.hypot(s.x - player.x, s.z - player.z) > 16) continue;
+        renderer.lighting.request({
+          id: `sign-${lit}`,
+          position: new Vector3(s.x, s.y, s.z),
+          color: new Color(NEON.cyan),
+          intensity: 1.1,
+          range: 10,
+          priority: -Math.hypot(s.x - player.x, s.z - player.z),
+        });
+        lit++;
+      }
+    },
+    (_alpha, frameMs) => {
+      renderer.render(frameMs / 1000, frameMs);
+    },
+  );
+  loop.start();
+
+  // Handy for driving the game headlessly from the screenshot/verification harness.
+  Object.assign(window, {
+    __nightshiftPlayer: {
+      pos: () => ({ x: player.x, z: player.z }),
+      inside: () => interiors.active?.id ?? null,
+      doorOf: (id: string) => {
+        const def = INTERIORS[id];
+        return def ? doorPoint(def) : null;
+      },
+      warpTo: (x: number, z: number) => {
+        player.x = x;
+        player.z = z;
+      },
+      buildings: () => district.buildings,
+    },
+  });
 }
-populate(bench === 'cubes' ? 200 : 2000);
 
-// ── M0 acceptance: 200 unbatched cubes must trip the budget check ───────────
-if (bench === 'cubes') {
-  const geo = new BoxGeometry(1, 1, 1);
-  for (let i = 0; i < 200; i++) {
-    const m = new Mesh(geo, new MeshBasicMaterial({ color: 0x44ff88 }));
-    m.position.set((rng() - 0.5) * 40, 0.5 + rng() * 3, (rng() - 0.5) * 40);
-    renderer.scene.add(m);
-  }
-  console.warn('[bench] 200 unbatched cubes spawned — FrameBudget should report draw calls > 150');
-}
-
-// ── lights: the ≤8 that actually cast (§5) ──────────────────────────────────
-const lightSpots = Array.from({ length: 12 }, () => ({
-  pos: new Vector3((rng() - 0.5) * 120, 2.5 + rng() * 2, (rng() - 0.5) * 120),
-  color: new Color(
-    [NEON.magenta, NEON.cyan, NEON.amber, NEON.violet][(rng() * 4) | 0] ?? NEON.cyan,
-  ),
-  phase: rng() * Math.PI * 2,
-  rate: 0.6 + rng() * 2.4,
-}));
-
-// ── camera drive ────────────────────────────────────────────────────────────
-const held = new Set<string>();
-addEventListener('keydown', (e) => held.add(e.code));
-addEventListener('keyup', (e) => held.delete(e.code));
-
-const walker = new Vector3(0, 0, 0);
-let t = 0;
-
-const loop = new Loop(
-  (dt) => {
-    t += dt;
-    const speed = held.has('ShiftLeft') ? 24 : 8;
-    // Screen-relative: the camera is locked at 45°, so W is "up-screen".
-    const r = renderer.camera.right2D;
-    let mx = 0;
-    let mz = 0;
-    if (held.has('KeyW')) (mx -= -r.y), (mz -= r.x);
-    if (held.has('KeyS')) (mx += -r.y), (mz += r.x);
-    if (held.has('KeyA')) (mx -= r.x), (mz -= r.y);
-    if (held.has('KeyD')) (mx += r.x), (mz += r.y);
-    const len = Math.hypot(mx, mz) || 1;
-    walker.x += (mx / len) * speed * dt;
-    walker.z += (mz / len) * speed * dt;
-
-    renderer.camera.follow(walker.x, 0, walker.z, dt);
-
-    // Flicker: a doorway light that cannot decide whether it is on.
-    renderer.lighting.clear();
-    for (let i = 0; i < lightSpots.length; i++) {
-      const l = lightSpots[i]!;
-      const flicker = 0.6 + 0.4 * Math.sin(t * l.rate + l.phase) ** 2;
-      renderer.lighting.request({
-        id: `spot-${i}`,
-        position: l.pos,
-        color: l.color,
-        intensity: 1.6 * flicker,
-        range: 14,
-        priority: -l.pos.distanceToSquared(renderer.camera.target) / 1000,
-      });
-    }
-  },
-  (_alpha, frameMs) => {
-    renderer.render(frameMs / 1000, frameMs);
-  },
-);
-
-loop.start();
-
-// Handy for the visual-critic pass: window.__nightshift.atlasPNG()
 Object.assign(window, {
   __nightshift: {
     atlasPNG: () => atlas.toDataURL(),
     spriteCount: () => sprites.count,
-    buildingCount: BUILDING_COUNT,
+    buildingCount,
     drawCalls: () => renderer.gl.info.render.calls,
     triangles: () => renderer.gl.info.render.triangles,
   },

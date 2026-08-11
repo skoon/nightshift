@@ -112,8 +112,15 @@ export function createGroundMaterial(
         vec2 rUv    = vec2(screen.x + wob, screen.y + 0.10);
         vec3 refl   = texture(uReflection, clamp(rUv, 0.0, 1.0)).rgb;
 
-        float puddle = smoothstep(0.35, 0.9, texel.a) * uWetness;
-        lit += refl * puddle * 0.85;
+        // Tight threshold: this only wants to catch actual puddle cores, not
+        // the general "slightly damp" halo — a low threshold here paints
+        // broad, uniformly-tinted panels that repeat every tile and read as
+        // a checkerboard floor instead of scattered wet asphalt.
+        float puddle = smoothstep(0.55, 0.95, texel.a) * uWetness;
+        // Neon smear where there happens to be a sign overhead, PLUS a faint
+        // sky-glow glint everywhere else — a puddle with no sign above it is
+        // still wet and still catches the skyline, it just does not bloom.
+        lit += refl * puddle * 1.1 + uAmbientSky * puddle * 0.05;
 
         lit = ns_fog(lit, vWorld);
         outColor = vec4(ns_posterize(lit), 0.0);

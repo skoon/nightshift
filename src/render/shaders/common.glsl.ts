@@ -60,7 +60,12 @@ vec3 ns_points(vec3 worldPos, vec3 n, float wrap) {
 
 vec3 ns_light(vec3 worldPos, vec3 n, float wrap) {
   float ndl = mix(max(dot(n, uSunDir), 0.0), 1.0, wrap * 0.5);
-  return ns_ambient(n) + uSunColor * ndl + ns_points(worldPos, n, wrap);
+  // A district nobody can afford to leave still has sodium skyglow bouncing
+  // off every surface. Without this floor, a dark ramp colour in deep
+  // ambient-occlusion multiplies down to zero and reads as a hole in the
+  // scene rather than as unlit material.
+  vec3 nightGlow = vec3(0.05, 0.06, 0.09);
+  return nightGlow + ns_ambient(n) + uSunColor * ndl + ns_points(worldPos, n, wrap);
 }
 `;
 
