@@ -25,7 +25,9 @@ export class HUD {
   readonly #promptEl: HTMLDivElement;
   readonly #toastEl: HTMLDivElement;
   readonly #endEl: HTMLDivElement;
+  readonly #barkEl: HTMLDivElement;
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
+  #barkTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     bus: EventBus,
@@ -63,6 +65,17 @@ export class HUD {
     );
     parent.append(this.#toastEl);
 
+    // Ambient barks (§6): overheard, not addressed to the player, so they get
+    // their own quiet line low-left rather than the toast the player's own
+    // actions use. Projecting a bubble onto the speaking sprite would need the
+    // crowd's screen position every frame for a cosmetic flourish.
+    this.#barkEl = document.createElement('div');
+    this.#barkEl.style.cssText = panelCss(
+      `bottom:64px;left:8px;padding:5px 12px;display:none;max-width:420px;` +
+        `color:${TEXT_DIM};font-style:italic;`,
+    );
+    parent.append(this.#barkEl);
+
     this.#endEl = document.createElement('div');
     this.#endEl.style.cssText = [
       'position:fixed',
@@ -93,6 +106,7 @@ export class HUD {
       bus.on(ev, () => this.refresh());
     }
     bus.on('toast', ({ text }) => this.#showToast(text));
+    bus.on('bark:spoken', ({ text }) => this.#showBark(text));
     bus.on('run:ended', ({ reason }) => this.#showEnded(reason));
 
     this.refresh();
@@ -146,6 +160,15 @@ export class HUD {
     this.#toastTimer = setTimeout(() => {
       this.#toastEl.style.display = 'none';
     }, 3600);
+  }
+
+  #showBark(text: string): void {
+    this.#barkEl.textContent = `“${text}”`;
+    this.#barkEl.style.display = 'block';
+    if (this.#barkTimer) clearTimeout(this.#barkTimer);
+    this.#barkTimer = setTimeout(() => {
+      this.#barkEl.style.display = 'none';
+    }, 6000);
   }
 
   #showEnded(reason: 'condition' | 'authored'): void {

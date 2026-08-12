@@ -90,7 +90,13 @@ export function generateDistrict(rng: Rng, locations: readonly LocationSeed[]): 
 
   for (let gz = -half; gz <= half; gz++) {
     for (let gx = -half; gx <= half; gx++) {
-      if (gx === 0 && gz === 0) continue; // spawn block stays open
+      // The spawn block used to be skipped outright, which put the player in
+      // an empty plaza with the nearest building a full PITCH (23 m) away —
+      // buildings only ever showed up at the screen edges, no framing at all.
+      // `canPlace` already keeps a PLOT_CLEARANCE ring open around `spawn`
+      // (it's the first entry in `clearPoints`), same as it does for every
+      // authored location plot, so this block can generate candidates like
+      // any other and still guarantee the player doesn't spawn inside a wall.
       const bx = gx * PITCH;
       const bz = gz * PITCH;
       const innerHalf = BLOCK / 2 - EDGE_MARGIN;
@@ -119,6 +125,40 @@ export function generateDistrict(rng: Rng, locations: readonly LocationSeed[]): 
         const cand: BuildingBox = { x, z, width: w, depth: d, height: 3 * (storeys + tower) };
         if (canPlace(cand)) buildings.push(cand);
       }
+    }
+  }
+
+  // Infill ring around the spawn block. PLOT_CLEARANCE is a per-axis box, not
+  // a point, so `spawn`'s own clearance box (candidate half-size + 2.2 m, up
+  // to ~3.65 m on each axis) already spans the full width of a centred
+  // quadrant grid — that's why the 4-quadrant pass above still lands nothing
+  // in the spawn block even now that it's allowed to run there, and it's the
+  // real cause of "empty plaza, buildings only at the screen edges" (the
+  // nearest building was a full PITCH away). Small buildings hugging the
+  // block's own edge margin, just outside every clearance box, put a wall on
+  // both sides of the player without needing to touch the authored plot
+  // layout at all.
+  {
+    const innerHalf = BLOCK / 2 - EDGE_MARGIN;
+    const ring: ReadonlyArray<readonly [number, number]> = [
+      [-1, -1], [0, -1], [1, -1],
+      [-1, 0], [1, 0],
+      [-1, 1], [0, 1], [1, 1],
+    ];
+    for (const [sx, sz] of ring) {
+      // Kiosk-scale, not full building-scale: PLOT_CLEARANCE (2.2 m) is a
+      // per-axis box around spawn, so anything with a half-size over ~1.4 m
+      // can't clear it and still fit inside the block's own edge margin —
+      // there just isn't enough room. Small stalls/booths hugging the block
+      // edge fit the gap and read fine at street scale anyway.
+      const w = 1.6 + rng() * 0.8;
+      const d = 1.6 + rng() * 0.8;
+      const storeys = 1 + Math.floor(rng() * 2);
+      const r = innerHalf - Math.max(w, d) / 2;
+      const jx = (rng() - 0.5) * 0.4;
+      const jz = (rng() - 0.5) * 0.4;
+      const cand: BuildingBox = { x: sx * r + jx, z: sz * r + jz, width: w, depth: d, height: 3 * storeys };
+      if (canPlace(cand)) buildings.push(cand);
     }
   }
 

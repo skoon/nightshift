@@ -50,22 +50,26 @@ export function createSharedUniforms(): SharedUniforms {
     // The camera boom is 60 m; fog starts just in front of the focal plane.
     uFogStart: { value: 48 },
     uCamPos: { value: new Vector3() },
-    // Brighter than the values these replaced. Three decodes these hex colours
-    // sRGB->linear, which nearly halves perceived mid-tones; combined with a
-    // dark asphalt/steel ramp the old 0x7086b8 / 0x5a6d9e pair multiplied out
-    // to <0.03 linear on the ground and roofs — indistinguishable from fog.
-    // This is moonlight + sodium skyglow, not daylight; it should still read
-    // as night, just not as a black void.
-    uAmbientSky: { value: new Color(0xa8bbe8) },
+    // The previous pass over-corrected the "flat navy void" problem by
+    // cranking this so high (0xa8bbe8) that every up-facing surface — ground,
+    // roofs, sprites, all of them n.y=1 in ns_ambient — got hit with a single
+    // uniform near-white wash. With no directional falloff to vary it, the
+    // entire street posterised to one flat lavender field and value structure
+    // (texture noise, wet-asphalt sheen, neon spill) couldn't compete with it.
+    // Pulled back hard: this is sodium skyglow bouncing off low cloud, not a
+    // sky dome lighting the scene like daylight. Legibility now has to come
+    // from albedo contrast, the sun key light, and point lights, same as it
+    // would outdoors at night in reality.
+    uAmbientSky: { value: new Color(0x4a5678) },
     // Every up-facing surface (ground, roofs, billboard sprites) gets 100%
     // sky ambient — n.y=1 makes ns_ambient's mix ignore this entirely. Only
     // vertical building walls (n.y=0, a 50/50 sky/ground blend) ever see this
     // colour, which makes it the one safe knob for wall brightness alone.
-    // Needed a real bump: walls used to bypass lighting entirely (see
-    // bakeEmissiveAlpha in generate.ts) and rendering them lit for the first
-    // time revealed their post-ambient linear value fell under posterize's
-    // quantisation floor and crushed to pure black.
-    uAmbientGround: { value: new Color(0x7a86ac) },
+    // Kept brighter than uAmbientSky on purpose — walls used to bypass
+    // lighting entirely (see bakeEmissiveAlpha in generate.ts) and rendering
+    // them lit for the first time revealed their post-ambient linear value
+    // fell under posterize's quantisation floor and crushed to pure black.
+    uAmbientGround: { value: new Color(0x606e94) },
     uSunDir: { value: new Vector3(0.4, 0.8, 0.45).normalize() },
     uSunColor: { value: new Color(0x92a8d8) },
     uPosterize: { value: 24 },

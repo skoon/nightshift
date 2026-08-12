@@ -8,8 +8,15 @@
  */
 
 import { DoubleSide, GLSL3, ShaderMaterial, Texture, Vector2 } from 'three';
+import { PIXELS_PER_METRE } from './Camera';
 import type { SharedUniforms } from './Lighting';
+import { FACADE_TILE } from './art/generate';
 import { WORLD_FRAG_PRELUDE } from './shaders/common.glsl';
+
+/** World metres spanned by one ground tile texture (§7 M2's 96 px tile at
+ *  16 px/m = 6 m). Matches main.ts's GROUND_TILE_M without needing to import
+ *  it — see createGroundMaterial for why this has to be computed here. */
+const GROUND_TILE_WORLD_M = (FACADE_TILE * 2) / PIXELS_PER_METRE;
 
 /** Flat-shaded, nearest-filtered, snapped-UV building box (§5). */
 export function createBuildingMaterial(shared: SharedUniforms, map: Texture): ShaderMaterial {
@@ -74,15 +81,29 @@ export function createGroundMaterial(
       uReflection: { value: reflection },
       uWetness: { value: 0.65 },
       uReflTexel: { value: new Vector2(1 / 480, 1 / 270) },
+      uTileWorldM: { value: GROUND_TILE_WORLD_M },
     },
     vertexShader: /* glsl */ `
+      uniform float uTileWorldM;
       out vec3 vWorld;
       out vec2 vUv;
       out vec4 vClip;
       void main() {
         vec4 world = modelMatrix * vec4(position, 1.0);
         vWorld = world.xyz;
-        vUv    = uv;
+        // UV from WORLD POSITION, not the geometry's own [0,1] UV attribute.
+        // A plain ShaderMaterial never applies Texture.repeat for us (that
+        // machinery lives in three's built-in map_pars_vertex chunk, which
+        // this shader doesn't include), so vUv = uv used to sample the
+        // whole plane through [0,1] exactly once — the 96px tile stretched
+        // across the entire street instead of repeating, which read as giant
+        // flat colour diamonds. Deriving UV from world space instead of a
+        // baked repeat factor fixes that AND makes tiling correct regardless
+        // of a given plane's size, which matters here: main.ts reuses this
+        // one material for the large street plane and every small interior
+        // floor patch, and a single repeat factor sized for the street was
+        // sampling a near-uniform sliver of the tile on the small patches.
+        vUv = world.xz / uTileWorldM;
         vClip  = projectionMatrix * viewMatrix * world;
         gl_Position = vClip;
       }

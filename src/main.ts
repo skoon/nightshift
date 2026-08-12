@@ -54,6 +54,10 @@ import {
 import { NavGrid } from './world/NavGrid';
 import { Player } from './world/Player';
 import { scatterProps } from './world/Props';
+import { Audio } from './audio/Audio';
+import { BarkPool } from './narrative/LLMClient';
+import { Ambient, type AmbientNpc } from './narrative/Ambient';
+import { timeOfDayForCycle, type NpcArchetype } from './narrative/barks';
 import { HUD } from './ui/HUD';
 import { CycleView } from './ui/CycleView';
 import { SlotView } from './ui/SlotView';
@@ -290,18 +294,30 @@ if (bench === 'cubes' || bench === 'm1') {
     sprites.add({ region, x: p.x, y: 0, z: p.z, emissive: 0.9 });
   }
 
-  // Ambient crowd — cosmetic only, no AI, no collision.
+  // Ambient crowd — cosmetic only, no AI, no collision. Positions and
+  // archetypes are kept so Ambient can ask who is close enough to overhear.
+  const ARCHETYPES: readonly NpcArchetype[] = [
+    'vendor',
+    'courier',
+    'addict',
+    'enforcer',
+    'drifter',
+    'fixer',
+  ];
+  // Clustered around the plots rather than scattered over the whole district:
+  // a uniform sprinkle across ~150m put nobody within earshot of anywhere the
+  // player has a reason to stand, so the district read as deserted AND the
+  // ambient bark layer effectively never fired.
   const rngCrowd = makeRng(seed ^ 0xc70d);
+  const crowd: (AmbientNpc & { x: number; z: number })[] = [];
   for (let i = 0; i < 24; i++) {
     const look = index.characters[Math.floor(rngCrowd() * index.characters.length) % index.characters.length]!;
     const dir = Math.floor(rngCrowd() * look.length) % look.length;
-    sprites.add({
-      region: look[dir]![0]!,
-      x: district.bounds.minX + rngCrowd() * (district.bounds.maxX - district.bounds.minX),
-      y: 0,
-      z: district.bounds.minZ + rngCrowd() * (district.bounds.maxZ - district.bounds.minZ),
-      emissive: 1,
-    });
+    const anchor = district.plots[i % district.plots.length]!;
+    const x = anchor.x + (rngCrowd() - 0.5) * 16;
+    const z = anchor.z + (rngCrowd() - 0.5) * 16;
+    sprites.add({ region: look[dir]![0]!, x, y: 0, z, emissive: 1 });
+    crowd.push({ id: `npc-${i}`, archetype: ARCHETYPES[i % ARCHETYPES.length]!, x, z });
   }
 
   // ── player ──────────────────────────────────────────────────────────────
@@ -371,6 +387,36 @@ if (bench === 'cubes' || bench === 'm1') {
   slotViewRef = slotView;
   const dialogueView = new DialogueView(bus, dialogueGraph);
   if (savedGame) dialogueView.refresh();
+
+  // ── ambience: barks (§7 M7) + audio (§7 M8) ─────────────────────────────
+  // Both are subscribers, never drivers: the game is fully playable if the
+  // LLM endpoint is dead (BarkPool falls back to the static table) and if the
+  // AudioContext never starts (no gesture, or no Web Audio at all).
+  const barkPool = new BarkPool();
+  void barkPool.prime();
+  const HEARING_RADIUS = 14; // metres — roughly one screen at this zoom
+  const ambient = new Ambient(
+    bus,
+    barkPool,
+    () => crowd.filter((n) => Math.hypot(n.x - player.x, n.z - player.z) <= HEARING_RADIUS),
+    () => timeOfDayForCycle(sim.snapshot().cycle),
+    makeRng(seed ^ 0xba7c),
+  );
+
+  const audio = new Audio(bus, { seed: seed ^ 0xa0d1 });
+  // Browsers refuse an AudioContext before a gesture, so the first key or
+  // click is what starts it; `start()` is idempotent, and `once` means the
+  // listeners unhook themselves.
+  for (const ev of ['keydown', 'pointerdown'] as const) {
+    addEventListener(ev, () => void audio.start(), { once: true });
+  }
+  function applyWeather(cycle: number): void {
+    const night = timeOfDayForCycle(cycle) === 'night' ? 1 : 0;
+    audio.setNight(night);
+    audio.setRain(0.35 + night * 0.35);
+  }
+  applyWeather(sim.snapshot().cycle);
+  bus.on('cycle:started', ({ cycle }) => applyWeather(cycle));
 
   function doSave(): void {
     SaveGame.save(localStorage, activeSeed, sim.snapshot(), dialogueGraph.snapshot());
@@ -446,6 +492,9 @@ if (bench === 'cubes' || bench === 'm1') {
   const loop = new Loop(
     (dt) => {
       dialogueView.tick(dt * 1000);
+      // Barks are overheard street noise — they keep going while the player
+      // reads a slot board, but a modal conversation silences the room.
+      if (!dialogueGraph.isOpen()) ambient.update(dt);
 
       // Dialogue is a modal focus (Citizen-Sleeper-style — talking pauses the
       // world); a finished run freezes movement too, though the HUD's

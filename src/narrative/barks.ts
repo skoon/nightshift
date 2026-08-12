@@ -57,6 +57,15 @@ export const STATIC_BARKS: readonly Bark[] = [
   { archetype: 'fixer', time: ['night'], text: 'Every person in this district has a debt or a secret. Sometimes they\'re the same thing.' },
 ];
 
+/** The sim has no clock — a cycle IS the unit of time (§4.1), so the four
+ *  phases just rotate with the cycle counter. Cycle 0 (pre-roll) reads as
+ *  night, which is where the slice opens. Shared with the render grade so
+ *  what an NPC says and what the sky looks like never disagree. */
+export function timeOfDayForCycle(cycle: number): TimeOfDay {
+  const phases: readonly TimeOfDay[] = ['night', 'dawn', 'day', 'dusk'];
+  return phases[((cycle % 4) + 4) % 4]!;
+}
+
 export function pickBark(archetype: NpcArchetype, time: TimeOfDay, rand: () => number): string {
   // Filter by archetype and time
   const matching = STATIC_BARKS.filter(

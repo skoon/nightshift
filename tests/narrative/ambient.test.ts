@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '../../src/core/EventBus';
 import { Ambient, type AmbientNpc } from '../../src/narrative/Ambient';
 import { BarkPool } from '../../src/narrative/LLMClient';
-import { STATIC_BARKS } from '../../src/narrative/barks';
+import { STATIC_BARKS, timeOfDayForCycle } from '../../src/narrative/barks';
 
 const STATIC_TEXTS = new Set(STATIC_BARKS.map((b) => b.text));
 
@@ -131,5 +131,21 @@ describe('Ambient', () => {
     const { ambient, heard } = harness(() => []);
     for (let i = 0; i < 20; i++) ambient.update(5);
     expect(heard).toHaveLength(0);
+  });
+});
+
+describe('timeOfDayForCycle', () => {
+  it('rotates through the four phases and opens at night', () => {
+    expect([0, 1, 2, 3, 4].map(timeOfDayForCycle)).toEqual([
+      'night',
+      'dawn',
+      'day',
+      'dusk',
+      'night',
+    ]);
+  });
+
+  it('never returns undefined for a restored or negative cycle', () => {
+    for (const c of [-1, -4, 99, 1000]) expect(timeOfDayForCycle(c)).toBeTruthy();
   });
 });

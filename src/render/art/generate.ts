@@ -206,12 +206,25 @@ export function drawRoofTile(a: Ctx, e: Ctx, rng: Rng, ramp: RampName): void {
 
   const spot = (): readonly [number, number] => [irange(rng, 4, S - 18), irange(rng, 4, S - 18)];
 
+  // Roof kit (AC unit, vent, tank) is always drawn from the steel/rust ramps,
+  // but the roof BASE cycles concrete/brick/steel (see the `ramp` param) —
+  // on the steel-based third of roof variants, the AC unit's steel[2] fill
+  // used to exactly match the tile's own R[2] base fill and vanish into it,
+  // which was a real contributor to "roofs are featureless diamonds", not
+  // just a lighting problem. A fixed dark outline reads against all three
+  // base ramps, so kit silhouettes stay legible no matter which roof they
+  // land on.
+  const OUTLINE = '#0a0d13';
+  const kitOutline = (x: number, y: number, w: number, h: number): void =>
+    px(a, x - 1, y - 1, w + 2, h + 2, OUTLINE);
+
   // AC condenser unit with a grille and a status LED.
   if (chance(rng, 0.8)) {
     const [x, y] = spot();
     const w = irange(rng, 10, 14);
     const h = irange(rng, 8, 11);
     px(a, x + 1, y + h, w, 2, RAMPS.concrete[0]);
+    kitOutline(x, y, w, h);
     px(a, x, y, w, h, RAMPS.steel[2]);
     px(a, x, y, w, 2, RAMPS.steel[4]);
     for (let i = 2; i < w - 2; i += 3) px(a, x + i, y + 2, 1, h - 3, RAMPS.steel[0]);
@@ -223,6 +236,7 @@ export function drawRoofTile(a: Ctx, e: Ctx, rng: Rng, ramp: RampName): void {
   if (chance(rng, 0.7)) {
     const [x, y] = spot();
     px(a, x + 1, y + 9, 6, 2, RAMPS.concrete[0]);
+    kitOutline(x, y, 5, 9);
     px(a, x, y, 5, 9, RAMPS.steel[3]);
     px(a, x, y, 5, 2, RAMPS.steel[4]);
     px(a, x - 1, y - 2, 7, 3, RAMPS.steel[1]);
@@ -234,6 +248,7 @@ export function drawRoofTile(a: Ctx, e: Ctx, rng: Rng, ramp: RampName): void {
     const w = 12;
     const h = 15;
     px(a, x + 1, y + h, w, 2, RAMPS.concrete[0]);
+    kitOutline(x, y, w, h);
     ditherV(a, x, y + 2, w, h - 2, RAMPS.rust[2], RAMPS.rust[1]);
     px(a, x, y, w, 3, RAMPS.rust[3]);
     px(a, x, y + 2, w, 1, RAMPS.rust[0]);
@@ -272,6 +287,25 @@ export function drawRoofTile(a: Ctx, e: Ctx, rng: Rng, ramp: RampName): void {
     const y = S - 6;
     for (let x = 3; x < S - 3; x += 4) px(a, x, y, 1, 5, RAMPS.steel[1]);
     px(a, 3, y, S - 6, 1, RAMPS.steel[4]);
+  }
+
+  // Antenna mast: a tall thin silhouette element with a couple of cross-bars
+  // and a red aircraft-warning light at the tip. Roofs are a large fraction of
+  // screen area under the 35° camera (this comment block's own opening line),
+  // and everything else on one is a squat box — a mast is the one piece of
+  // roof kit that breaks the skyline silhouette with a vertical line instead
+  // of another rectangle.
+  if (chance(rng, 0.65)) {
+    const [x, y] = spot();
+    const h = irange(rng, 14, 20);
+    const my = Math.max(0, y - h + 9);
+    px(a, x, my, 1, h, RAMPS.steel[3]);
+    px(a, x - 1, my + h - 2, 3, 1, RAMPS.steel[1]);
+    for (let cy = my + 4; cy < my + h - 4; cy += 6) {
+      px(a, x - 2, cy, 5, 1, RAMPS.steel[2]);
+    }
+    px(a, x, my, 1, 1, NEON.blood);
+    px(e, x, my, 1, 1, '#ffffff');
   }
 
   bakeEmissiveAlpha(a, e, S, S);
