@@ -212,7 +212,11 @@ export class PostFX {
            */
           float rainLayer(vec2 p, vec2 cell, float speed, float slant, float density) {
             p.x += p.y * slant;
-            p.y -= uTime * speed;
+            // += , not -= : p comes from vUv, whose y grows UPWARD, so
+            // subtracting time marches the pattern toward +y and the rain
+            // falls up. The streak taper below was already written for
+            // downward motion (dense at the low-y head, trailing above it).
+            p.y += uTime * speed;
             vec2 g = p / cell;
             vec2 id = floor(g);
             vec2 f = fract(g);
