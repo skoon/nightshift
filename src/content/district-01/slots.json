@@ -79,8 +79,10 @@
         "text": "You do the rounds Voss assigns — checking meters, chasing signatures, the unglamorous connective tissue of a building that technically still functions. It counts. It always counts, just slowly."
       },
       "negative": {
-        "energy": -1,
-        "text": "The stairwell lights are out again on six floors and you spend most of the shift finding that out the hard way. No progress on the ledger tonight, just tired legs and a note to bring a torch next time."
+        "clocks": {
+          "rent-debt": -1
+        },
+        "text": "The stairwell lights are out on six floors and you find that out the hard way, which is how you miss the inspection window on a vent seal that fails eight hours later into a stairwell full of tenants. Nobody's hurt. The callout still gets billed to the building, and the building bills the person whose shift it was. Voss slides the ledger around so you can watch him write the number down, and has the decency not to say anything while he does it."
       }
     }
   },
@@ -117,7 +119,10 @@
     "unlockIf": {
       "flags": [
         "signal-work-unlocked"
-      ]
+      ],
+      "clockAtMost": {
+        "heat": 4
+      }
     },
     "outcomes": {
       "positive": {
@@ -151,6 +156,9 @@
       ],
       "clockAtLeast": {
         "leverage": 1
+      },
+      "clockAtMost": {
+        "heat": 4
       }
     },
     "outcomes": {
@@ -184,6 +192,9 @@
     "unlockIf": {
       "clockAtLeast": {
         "leverage": 2
+      },
+      "clockAtMost": {
+        "heat": 4
       },
       "flags": [
         "signal-work-unlocked"
@@ -408,11 +419,11 @@
         "text": "The steam pipe running behind the wall keeps the space warm enough to actually sleep instead of just losing consciousness. You wake up something closer to rested."
       },
       "neutral": {
-        "condition": 1,
-        "text": "You get a few hours in before the pipe knocks you awake. Not restful, exactly, but the stillness does something for the small aches that never quite go away."
+        "text": "You get a few hours in before the pipe knocks you awake. Not restful, exactly. You dream, extensively and pointlessly, about a body that isn't leased to anyone, and wake in the same vent stack you fell asleep in, which is either good news or the whole problem, depending on the day."
       },
       "negative": {
-        "text": "You dream, extensively and pointlessly, about a body that isn't leased to anyone. You wake up in the same vent stack you fell asleep in, which is either good news or the whole problem, depending on the day."
+        "condition": -1,
+        "text": "The stack runs cold all night — some regulator two floors down cycling wrong — and you spend six hours curled against a duct that isn't giving anything back. A sleeve is a machine and machines are rated for a temperature range. You come out of it stiff in a way that doesn't work itself loose by noon, and Auntie Row would have opinions about the noise your left knee is making now."
       }
     }
   },

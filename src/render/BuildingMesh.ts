@@ -95,11 +95,17 @@ export function buildBuildingGeometry(
     }
 
     const roof = roofs[Math.floor(rand() * roofs.length) % roofs.length]!;
+    // Wound z1 -> z0, NOT z0 -> z1. The z0-first order gives (B-A)×(C-A) =
+    // (0,-1,0): a geometric normal pointing at the floor, so every roof in the
+    // district was back-face culled and never drawn at all. The camera looks
+    // down from 35°, so what showed through the hole was the background — the
+    // "black diamond on top of every building" that survived three passes of
+    // trying to fix it in the roof TEXTURE.
     quad(
-      x0, b.height, z0,
-      x1, b.height, z0,
-      x1, b.height, z1,
       x0, b.height, z1,
+      x1, b.height, z1,
+      x1, b.height, z0,
+      x0, b.height, z0,
       0, 1, 0,
       roof,
     );

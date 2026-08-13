@@ -29,7 +29,7 @@
           "to": "debt-status-early",
           "requires": {
             "clockAtMost": {
-              "rent-debt": 2
+              "rent-debt": 3
             }
           }
         },
@@ -38,10 +38,10 @@
           "to": "debt-status-mid",
           "requires": {
             "clockAtLeast": {
-              "rent-debt": 3
+              "rent-debt": 4
             },
             "clockAtMost": {
-              "rent-debt": 5
+              "rent-debt": 9
             }
           }
         },
@@ -50,7 +50,7 @@
           "to": "rent-cleared",
           "requires": {
             "clockAtLeast": {
-              "rent-debt": 6
+              "rent-debt": 10
             }
           }
         },

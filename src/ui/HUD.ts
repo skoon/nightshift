@@ -10,7 +10,7 @@
 import type { EventBus } from '../core/EventBus';
 import type { Sim } from '../sim/Sim';
 import type { ClockDef, DriveDef } from '../sim/types';
-import { ACCENT, BAD, GOOD, TEXT_DIM, WARN, hexAlpha, panelCss, segmentBar } from './theme';
+import { ACCENT, BAD, GOOD, TEXT_DIM, WARN, hexAlpha, makeButton, panelCss, segmentBar } from './theme';
 
 const CONDITION_MAX = 100;
 const ENERGY_MAX = 5;
@@ -25,6 +25,7 @@ export class HUD {
   readonly #promptEl: HTMLDivElement;
   readonly #toastEl: HTMLDivElement;
   readonly #endEl: HTMLDivElement;
+  readonly #endTextEl: HTMLDivElement;
   readonly #barkEl: HTMLDivElement;
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
   #barkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -35,6 +36,10 @@ export class HUD {
     clocks: readonly ClockDef[],
     drives: readonly DriveDef[],
     parent: HTMLElement = document.body,
+    // Reloading is what returns to the title: main.ts builds the whole run
+    // from the save at boot, and TitleView owns the fresh-start path from
+    // there. Injected so a test can watch it without navigating.
+    onReturnToTitle: () => void = () => location.reload(),
   ) {
     this.#sim = sim;
     this.#clocks = clocks;
@@ -92,6 +97,15 @@ export class HUD {
       'letter-spacing:.05em',
       'text-transform:uppercase',
     ].join(';');
+    this.#endTextEl = document.createElement('div');
+    this.#endTextEl.style.cssText = 'text-align:center;';
+    // Without this the end card is a dead end — the run is over, every other
+    // control is behind a full-screen overlay, and the only way out is the
+    // browser's reload button.
+    const titleBtn = makeButton('Return to title');
+    titleBtn.style.marginTop = '10px';
+    titleBtn.addEventListener('click', onReturnToTitle);
+    this.#endEl.append(this.#endTextEl, titleBtn);
     parent.append(this.#endEl);
 
     for (const ev of [
@@ -107,6 +121,8 @@ export class HUD {
     }
     bus.on('toast', ({ text }) => this.#showToast(text));
     bus.on('bark:spoken', ({ text }) => this.#showBark(text));
+    // Both endings arrive the same way: Drives.checkDrives sets ended
+    // 'authored' when the last drive lands, Resources does it for Condition 0.
     bus.on('run:ended', ({ reason }) => this.#showEnded(reason));
 
     this.refresh();
@@ -172,10 +188,10 @@ export class HUD {
   }
 
   #showEnded(reason: 'condition' | 'authored'): void {
-    this.#endEl.innerHTML =
+    this.#endTextEl.innerHTML =
       reason === 'condition'
         ? `RUN ENDED<br><span style="font-size:11px;color:${hexAlpha(BAD, 0.75)};text-transform:none;letter-spacing:0">The lease ran out before you did enough with it.</span>`
-        : `RUN COMPLETE<br><span style="font-size:11px;color:${hexAlpha(GOOD, 0.75)};text-transform:none;letter-spacing:0">Whatever this was, it's over now.</span>`;
+        : `RUN COMPLETE<br><span style="font-size:11px;color:${hexAlpha(GOOD, 0.75)};text-transform:none;letter-spacing:0">Three drives, one district, one body still walking. Whatever this was, it's over now.</span>`;
     this.#endEl.style.color = reason === 'condition' ? BAD : GOOD;
     this.#endEl.style.display = 'flex';
   }

@@ -17,7 +17,13 @@ import {
 } from 'three';
 import { PerfHUD } from '../debug/PerfHUD';
 import { Camera } from './Camera';
-import { Lighting, createSharedUniforms, type SharedUniforms } from './Lighting';
+import {
+  Lighting,
+  applyTimeOfDay,
+  createSharedUniforms,
+  type SharedUniforms,
+  type TimeOfDay,
+} from './Lighting';
 import { PostFX } from './PostFX';
 
 export const INTERNAL_WIDTH = 480;
@@ -84,6 +90,13 @@ export class Renderer {
   setFogColor(hex: number): void {
     this.uniforms.uFogColor.value.setHex(hex);
     (this.scene.background as Color).setHex(hex);
+  }
+
+  /** §7 M8 colour grade. The background has to move with the fog colour or the
+   *  skyline stops meeting the sky and the district reads as cut-out. */
+  setTimeOfDay(time: TimeOfDay): void {
+    applyTimeOfDay(this.uniforms, time);
+    (this.scene.background as Color).copy(this.uniforms.uFogColor.value);
   }
 
   render(dtSeconds: number, frameMs: number): void {

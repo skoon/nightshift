@@ -50,31 +50,69 @@ export function createSharedUniforms(): SharedUniforms {
     // The camera boom is 60 m; fog starts just in front of the focal plane.
     uFogStart: { value: 48 },
     uCamPos: { value: new Vector3() },
-    // The previous pass over-corrected the "flat navy void" problem by
-    // cranking this so high (0xa8bbe8) that every up-facing surface — ground,
-    // roofs, sprites, all of them n.y=1 in ns_ambient — got hit with a single
-    // uniform near-white wash. With no directional falloff to vary it, the
-    // entire street posterised to one flat lavender field and value structure
-    // (texture noise, wet-asphalt sheen, neon spill) couldn't compete with it.
-    // Pulled back hard: this is sodium skyglow bouncing off low cloud, not a
-    // sky dome lighting the scene like daylight. Legibility now has to come
-    // from albedo contrast, the sun key light, and point lights, same as it
-    // would outdoors at night in reality.
-    uAmbientSky: { value: new Color(0x4a5678) },
-    // Every up-facing surface (ground, roofs, billboard sprites) gets 100%
-    // sky ambient — n.y=1 makes ns_ambient's mix ignore this entirely. Only
-    // vertical building walls (n.y=0, a 50/50 sky/ground blend) ever see this
-    // colour, which makes it the one safe knob for wall brightness alone.
-    // Kept brighter than uAmbientSky on purpose — walls used to bypass
-    // lighting entirely (see bakeEmissiveAlpha in generate.ts) and rendering
-    // them lit for the first time revealed their post-ambient linear value
-    // fell under posterize's quantisation floor and crushed to pure black.
-    uAmbientGround: { value: new Color(0x606e94) },
-    uSunDir: { value: new Vector3(0.4, 0.8, 0.45).normalize() },
+    // Sodium skyglow bouncing off low cloud, not a sky dome lighting the
+    // scene like daylight — an earlier pass cranked this to 0xa8bbe8 and
+    // posterised the whole street into one flat lavender field. Up-facing
+    // surfaces (ground, roofs, billboard sprites) take 100% of this.
+    uAmbientSky: { value: new Color(0x54628c) },
+    // Bounce off the street, so it must be DIMMER than the sky term. It was
+    // briefly set brighter (0x606e94) to rescue walls that were rendering
+    // black, but the real cause of that was destroyed albedo in the atlas
+    // (see createBuildingMaterial); with the albedo back, a brighter ground
+    // term just flattened the hemisphere and left roofs darker than the walls
+    // they sit on. Only vertical walls (n.y=0) see a 50/50 blend of the two,
+    // which is what now puts a wall a stop under the roof above it.
+    uAmbientGround: { value: new Color(0x2b3350) },
+    // Strongly to one side, not overhead. BuildingMesh only ever emits the +X
+    // and +Z walls (the camera never rotates), and the old (0.4, 0.8, 0.45)
+    // direction gave those two faces N·L of 0.40 and 0.45 — visually identical,
+    // so a box had no readable corner and every building was one flat value.
+    // Skewed hard onto +X: the two visible faces now land ~0.81 vs ~0.12 and
+    // the roof, the only n.y=1 surface, sits between them and separates.
+    // Y stays above 0.5 because the ground is the largest n.y=1 surface in
+    // frame — dropping it to a low sun for wall contrast alone took the whole
+    // street down with it.
+    uSunDir: { value: new Vector3(0.80, 0.55, 0.12).normalize() },
     uSunColor: { value: new Color(0x92a8d8) },
     uPosterize: { value: 24 },
     uTime: { value: 0 },
   };
+}
+
+/**
+ * Structurally identical to narrative/barks.ts's TimeOfDay, declared again
+ * here rather than imported: render/ does not depend on narrative/ (§3), and
+ * the two unions are checked against each other at the one call site that
+ * passes a value across (main.ts's applyWeather).
+ */
+export type TimeOfDay = 'dawn' | 'day' | 'dusk' | 'night';
+
+/**
+ * The §7 M8 colour grade. Four uniforms is the entire thing — nothing else in
+ * the frame needs to know what time it is, because every world material reads
+ * its light and its fog from exactly these.
+ *
+ * Values are all cold and all low: this is a district under permanent low
+ * cloud, so "day" is overcast noon and "night" is sodium glow, not a sunny
+ * afternoon and a black screen. The spread between them is deliberately small
+ * enough that the district stays readable in all four — the grade is mood, and
+ * legibility is not allowed to be a function of the cycle counter.
+ */
+const GRADES: Readonly<Record<TimeOfDay, readonly [number, number, number, number]>> = {
+  // [ambient sky, ambient ground, sun, fog ]
+  dawn: [0x5f6d95, 0x33395a, 0xb0a2c0, 0x1b2340],
+  day: [0x6e7c9e, 0x3a4160, 0xb8c2dc, 0x24304a],
+  dusk: [0x5c5f8c, 0x342f4e, 0xc09a94, 0x1e1c38],
+  night: [0x54628c, 0x2b3350, 0x92a8d8, 0x111a30],
+};
+
+/** Write one time-of-day grade into the shared uniforms. */
+export function applyTimeOfDay(u: SharedUniforms, time: TimeOfDay): void {
+  const [sky, ground, sun, fog] = GRADES[time];
+  u.uAmbientSky.value.setHex(sky);
+  u.uAmbientGround.value.setHex(ground);
+  u.uSunColor.value.setHex(sun);
+  u.uFogColor.value.setHex(fog);
 }
 
 interface PoolEntry extends LightRequest {

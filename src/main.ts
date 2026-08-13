@@ -29,6 +29,7 @@ import {
   createBuildingMaterial,
   createGroundMaterial,
   createSpriteMaterial,
+  type GroundGrid,
 } from './render/Materials';
 import { Renderer } from './render/Renderer';
 import { SpriteBatch } from './render/SpriteBatch';
@@ -41,7 +42,7 @@ import {
   type PropKind,
 } from './render/art/generate';
 import { NEON } from './render/art/palette';
-import { generateDistrict, type LocationSeed } from './world/DistrictGen';
+import { BLOCK, generateDistrict, PITCH, type LocationSeed } from './world/DistrictGen';
 import {
   buildInteriorWalls,
   doorPoint,
@@ -62,6 +63,7 @@ import { HUD } from './ui/HUD';
 import { CycleView } from './ui/CycleView';
 import { SlotView } from './ui/SlotView';
 import { DialogueView } from './ui/DialogueView';
+import { TitleView } from './ui/TitleView';
 
 const params = new URLSearchParams(location.search);
 const bench = params.get('bench') ?? 'game';
@@ -77,18 +79,24 @@ const atlas = new Atlas(1024);
 const index = buildAtlas(atlas, seed, 0.3);
 
 const GROUND_TILE_PX = FACADE_TILE * 2;
-const GROUND_TILE_M = GROUND_TILE_PX / 16;
 
 const spriteMaterial = createSpriteMaterial(renderer.uniforms, atlas.texture, atlas.emissiveTexture);
-const buildingMaterial = createBuildingMaterial(renderer.uniforms, atlas.texture);
+const buildingMaterial = createBuildingMaterial(
+  renderer.uniforms,
+  atlas.texture,
+  atlas.emissiveTexture,
+);
 
-function makeGround(repeatTiles: number) {
-  const tex = createTileTexture(
-    GROUND_TILE_PX,
-    (a, e) => drawGroundTile(a, e, makeRng(seed ^ 0x9e37), 0.85),
-    repeatTiles,
-  );
-  return createGroundMaterial(renderer.uniforms, tex, renderer.reflectionTexture);
+// One texture, shared by the street plane and every interior floor: the ground
+// shader derives its UV from world position (see createGroundMaterial), so
+// Texture.repeat was never being applied and each plane's size is irrelevant.
+const groundTexture = createTileTexture(GROUND_TILE_PX, (a, e) =>
+  drawGroundTile(a, e, makeRng(seed ^ 0x9e37)),
+);
+
+/** `grid` null = an interior floor, which gets no street markings. */
+function makeGround(grid: GroundGrid | null) {
+  return createGroundMaterial(renderer.uniforms, groundTexture, renderer.reflectionTexture, grid);
 }
 
 function makeFloor(material: ReturnType<typeof makeGround>, width: number, depth: number, x: number, z: number): Mesh {
@@ -148,7 +156,7 @@ if (bench === 'cubes' || bench === 'm1') {
     return boxes;
   }
 
-  const groundMaterial = makeGround(192 / GROUND_TILE_M);
+  const groundMaterial = makeGround({ pitch: 23, block: 13 });
   renderer.scene.add(makeFloor(groundMaterial, 192, 192, 0, 0));
 
   const BUILDING_COUNT = bench === 'cubes' ? 40 : 300;
@@ -274,10 +282,10 @@ if (bench === 'cubes' || bench === 'm1') {
   );
 
   const groundSize = district.bounds.maxX - district.bounds.minX + 20;
-  const groundMaterial = makeGround(groundSize / GROUND_TILE_M);
-  renderer.scene.add(makeFloor(groundMaterial, groundSize, groundSize, 0, 0));
+  renderer.scene.add(makeFloor(makeGround({ pitch: PITCH, block: BLOCK }), groundSize, groundSize, 0, 0));
+  const interiorFloor = makeGround(null);
   for (const def of Object.values(INTERIORS)) {
-    renderer.scene.add(makeFloor(groundMaterial, def.width + 1, def.depth + 1, def.originX, def.originZ));
+    renderer.scene.add(makeFloor(interiorFloor, def.width + 1, def.depth + 1, def.originX, def.originZ));
   }
 
   // Signs and street props (§7 M2): positions come from Props.ts, atlas
@@ -410,10 +418,17 @@ if (bench === 'cubes' || bench === 'm1') {
   for (const ev of ['keydown', 'pointerdown'] as const) {
     addEventListener(ev, () => void audio.start(), { once: true });
   }
+  // §7 M8. The colour grade, the visible rain and the audio bed all read the
+  // same timeOfDayForCycle() and the same rain figure, so the mix and the
+  // picture can never disagree about what time it is or how hard it is raining.
   function applyWeather(cycle: number): void {
-    const night = timeOfDayForCycle(cycle) === 'night' ? 1 : 0;
+    const time = timeOfDayForCycle(cycle);
+    const night = time === 'night' ? 1 : 0;
+    const rain = 0.35 + night * 0.35;
     audio.setNight(night);
-    audio.setRain(0.35 + night * 0.35);
+    audio.setRain(rain);
+    renderer.setTimeOfDay(time);
+    renderer.postFX.setRain(rain);
   }
   applyWeather(sim.snapshot().cycle);
   bus.on('cycle:started', ({ cycle }) => applyWeather(cycle));
@@ -446,6 +461,8 @@ if (bench === 'cubes' || bench === 'm1') {
   // make sense once the player is actually inside; every other location's
   // slots are reachable by walking up to it in the district.
   const INTERACT_RADIUS = 2.4;
+
+  const SIGN_LIGHT_COLORS = [NEON.magenta, NEON.cyan, NEON.amber, NEON.violet] as const;
 
   const doorOnKey = (code: string): void => {
     if (!sim.running) return;
@@ -574,9 +591,16 @@ if (bench === 'cubes' || bench === 'm1') {
         renderer.lighting.request({
           id: `sign-${lit}`,
           position: new Vector3(s.x, s.y, s.z),
-          color: new Color(NEON.cyan),
-          intensity: 1.1,
-          range: 10,
+          // Cycled, not all cyan: eight identical cyan pools overlapping was
+          // one flat teal wash, and it read as a rendering artefact rather
+          // than as light coming off individual signs.
+          color: new Color(SIGN_LIGHT_COLORS[lit % SIGN_LIGHT_COLORS.length]!),
+          intensity: 1.5,
+          // 6 m, not 10. The camera only sees ~30 m of world across a 480 px
+          // target, so a 10 m radius pool was ~640 screen px — big enough that
+          // several merged into a single soft ellipse covering half the street,
+          // which is the "large odd elliptical bright region" this was.
+          range: 6,
           priority: -Math.hypot(s.x - player.x, s.z - player.z),
         });
         lit++;
@@ -593,6 +617,10 @@ if (bench === 'cubes' || bench === 'm1') {
   // to remember to hit Save.
   bus.on('cycle:ended', () => doSave());
 
+  // Last, so it covers everything above it: the world is already running
+  // behind the title screen, which is what lets Continue be a plain dismiss.
+  new TitleView(localStorage);
+
   // Handy for driving the game headlessly from the screenshot/verification harness.
   Object.assign(window, {
     __nightshiftPlayer: {
@@ -607,6 +635,10 @@ if (bench === 'cubes' || bench === 'm1') {
         player.z = z;
       },
       buildings: () => district.buildings,
+      // Forces the §7 M8 grade/rain for a cycle without playing to it — a
+      // cycle costs dice and upkeep, so there is otherwise no way to get a
+      // screenshot of dusk.
+      weather: (cycle: number) => applyWeather(cycle),
     },
   });
 }

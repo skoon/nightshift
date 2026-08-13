@@ -90,8 +90,10 @@ describe('scripted 20-cycle run', () => {
     expect(final.condition).toBeLessThanOrEqual(100);
     expect(final.energy).toBeGreaterThanOrEqual(0);
     expect(final.energy).toBeLessThanOrEqual(5);
-    expect(final.dice).toEqual([]); // fully spent each cycle before endCycle
-    expect([null, 'condition']).toContain(final.ended);
+    // Fully spent each cycle before endCycle — unless the run ended mid-cycle,
+    // which now happens on the win too (last drive) and leaves dice in hand.
+    if (final.ended === null) expect(final.dice).toEqual([]);
+    expect([null, 'condition', 'authored']).toContain(final.ended);
   });
 
   it('same seed + same actions produces an identical outcome', () => {

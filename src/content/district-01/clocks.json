@@ -2,7 +2,7 @@
   {
     "id": "rent-debt",
     "label": "Owed to Voss",
-    "segments": 6,
+    "segments": 10,
     "onFill": "voss-rent-cleared"
   },
   {

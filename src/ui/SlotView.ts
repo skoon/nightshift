@@ -128,6 +128,7 @@ export class SlotView {
   readonly #root: HTMLDivElement;
   readonly #titleEl: HTMLDivElement;
   readonly #listEl: HTMLDivElement;
+  readonly #outcomeEl: HTMLDivElement;
 
   #locationId: LocationId | null = null;
 
@@ -173,6 +174,14 @@ export class SlotView {
     header.append(this.#titleEl, closeBtn);
     this.#root.append(header);
 
+    // Where the authored outcome prose lands. Every slot ships ~300 words
+    // across its three bands and the 'die:spent' event carries only the band,
+    // so without this the writing that the outcome *is* never reaches the
+    // player — they just watch the numbers move.
+    this.#outcomeEl = document.createElement('div');
+    this.#outcomeEl.style.cssText = 'display:none;padding:10px;font-size:11px;line-height:1.65;';
+    this.#root.append(this.#outcomeEl);
+
     this.#listEl = document.createElement('div');
     this.#listEl.style.cssText = 'display:flex;flex-direction:column;gap:1px;';
     this.#root.append(this.#listEl);
@@ -189,6 +198,8 @@ export class SlotView {
     ] as const) {
       bus.on(ev, () => this.refresh());
     }
+    bus.on('die:spent', ({ slot, band }) => this.#showOutcome(slot, band));
+    bus.on('cycle:started', () => this.#clearOutcome());
     bus.on('run:ended', () => this.close());
     // A conversation opening (whether by the E key or auto-triggered on
     // walking through an interior door) takes over the modal focus — leaving
@@ -215,6 +226,26 @@ export class SlotView {
   close(): void {
     this.#locationId = null;
     this.#root.style.display = 'none';
+    this.#clearOutcome();
+  }
+
+  #showOutcome(slotId: string, band: OutcomeBand): void {
+    const def = this.#slots.find((s) => s.id === slotId);
+    if (!def) return;
+    const head = document.createElement('div');
+    head.style.cssText = `color:${bandColor(band)};font-size:10px;letter-spacing:.1em;margin-bottom:5px;`;
+    head.textContent = `${BAND_GLYPH[band]} ${def.label.toUpperCase()} — ${formatEffects(def.outcomes[band], this.#clocks)}`;
+    const body = document.createElement('div');
+    body.style.cssText = `color:${TEXT_DIM};`;
+    body.textContent = def.outcomes[band].text;
+    this.#outcomeEl.replaceChildren(head, body);
+    this.#outcomeEl.style.display = 'block';
+    this.#root.scrollTop = 0;
+  }
+
+  #clearOutcome(): void {
+    this.#outcomeEl.style.display = 'none';
+    this.#outcomeEl.innerHTML = '';
   }
 
   toggle(locationId: LocationId, locationName: string): void {

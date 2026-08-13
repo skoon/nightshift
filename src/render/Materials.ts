@@ -18,11 +18,26 @@ import { WORLD_FRAG_PRELUDE } from './shaders/common.glsl';
  *  it — see createGroundMaterial for why this has to be computed here. */
 const GROUND_TILE_WORLD_M = (FACADE_TILE * 2) / PIXELS_PER_METRE;
 
-/** Flat-shaded, nearest-filtered, snapped-UV building box (§5). */
-export function createBuildingMaterial(shared: SharedUniforms, map: Texture): ShaderMaterial {
+/**
+ * Flat-shaded, nearest-filtered, snapped-UV building box (§5).
+ *
+ * The bloom mask comes from a SECOND texture, the same emissive atlas the
+ * sprites read, rather than from the albedo's alpha channel. It used to be
+ * baked into albedo alpha, and that is what made every building render as a
+ * black slab: a 2D canvas stores its pixels premultiplied, so writing alpha=0
+ * to a non-emissive pixel permanently destroys its RGB. Every facade and roof
+ * pixel that was not a lit window came out of the atlas as literal (0,0,0) —
+ * no amount of ambient or key light can recover colour from a zero albedo,
+ * which is why the last two "make it brighter" passes did nothing for walls.
+ */
+export function createBuildingMaterial(
+  shared: SharedUniforms,
+  map: Texture,
+  emissiveMap: Texture,
+): ShaderMaterial {
   return new ShaderMaterial({
     glslVersion: GLSL3,
-    uniforms: { ...shared, uMap: { value: map } },
+    uniforms: { ...shared, uMap: { value: map }, uEmissiveMap: { value: emissiveMap } },
     vertexShader: /* glsl */ `
       out vec3 vWorld;
       out vec3 vNormal;
@@ -40,15 +55,15 @@ export function createBuildingMaterial(shared: SharedUniforms, map: Texture): Sh
       precision highp float;
       ${WORLD_FRAG_PRELUDE}
       uniform sampler2D uMap;
+      uniform sampler2D uEmissiveMap;
       in vec3 vWorld;
       in vec3 vNormal;
       in vec2 vUv;
       out vec4 outColor;
 
       void main() {
-        vec4 texel = texture(uMap, vUv);
-        vec3 albedo = texel.rgb;
-        float emissive = texel.a;
+        vec3 albedo = texture(uMap, vUv).rgb;
+        float emissive = texture(uEmissiveMap, vUv).r;
 
         vec3 lit = albedo * ns_light(vWorld, normalize(vNormal), 0.0);
         // Emissive windows ignore lighting entirely and self-illuminate.
@@ -63,15 +78,31 @@ export function createBuildingMaterial(shared: SharedUniforms, map: Texture): Sh
   });
 }
 
+/** Street-grid geometry, so the ground shader can paint carriageway, kerb and
+ *  block interior without any extra geometry or draw calls. Metres. Interior
+ *  floors pass null — they are one small room, not a piece of the district. */
+export interface GroundGrid {
+  readonly pitch: number;
+  readonly block: number;
+}
+
 /**
  * Wet street. Reflection is a cheap vertical mirror of the emissive mask
  * rather than a planar reflection pass — at 480×270 nobody can tell, and it
  * is the single strongest "rain-slick cyberpunk" cue available for ~10 ALU.
+ *
+ * It also paints the street grid itself. One tiling asphalt texture over the
+ * whole district gave the player no way to tell carriageway from block
+ * interior — the ground read as one uniform noise field, so "where can I
+ * walk" was unanswerable. The grid is already a pure function of world
+ * position (DistrictGen lays blocks out on a fixed pitch), so a kerb line and
+ * a value break belong here as four lines of shader, not as a second mesh.
  */
 export function createGroundMaterial(
   shared: SharedUniforms,
   map: Texture,
   reflection: Texture,
+  grid: GroundGrid | null,
 ): ShaderMaterial {
   return new ShaderMaterial({
     glslVersion: GLSL3,
@@ -80,8 +111,10 @@ export function createGroundMaterial(
       uMap: { value: map },
       uReflection: { value: reflection },
       uWetness: { value: 0.65 },
-      uReflTexel: { value: new Vector2(1 / 480, 1 / 270) },
       uTileWorldM: { value: GROUND_TILE_WORLD_M },
+      uStreets: { value: grid ? 1 : 0 },
+      uPitch: { value: grid?.pitch ?? 1 },
+      uBlockHalf: { value: (grid?.block ?? 0) / 2 },
     },
     vertexShader: /* glsl */ `
       uniform float uTileWorldM;
@@ -114,16 +147,57 @@ export function createGroundMaterial(
       uniform sampler2D uMap;
       uniform sampler2D uReflection;
       uniform float uWetness;
+      uniform float uStreets;
+      uniform float uPitch;
+      uniform float uBlockHalf;
       in vec3 vWorld;
       in vec2 vUv;
       in vec4 vClip;
       out vec4 outColor;
 
+      float ghash(vec2 p) {
+        return fract(sin(dot(floor(p), vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      // Value noise. Puddles come from this rather than from the tile texture:
+      // the texture repeats every 6 m, so anything painted into it at puddle
+      // scale stamps a visible grid across the street.
+      float gnoise(vec2 p) {
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(ghash(p), ghash(p + vec2(1.0, 0.0)), f.x),
+                   mix(ghash(p + vec2(0.0, 1.0)), ghash(p + vec2(1.0, 1.0)), f.x), f.y);
+      }
+
       void main() {
-        vec4 texel  = texture(uMap, vUv);
-        vec3 albedo = texel.rgb;
+        vec3 albedo = texture(uMap, vUv).rgb;
         vec3 n      = vec3(0.0, 1.0, 0.0);
-        vec3 lit    = albedo * ns_light(vWorld, n, 0.0);
+
+        // Distance from the nearest block CENTRE on each axis. Inside the
+        // block on both axes = block interior; outside on either = street.
+        vec2 g = abs(mod(vWorld.xz + uPitch * 0.5, uPitch) - uPitch * 0.5);
+        float street = max(smoothstep(uBlockHalf - 0.25, uBlockHalf + 0.25, g.x),
+                           smoothstep(uBlockHalf - 0.25, uBlockHalf + 0.25, g.y));
+        street = mix(1.0, street, uStreets);
+        // Kerb: a bright edge exactly on the block boundary. This single line
+        // is what makes the carriageway read as a shape rather than as a
+        // brightness difference the posterise step can quantise away.
+        vec2 kb = abs(g - vec2(uBlockHalf));
+        float kerb = max(smoothstep(0.35, 0.12, kb.x), smoothstep(0.35, 0.12, kb.y)) * uStreets;
+        // Dashed centre line down each carriageway.
+        vec2 cl = abs(g - vec2(uPitch * 0.5));
+        float lane = max(smoothstep(0.16, 0.04, cl.x) * step(0.55, fract(vWorld.z * 0.25)),
+                         smoothstep(0.16, 0.04, cl.y) * step(0.55, fract(vWorld.x * 0.25)))
+                   * street * uStreets;
+
+        // Block interiors are unlit back-lot: same asphalt, one stop down.
+        // Not darker than this — NavGrid only blocks building footprints, so
+        // the player really can walk in here, and a near-black interior reads
+        // as a hole in the world rather than as ground they are allowed on.
+        albedo *= mix(0.62, 1.0, street);
+        albedo  = mix(albedo, albedo * 2.2, kerb);
+        albedo  = mix(albedo, vec3(0.42, 0.40, 0.31), lane);
+
+        vec3 lit = albedo * ns_light(vWorld, n, 0.0);
 
         // Screen-space smear of what is above this pixel, wobbled by time so
         // the puddles breathe.
@@ -134,14 +208,14 @@ export function createGroundMaterial(
         vec3 refl   = texture(uReflection, clamp(rUv, 0.0, 1.0)).rgb;
 
         // Tight threshold: this only wants to catch actual puddle cores, not
-        // the general "slightly damp" halo — a low threshold here paints
-        // broad, uniformly-tinted panels that repeat every tile and read as
-        // a checkerboard floor instead of scattered wet asphalt.
-        float puddle = smoothstep(0.55, 0.95, texel.a) * uWetness;
+        // the general "slightly damp" halo. Standing water collects on the
+        // carriageway, so it is masked by the street mask — which usefully makes
+        // the reflective areas trace the walkable route.
+        float puddle = smoothstep(0.58, 0.86, gnoise(vWorld.xz * 0.55)) * uWetness * street;
         // Neon smear where there happens to be a sign overhead, PLUS a faint
         // sky-glow glint everywhere else — a puddle with no sign above it is
         // still wet and still catches the skyline, it just does not bloom.
-        lit += refl * puddle * 1.1 + uAmbientSky * puddle * 0.05;
+        lit += refl * puddle * 1.1 + uAmbientSky * puddle * 0.12;
 
         lit = ns_fog(lit, vWorld);
         outColor = vec4(ns_posterize(lit), 0.0);

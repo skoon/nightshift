@@ -27,4 +27,16 @@ export function checkDrives(
       bus.emit('drive:completed', { id: drive.id });
     }
   }
+
+  // Finishing every drive is the slice's other ending, and it belongs here for
+  // the same reason Condition 0 lives in Resources.applyResourceDelta: both
+  // mutation paths (Slots.spendDie and Sim.applyEffects) already funnel
+  // through this function, so one guard here covers every caller. Ending the
+  // run in state — not just showing a card in the HUD — is what makes the
+  // autosave record `ended: 'authored'`, keeps the title screen from offering
+  // Continue into a finished run, and lets the audio layer hear 'run:ended'.
+  if (state.ended === null && driveDefs.every((d) => state.completedDrives.includes(d.id))) {
+    state.ended = 'authored';
+    bus.emit('run:ended', { reason: 'authored' });
+  }
 }

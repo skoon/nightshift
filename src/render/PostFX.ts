@@ -177,6 +177,7 @@ export class PostFX {
           uExposure: { value: opts.exposure ?? 1.1 },
           uTime: { value: 0 },
           uFade: { value: 0 },
+          uRain: { value: 0 },
         },
         vertexShader: VERT,
         fragmentShader: /* glsl */ `
@@ -191,11 +192,37 @@ export class PostFX {
           uniform float uExposure;
           uniform float uTime;
           uniform float uFade;
+          uniform float uRain;
           in vec2 vUv;
           out vec4 outColor;
 
           float hash(vec2 p) {
             return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+          }
+
+          /**
+           * §5 asks for rain as an instanced particle sheet. This is a
+           * screen-space layer instead: the camera never rotates and the whole
+           * frame is only 480×270, so a sheet of geometry would buy nothing a
+           * hashed cell grid cannot, and it would cost a draw call plus a
+           * blended pass out of a budget of 150. One layer = one hash.
+           *
+           * p is in low-res texels, so the streaks land on the same pixel
+           * grid as the grain and the scene and stay pixel-art under upscale.
+           */
+          float rainLayer(vec2 p, vec2 cell, float speed, float slant, float density) {
+            p.x += p.y * slant;
+            p.y -= uTime * speed;
+            vec2 g = p / cell;
+            vec2 id = floor(g);
+            vec2 f = fract(g);
+            float h = hash(id);
+            // Streak: thin in x at a per-cell hashed offset, tapered in y so
+            // it reads as a falling smear rather than a static dash.
+            float s = step(density, h);
+            s *= smoothstep(0.10, 0.0, abs(f.x - fract(h * 31.7)));
+            s *= smoothstep(0.0, 0.20, f.y) * smoothstep(0.75, 0.20, f.y);
+            return s;
           }
 
           // three only injects tone mapping and the linear→sRGB transfer into
@@ -245,6 +272,13 @@ export class PostFX {
             float t = floor(uTime * 12.0);
             col += (hash(px + t) - 0.5) * uGrain;
 
+            // Two layers, near and far: one alone reads as a screen defect,
+            // two at different speeds read as depth. Additive and applied
+            // after the transfer curve, same reasoning as the grain.
+            float rain = rainLayer(px, vec2(9.0, 26.0), 150.0, 0.22, 0.86) * 0.75
+                       + rainLayer(px, vec2(5.0, 15.0), 95.0, 0.16, 0.90) * 0.45;
+            col += vec3(0.52, 0.62, 0.82) * rain * uRain;
+
             col *= 1.0 - uFade;
             outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
           }
@@ -267,6 +301,11 @@ export class PostFX {
   /** Fade to black, 0..1. Used for scene transitions. */
   setFade(v: number): void {
     this.#composite.material.uniforms.uFade!.value = v;
+  }
+
+  /** Visible rain, 0..1. Drive it from the same value as the audio rain bed. */
+  setRain(v: number): void {
+    this.#composite.material.uniforms.uRain!.value = v;
   }
 
   get bloomTexture(): Texture {
