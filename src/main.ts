@@ -41,7 +41,10 @@ import {
   PROP_SIZE,
   type PropKind,
 } from './render/art/generate';
+import { groundTile, loadSheet, overlayTileSheet, type SheetLayout } from './render/art/tiles';
+import { PIXELS_PER_METRE } from './render/Camera';
 import { NEON } from './render/art/palette';
+import tileLayout from './content/tiles/example.json';
 import { BLOCK, generateDistrict, PITCH, type LocationSeed } from './world/DistrictGen';
 import {
   buildInteriorWalls,
@@ -68,6 +71,8 @@ import { TitleView } from './ui/TitleView';
 const params = new URLSearchParams(location.search);
 const bench = params.get('bench') ?? 'game';
 const seed = Number(params.get('seed') ?? 1337);
+/** `tiles` overlays the tileset sheet over the procedural art (see art/tiles.ts). */
+const art = params.get('art') ?? 'proc';
 
 const canvas = document.getElementById('game');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('missing #game canvas');
@@ -75,10 +80,17 @@ if (!(canvas instanceof HTMLCanvasElement)) throw new Error('missing #game canva
 const renderer = new Renderer(canvas);
 
 // ── art ─────────────────────────────────────────────────────────────────────
-const atlas = new Atlas(1024);
-const index = buildAtlas(atlas, seed, 0.3);
+// 2048 under ?art=tiles: the overlay packs its cells alongside the procedural
+// ones it replaces rather than freeing them, and Atlas.add throws hard when the
+// shelf packer runs out. 2048² × 4 bytes × 2 canvases = 32 MB of the 96 MB
+// texture budget, which is still nothing.
+const atlas = new Atlas(art === 'tiles' ? 2048 : 1024);
+const sheet = art === 'tiles' ? await loadSheet(tileLayout as SheetLayout) : null;
+const proceduralIndex = buildAtlas(atlas, seed, 0.3);
+const index = sheet ? overlayTileSheet(atlas, proceduralIndex, sheet) : proceduralIndex;
 
 const GROUND_TILE_PX = FACADE_TILE * 2;
+const groundSource = sheet ? groundTile(sheet) : null;
 
 const spriteMaterial = createSpriteMaterial(renderer.uniforms, atlas.texture, atlas.emissiveTexture);
 const buildingMaterial = createBuildingMaterial(
@@ -90,13 +102,23 @@ const buildingMaterial = createBuildingMaterial(
 // One texture, shared by the street plane and every interior floor: the ground
 // shader derives its UV from world position (see createGroundMaterial), so
 // Texture.repeat was never being applied and each plane's size is irrelevant.
-const groundTexture = createTileTexture(GROUND_TILE_PX, (a, e) =>
-  drawGroundTile(a, e, makeRng(seed ^ 0x9e37)),
+const groundTexture = createTileTexture(
+  groundSource ? groundSource.size : GROUND_TILE_PX,
+  groundSource ? groundSource.draw : (a, e) => drawGroundTile(a, e, makeRng(seed ^ 0x9e37)),
 );
+// The tiling frequency follows the art's own cell size, so a 48 px sheet tile
+// spans 3 m rather than being resampled up to the procedural 96 px / 6 m.
+const groundTileWorldM = (groundSource ? groundSource.size : GROUND_TILE_PX) / PIXELS_PER_METRE;
 
 /** `grid` null = an interior floor, which gets no street markings. */
 function makeGround(grid: GroundGrid | null) {
-  return createGroundMaterial(renderer.uniforms, groundTexture, renderer.reflectionTexture, grid);
+  return createGroundMaterial(
+    renderer.uniforms,
+    groundTexture,
+    renderer.reflectionTexture,
+    grid,
+    groundTileWorldM,
+  );
 }
 
 function makeFloor(material: ReturnType<typeof makeGround>, width: number, depth: number, x: number, z: number): Mesh {

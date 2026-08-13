@@ -103,6 +103,10 @@ export function createGroundMaterial(
   map: Texture,
   reflection: Texture,
   grid: GroundGrid | null,
+  /** World metres one tile of `map` spans. Defaults to the procedural 96 px
+   *  tile; a tileset whose ground cell is a different pixel size passes its
+   *  own, so the tiling frequency follows the art instead of resampling it. */
+  tileWorldM: number = GROUND_TILE_WORLD_M,
 ): ShaderMaterial {
   return new ShaderMaterial({
     glslVersion: GLSL3,
@@ -111,7 +115,7 @@ export function createGroundMaterial(
       uMap: { value: map },
       uReflection: { value: reflection },
       uWetness: { value: 0.65 },
-      uTileWorldM: { value: GROUND_TILE_WORLD_M },
+      uTileWorldM: { value: tileWorldM },
       uStreets: { value: grid ? 1 : 0 },
       uPitch: { value: grid?.pitch ?? 1 },
       uBlockHalf: { value: (grid?.block ?? 0) / 2 },
