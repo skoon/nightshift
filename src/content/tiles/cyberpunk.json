@@ -1,27 +1,49 @@
 {
   "_source": "itch.io cyberpunk pack, RPG Maker MV/MZ B-tileset format: 768x768, 16x16 grid of 48px cells. Licensed for commercial and non-commercial use.",
-  "_cells": "Cell coordinates were read off a labelled overlay: node tools/grid-overlay.mjs 'src/assets/cyber punk/1.png' shots/grid-1.png",
+  "_coords": "Sheets stack vertically into one virtual sheet, so b2's rows are offset by b1's height: y = 768 + row*48. Read cells off a labelled overlay: node tools/grid-overlay.mjs 'src/assets/cyber punk/2.png' --out shots/grid-2.png",
 
-  "image": "./tiles/cyberpunk-b1.png",
-  "exposure": 1.0,
+  "image": ["./tiles/cyberpunk-b1.png", "./tiles/cyberpunk-b2.png"],
+  "exposure": 1.35,
   "emissiveGain": 1.0,
 
-  "_pixelsPerMetre": "32, not the game's 16. RPG Maker art is not drawn to one consistent physical scale — its 48px facade cell reads as a 3m storey (16 px/m) while its 48px trash can reads as ~1m (48 px/m). This only affects the ground and sprites; facade cells are mapped onto BuildingMesh's fixed 3m wall grid regardless. 32 splits the difference: 96px ground tile = 3m, 96x48 shop sign = 3x1.5m.",
+  "_pixelsPerMetre": "32, not the game's 16. RPG Maker art is not drawn to one consistent physical scale — its 48px facade cell reads as a 3m storey (16 px/m) while its 48px trash can reads as ~1m (48 px/m). This only affects the ground and sprites; facade cells are mapped onto BuildingMesh's fixed 3m wall grid regardless. 32 splits the difference: 96px ground tile = 3m, 96x48 shop sign = 3x1.5m, 48px street prop = 1.5m.",
   "pixelsPerMetre": 32,
 
-  "_ground": "cells (0,4)-(1,5): plain slab, no puddles baked in — the ground shader draws its own from world position, and two puddle systems fight. 96px at 16px/m = 6m, which is exactly the tiling the procedural path already assumed.",
-  "ground": { "x": 0, "y": 192, "w": 96, "h": 96, "count": 1 },
+  "_ground": "b2 (0,4)-(1,5): plain concrete. Chosen over b1's slab because b1's panel borders drew a second strong grid that fought the shader's kerb lines. No puddles baked in — the ground shader draws its own from world position, and two puddle systems fight.",
+  "ground": { "x": 0, "y": 960, "w": 96, "h": 96, "count": 1 },
 
-  "_facades": "cells (2,13)-(3,15): the apartment elevation. 48px = 3m = exactly TILE_M, so one cell is one storey and BuildingMesh's wall grid needs no scaling. Skips cells (0..1,13..15) — that column has vertical CYBERBAR lettering, which reads as gibberish once cells are picked at random per wall cell.",
-  "facades": { "x": 96, "y": 624, "w": 48, "h": 48, "count": 6, "perRow": 2 },
+  "_facades": "b2 (0,1)-(1,2) and (2,1)-(3,2): the window courses of two apartment blocks, 8 cells. 48px = 3m = exactly TILE_M, so one cell is one storey and BuildingMesh's wall grid needs no scaling. Deliberately few and deliberately same-family: BuildingMesh picks a facade at random PER WALL CELL, so a wide spread of building styles reads as patchwork rather than as a district. Row 0 (rooflines) and row 3 (shopfronts) are skipped — they only make sense at one height, and the wall grid can put any cell anywhere.",
+  "facades": [
+    { "x": 0, "y": 816, "w": 48, "h": 48, "count": 4, "perRow": 2 },
+    { "x": 96, "y": 816, "w": 48, "h": 48, "count": 4, "perRow": 2 }
+  ],
 
-  "_signs": "The neon. Four runs because the sheet clumps them rather than laying them out in one block. 96x48 = 6m x 3m — large, but these mount high on building faces and the district's whole read is neon.",
+  "_roofs": "b2 concrete slabs plus the helipad at (10,0)-(11,1). BuildingMesh stretches ONE region over a whole roof footprint with no subdivision, so a roof tile is smeared over ~12x15m. Flat, near-uniform concrete is the one thing that survives that gracefully — a patterned roof tile would read as a smear. The helipad is a deliberate landmark: stretched over a whole roof is roughly the right size for one anyway.",
+  "roofs": [
+    { "x": 96, "y": 960, "w": 96, "h": 96, "count": 1 },
+    { "x": 0, "y": 1056, "w": 96, "h": 96, "count": 2, "perRow": 2 },
+    { "x": 480, "y": 768, "w": 96, "h": 96, "count": 1 }
+  ],
+
+  "_signs": "The neon, from both sheets. Several runs because the sheets clump signage rather than laying it out in one block.",
   "signs": [
     { "x": 0, "y": 0, "w": 96, "h": 48, "count": 3, "perRow": 1 },
     { "x": 96, "y": 0, "w": 96, "h": 48, "count": 2, "perRow": 1 },
     { "x": 0, "y": 480, "w": 96, "h": 48, "count": 1 },
-    { "x": 96, "y": 480, "w": 96, "h": 48, "count": 1 }
+    { "x": 96, "y": 480, "w": 96, "h": 48, "count": 1 },
+    { "x": 192, "y": 960, "w": 96, "h": 48, "count": 1 },
+    { "x": 288, "y": 960, "w": 96, "h": 48, "count": 2, "perRow": 1 }
   ],
 
-  "_omitted": "roofs and props are deliberately absent, so they fall back to the procedural art. This sheet has no roof tiles at all, and its props are authored at RPG Maker's scale — a 48px cell is one tile there but 3m here, which would put out 3m trash cans. Needs a scale decision before mapping."
+  "_props": "Street furniture from b2. The PropKind names are the procedural taxonomy (world/Props.ts enumerates Object.keys(PROP_SIZE)) — they are scatter buckets, not descriptions, so a bucket named 'barrel' holding planters is fine. Sizes at 32 px/m: 48px = 1.5m, 96x48 bench = 3x1.5m, 96px vending machine = 3m.",
+  "props": {
+    "trash": { "x": 384, "y": 1248, "w": 48, "h": 48, "count": 2, "perRow": 2 },
+    "barrel": { "x": 192, "y": 1392, "w": 48, "h": 48, "count": 4, "perRow": 4 },
+    "crate": { "x": 0, "y": 1152, "w": 96, "h": 96, "count": 2, "perRow": 2 },
+    "cable": { "x": 192, "y": 1152, "w": 96, "h": 48, "count": 2, "perRow": 1 },
+    "ac": { "x": 384, "y": 1152, "w": 96, "h": 96, "count": 2, "perRow": 2 },
+    "bollard": { "x": 672, "y": 1152, "w": 48, "h": 96, "count": 1 },
+    "pipe": { "x": 576, "y": 1392, "w": 96, "h": 48, "count": 1 },
+    "vent": { "x": 576, "y": 1440, "w": 96, "h": 48, "count": 2, "perRow": 1 }
+  }
 }

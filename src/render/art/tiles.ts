@@ -41,9 +41,18 @@ function runs(source: CategorySource): readonly CategorySpec[] {
 }
 
 export interface SheetLayout {
-  /** URL of the albedo sheet, served from public/ (not bundled — the §2 bundle
-   *  budget is "≤3 MB gzipped excluding textures"). */
-  readonly image: string;
+  /**
+   * URL(s) of the albedo sheet, served from public/ (not bundled — the §2
+   * bundle budget is "≤3 MB gzipped excluding textures").
+   *
+   * Several sheets are stacked vertically into one virtual sheet, in order, so
+   * every coordinate below is in that combined space — sheet 2's rows start at
+   * sheet 1's height. That keeps multi-sheet support entirely inside the
+   * loader: slicing, grading and mask derivation never learn about it.
+   * tools/grid-overlay.mjs stacks the same way, so cell coordinates can still
+   * be read straight off one labelled image.
+   */
+  readonly image: string | readonly string[];
   /** Optional hand-authored bloom mask. When absent the mask is derived; see
    *  deriveEmissive for why that is a heuristic and not a solution. */
   readonly emissiveImage?: string;
@@ -115,10 +124,17 @@ async function loadImage(url: string): Promise<HTMLImageElement> {
  * dark or too flat, the fix needs to be a number you tune against a screenshot,
  * not another shader session.
  */
-function gradeSheet(img: HTMLImageElement, layout: SheetLayout): HTMLCanvasElement {
-  const canvas = makeCanvas(img.width, img.height);
+function gradeSheet(imgs: readonly HTMLImageElement[], layout: SheetLayout): HTMLCanvasElement {
+  const canvas = makeCanvas(
+    Math.max(...imgs.map((i) => i.width)),
+    imgs.reduce((sum, i) => sum + i.height, 0),
+  );
   const ctx = ctx2d(canvas);
-  ctx.drawImage(img, 0, 0);
+  let y = 0;
+  for (const img of imgs) {
+    ctx.drawImage(img, 0, y);
+    y += img.height;
+  }
 
   const exposure = layout.exposure ?? 1;
   const tint = layout.tint;
@@ -213,10 +229,14 @@ function sliceCategory(atlas: Atlas, sheet: Sheet, name: string, source: Categor
   return out;
 }
 
+const urls = (v: string | readonly string[]): readonly string[] =>
+  typeof v === 'string' ? [v] : v;
+
 export async function loadSheet(layout: SheetLayout): Promise<Sheet> {
-  const albedo = gradeSheet(await loadImage(layout.image), layout);
+  const load = (v: string | readonly string[]) => Promise.all(urls(v).map(loadImage));
+  const albedo = gradeSheet(await load(layout.image), layout);
   const emissive = layout.emissiveImage
-    ? gradeSheet(await loadImage(layout.emissiveImage), {} as SheetLayout)
+    ? gradeSheet(await load(layout.emissiveImage), {} as SheetLayout)
     : deriveEmissive(albedo, layout.emissiveGain ?? 1);
   return { albedo, emissive, layout };
 }
