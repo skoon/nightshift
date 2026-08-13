@@ -81,6 +81,13 @@ export interface SheetLayout {
   readonly ground?: CategorySpec;
   readonly signs?: CategorySource;
   readonly props?: Partial<Record<PropKind, CategorySource>>;
+  /**
+   * Named signs, addressed by name rather than picked at random: a location's
+   * `sign` field in locations.json names one of these and main.ts hangs it over
+   * that location. This is the game's wayfinding — there is no map, so RAMEN
+   * over the noodle stand is how you find the noodle stand.
+   */
+  readonly locationSigns?: Readonly<Record<string, CategorySpec>>;
 }
 
 export interface Sheet {
@@ -272,6 +279,15 @@ function sliceProps(
   const out: Partial<Record<PropKind, readonly Region[]>> = {};
   for (const [kind, spec] of Object.entries(specs) as [PropKind, CategorySource][]) {
     out[kind] = sliceCategory(atlas, sheet, `prop-${kind}`, spec);
+  }
+  return out;
+}
+
+/** Named landmark signs, keyed as locations.json refers to them. */
+export function sliceLocationSigns(atlas: Atlas, sheet: Sheet): Record<string, Region> {
+  const out: Record<string, Region> = {};
+  for (const [name, spec] of Object.entries(sheet.layout.locationSigns ?? {})) {
+    out[name] = sliceCategory(atlas, sheet, `locsign-${name}`, spec)[0]!;
   }
   return out;
 }

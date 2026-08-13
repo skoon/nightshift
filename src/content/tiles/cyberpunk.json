@@ -2,7 +2,13 @@
   "_source": "itch.io cyberpunk pack, RPG Maker MV/MZ B-tileset format: 768x768, 16x16 grid of 48px cells. Licensed for commercial and non-commercial use.",
   "_coords": "Sheets stack vertically into one virtual sheet, so b2's rows are offset by b1's height: y = 768 + row*48. Read cells off a labelled overlay: node tools/grid-overlay.mjs 'src/assets/cyber punk/2.png' --out shots/grid-2.png",
 
-  "image": ["./tiles/cyberpunk-b1.png", "./tiles/cyberpunk-b2.png"],
+  "image": [
+    "./tiles/cyberpunk-b1.png",
+    "./tiles/cyberpunk-b2.png",
+    "./tiles/cyberpunk-b3.png",
+    "./tiles/cyberpunk-b6.png"
+  ],
+  "_offsets": "Sheet y-offsets in the stacked space: b1=0, b2=768, b3=1536, b6=2304.",
   "exposure": 1.35,
   "emissiveGain": 1.0,
 
@@ -34,6 +40,21 @@
     { "x": 192, "y": 960, "w": 96, "h": 48, "count": 1 },
     { "x": 288, "y": 960, "w": 96, "h": 48, "count": 2, "perRow": 1 }
   ],
+
+  "_locationSigns": "Named landmarks, one per location, referenced by locations.json's `sign` field. This is the game's wayfinding — §4.4 gives the player no map, so you find Kudo's by spotting RAMEN across the street. b3 (offset 1536) carries most of the shopfront neon; MEDIC and DATA come from b6 (offset 2304) and include their hanging bars, which is why they are 96x96 rather than 96x48.",
+  "locationSigns": {
+    "ramen": { "x": 384, "y": 1728, "w": 96, "h": 48, "count": 1 },
+    "weapons": { "x": 576, "y": 1728, "w": 96, "h": 48, "count": 1 },
+    "arcade": { "x": 480, "y": 1776, "w": 96, "h": 48, "count": 1 },
+    "cyber-tech": { "x": 672, "y": 1536, "w": 96, "h": 48, "count": 1 },
+    "net-runner": { "x": 672, "y": 1632, "w": 96, "h": 48, "count": 1 },
+    "club-neon": { "x": 672, "y": 1680, "w": 96, "h": 48, "count": 1 },
+    "bar": { "x": 288, "y": 1728, "w": 48, "h": 96, "count": 1 },
+    "mods": { "x": 336, "y": 1728, "w": 48, "h": 96, "count": 1 },
+    "neo-tokyo": { "x": 192, "y": 960, "w": 96, "h": 48, "count": 1 },
+    "medic": { "x": 384, "y": 2976, "w": 96, "h": 96, "count": 1 },
+    "data": { "x": 576, "y": 2976, "w": 96, "h": 96, "count": 1 }
+  },
 
   "_props": "Street furniture from b2. The PropKind names are the procedural taxonomy (world/Props.ts enumerates Object.keys(PROP_SIZE)) — they are scatter buckets, not descriptions, so a bucket named 'barrel' holding planters is fine. Sizes at 32 px/m: 48px = 1.5m, 96x48 bench = 3x1.5m, 96px vending machine = 3m.",
   "props": {

@@ -41,7 +41,13 @@ import {
   PROP_SIZE,
   type PropKind,
 } from './render/art/generate';
-import { groundTile, loadSheet, overlayTileSheet, type SheetLayout } from './render/art/tiles';
+import {
+  groundTile,
+  loadSheet,
+  overlayTileSheet,
+  sliceLocationSigns,
+  type SheetLayout,
+} from './render/art/tiles';
 import { PIXELS_PER_METRE } from './render/Camera';
 import { NEON } from './render/art/palette';
 import tileLayout from './content/tiles/cyberpunk.json';
@@ -91,6 +97,7 @@ const index = sheet ? overlayTileSheet(atlas, proceduralIndex, sheet) : procedur
 
 const GROUND_TILE_PX = FACADE_TILE * 2;
 const groundSource = sheet ? groundTile(sheet) : null;
+const locationSignArt = sheet ? sliceLocationSigns(atlas, sheet) : {};
 
 const spriteMaterial = createSpriteMaterial(renderer.uniforms, atlas.texture, atlas.emissiveTexture);
 const buildingMaterial = createBuildingMaterial(
@@ -363,6 +370,33 @@ if (bench === 'cubes' || bench === 'm1') {
     crowd.push({ id: `npc-${i}`, archetype: ARCHETYPES[i % ARCHETYPES.length]!, x, z });
   }
 
+  // ── landmark signs (§4.4: no map, so the neon is the wayfinding) ────────
+  // Hung over each authored location, which DistrictGen guarantees is clear
+  // ground (PLOT_CLEARANCE), so nothing is ever buried inside a building.
+  // The Vent Stack is deliberately unsigned — it is not a business, and an
+  // unmarked hiding place is the point of it.
+  const SIGN_HEIGHT = 3.6; // metres to the sign's bottom edge — above the crowd
+  // Half again the size of scattered signage. Props.ts hangs 1–3 signs on
+  // every one of ~130 buildings, so a landmark at decoration scale is just
+  // more neon in a district made of neon — it has to out-read its neighbours
+  // to work as a landmark at all.
+  const LANDMARK_SCALE = 1.5;
+  const landmarks: { x: number; z: number; colour: number }[] = [];
+  for (const loc of locationsData as LocationDef[]) {
+    const region = loc.sign ? locationSignArt[loc.sign] : undefined;
+    if (!region) continue;
+    sprites.add({
+      region,
+      x: loc.x,
+      y: SIGN_HEIGHT,
+      z: loc.z,
+      emissive: 1,
+      width: (region.w / sheetPPM) * LANDMARK_SCALE,
+      height: (region.h / sheetPPM) * LANDMARK_SCALE,
+    });
+    landmarks.push({ x: loc.x, z: loc.z, colour: landmarks.length });
+  }
+
   // ── player ──────────────────────────────────────────────────────────────
   const look = index.characters[0]!;
   const player = new Player(district.spawn.x, district.spawn.z, navGrid);
@@ -620,6 +654,31 @@ if (bench === 'cubes' || bench === 'm1') {
 
       renderer.lighting.clear();
       let lit = 0;
+      // Landmarks are requested FIRST and with a priority bonus that no
+      // scattered sign can reach, so the pool's 8 slots never get spent on
+      // decoration while the thing the player is navigating toward sits dark.
+      // The glow is what makes a location readable from across a block.
+      for (const l of landmarks) {
+        // Capped at 5 of the 8: taking all of them left no light on the
+        // scattered signage, and — the reason this cap is a number and not a
+        // comment — eight overlapping pools of one colour is the flat wash
+        // documented below, which a landmark's own colour then can't cut
+        // through. Landmarks stay separable by being different colours.
+        if (lit >= 5) break;
+        const d = Math.hypot(l.x - player.x, l.z - player.z);
+        if (d > 30) continue;
+        renderer.lighting.request({
+          id: `landmark-${lit}`,
+          position: new Vector3(l.x, SIGN_HEIGHT + 0.6, l.z),
+          color: new Color(SIGN_LIGHT_COLORS[l.colour % SIGN_LIGHT_COLORS.length]!),
+          intensity: 1.35,
+          range: 8,
+          // Beats any scattered sign's -distance, so the thing the player is
+          // navigating toward never goes dark to light a prop.
+          priority: 1000 - d,
+        });
+        lit++;
+      }
       for (const s of scatter.signs) {
         if (lit >= 8) break;
         if (Math.hypot(s.x - player.x, s.z - player.z) > 16) continue;

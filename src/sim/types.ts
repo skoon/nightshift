@@ -76,6 +76,10 @@ export interface LocationDef {
   readonly z: number;
   readonly interior?: string;
   readonly dialogue?: string;
+  /** Name of a sign in the tileset layout's `locationSigns`, hung over the
+   *  location as a landmark. §4.4 gives the player no map, so the neon IS the
+   *  wayfinding — you find Kudo's by spotting RAMEN, not by reading a HUD. */
+  readonly sign?: string;
 }
 
 /** Serialisable snapshot — this is what SaveGame persists. */
