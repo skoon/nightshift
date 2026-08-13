@@ -28,6 +28,18 @@ export interface CategorySpec {
   readonly perRow?: number;
 }
 
+/**
+ * A category can name several runs. Real sheets do not lay a category out as
+ * one tidy block — the neon signs in the pack this was written against sit in
+ * four separate clumps — and a run of `count: 1` covers a lone cell, so this
+ * one type handles both without a second addressing mode.
+ */
+export type CategorySource = CategorySpec | readonly CategorySpec[];
+
+function runs(source: CategorySource): readonly CategorySpec[] {
+  return Array.isArray(source) ? source : [source as CategorySpec];
+}
+
 export interface SheetLayout {
   /** URL of the albedo sheet, served from public/ (not bundled — the §2 bundle
    *  budget is "≤3 MB gzipped excluding textures"). */
@@ -40,13 +52,26 @@ export interface SheetLayout {
   readonly tint?: readonly [number, number, number];
   readonly emissiveGain?: number;
 
-  readonly facades?: CategorySpec;
-  readonly roofs?: CategorySpec;
+  /**
+   * This art's own pixel density, in pixels per world metre. Defaults to the
+   * game's 16.
+   *
+   * Every scale problem a downloaded pack causes is this one number. RPG Maker
+   * art is authored at one 48 px cell per map tile, which is roughly 1.5 m of
+   * world — drop it in at the game's 16 px/m and that cell becomes 3 m, so you
+   * get 3 m trash cans and 6 m shop signs. Setting the sheet's real density
+   * fixes ground tiling, sign size and prop size together, because all three
+   * derive world size from pixels.
+   */
+  readonly pixelsPerMetre?: number;
+
+  readonly facades?: CategorySource;
+  readonly roofs?: CategorySource;
   /** Only the first cell is used — the ground is one repeating texture, not an
    *  atlas region (see createTileTexture). */
   readonly ground?: CategorySpec;
-  readonly signs?: CategorySpec;
-  readonly props?: Partial<Record<PropKind, CategorySpec>>;
+  readonly signs?: CategorySource;
+  readonly props?: Partial<Record<PropKind, CategorySource>>;
 }
 
 export interface Sheet {
@@ -170,17 +195,21 @@ function cellRect(spec: CategorySpec, i: number): [number, number, number, numbe
 }
 
 /** One atlas cell per source cell, albedo and mask sampled through the same rect. */
-function sliceCategory(atlas: Atlas, sheet: Sheet, name: string, spec: CategorySpec): Region[] {
+function sliceCategory(atlas: Atlas, sheet: Sheet, name: string, source: CategorySource): Region[] {
   const out: Region[] = [];
-  for (let i = 0; i < spec.count; i++) {
-    const [sx, sy, sw, sh] = cellRect(spec, i);
-    out.push(
-      atlas.add(`tile-${name}-${i}`, sw, sh, (a, e) => {
-        a.drawImage(sheet.albedo, sx, sy, sw, sh, 0, 0, sw, sh);
-        e.drawImage(sheet.emissive, sx, sy, sw, sh, 0, 0, sw, sh);
-      }),
-    );
+  let n = 0;
+  for (const spec of runs(source)) {
+    for (let i = 0; i < spec.count; i++) {
+      const [sx, sy, sw, sh] = cellRect(spec, i);
+      out.push(
+        atlas.add(`tile-${name}-${n++}`, sw, sh, (a, e) => {
+          a.drawImage(sheet.albedo, sx, sy, sw, sh, 0, 0, sw, sh);
+          e.drawImage(sheet.emissive, sx, sy, sw, sh, 0, 0, sw, sh);
+        }),
+      );
+    }
   }
+  if (out.length === 0) throw new Error(`tiles: category "${name}" declared but empty`);
   return out;
 }
 
@@ -218,10 +247,10 @@ export function overlayTileSheet(atlas: Atlas, base: AtlasIndex, sheet: Sheet): 
 function sliceProps(
   atlas: Atlas,
   sheet: Sheet,
-  specs: Partial<Record<PropKind, CategorySpec>>,
+  specs: Partial<Record<PropKind, CategorySource>>,
 ): Partial<Record<PropKind, readonly Region[]>> {
   const out: Partial<Record<PropKind, readonly Region[]>> = {};
-  for (const [kind, spec] of Object.entries(specs) as [PropKind, CategorySpec][]) {
+  for (const [kind, spec] of Object.entries(specs) as [PropKind, CategorySource][]) {
     out[kind] = sliceCategory(atlas, sheet, `prop-${kind}`, spec);
   }
   return out;

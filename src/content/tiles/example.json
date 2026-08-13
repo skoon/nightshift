@@ -1,9 +1,0 @@
-{
-  "image": "./tiles/example.png",
-  "exposure": 1.9,
-  "emissiveGain": 1.0,
-
-  "facades": { "x": 0, "y": 0, "w": 48, "h": 48, "count": 8, "perRow": 8 },
-  "roofs": { "x": 0, "y": 48, "w": 48, "h": 48, "count": 6, "perRow": 8 },
-  "ground": { "x": 0, "y": 96, "w": 96, "h": 96, "count": 1 }
-}

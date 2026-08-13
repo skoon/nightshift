@@ -1,0 +1,27 @@
+{
+  "_source": "itch.io cyberpunk pack, RPG Maker MV/MZ B-tileset format: 768x768, 16x16 grid of 48px cells. Licensed for commercial and non-commercial use.",
+  "_cells": "Cell coordinates were read off a labelled overlay: node tools/grid-overlay.mjs 'src/assets/cyber punk/1.png' shots/grid-1.png",
+
+  "image": "./tiles/cyberpunk-b1.png",
+  "exposure": 1.0,
+  "emissiveGain": 1.0,
+
+  "_pixelsPerMetre": "32, not the game's 16. RPG Maker art is not drawn to one consistent physical scale — its 48px facade cell reads as a 3m storey (16 px/m) while its 48px trash can reads as ~1m (48 px/m). This only affects the ground and sprites; facade cells are mapped onto BuildingMesh's fixed 3m wall grid regardless. 32 splits the difference: 96px ground tile = 3m, 96x48 shop sign = 3x1.5m.",
+  "pixelsPerMetre": 32,
+
+  "_ground": "cells (0,4)-(1,5): plain slab, no puddles baked in — the ground shader draws its own from world position, and two puddle systems fight. 96px at 16px/m = 6m, which is exactly the tiling the procedural path already assumed.",
+  "ground": { "x": 0, "y": 192, "w": 96, "h": 96, "count": 1 },
+
+  "_facades": "cells (2,13)-(3,15): the apartment elevation. 48px = 3m = exactly TILE_M, so one cell is one storey and BuildingMesh's wall grid needs no scaling. Skips cells (0..1,13..15) — that column has vertical CYBERBAR lettering, which reads as gibberish once cells are picked at random per wall cell.",
+  "facades": { "x": 96, "y": 624, "w": 48, "h": 48, "count": 6, "perRow": 2 },
+
+  "_signs": "The neon. Four runs because the sheet clumps them rather than laying them out in one block. 96x48 = 6m x 3m — large, but these mount high on building faces and the district's whole read is neon.",
+  "signs": [
+    { "x": 0, "y": 0, "w": 96, "h": 48, "count": 3, "perRow": 1 },
+    { "x": 96, "y": 0, "w": 96, "h": 48, "count": 2, "perRow": 1 },
+    { "x": 0, "y": 480, "w": 96, "h": 48, "count": 1 },
+    { "x": 96, "y": 480, "w": 96, "h": 48, "count": 1 }
+  ],
+
+  "_omitted": "roofs and props are deliberately absent, so they fall back to the procedural art. This sheet has no roof tiles at all, and its props are authored at RPG Maker's scale — a 48px cell is one tile there but 3m here, which would put out 3m trash cans. Needs a scale decision before mapping."
+}

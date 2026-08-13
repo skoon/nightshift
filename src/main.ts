@@ -44,7 +44,7 @@ import {
 import { groundTile, loadSheet, overlayTileSheet, type SheetLayout } from './render/art/tiles';
 import { PIXELS_PER_METRE } from './render/Camera';
 import { NEON } from './render/art/palette';
-import tileLayout from './content/tiles/example.json';
+import tileLayout from './content/tiles/cyberpunk.json';
 import { BLOCK, generateDistrict, PITCH, type LocationSeed } from './world/DistrictGen';
 import {
   buildInteriorWalls,
@@ -106,9 +106,14 @@ const groundTexture = createTileTexture(
   groundSource ? groundSource.size : GROUND_TILE_PX,
   groundSource ? groundSource.draw : (a, e) => drawGroundTile(a, e, makeRng(seed ^ 0x9e37)),
 );
-// The tiling frequency follows the art's own cell size, so a 48 px sheet tile
-// spans 3 m rather than being resampled up to the procedural 96 px / 6 m.
-const groundTileWorldM = (groundSource ? groundSource.size : GROUND_TILE_PX) / PIXELS_PER_METRE;
+// World size of tileset art follows the SHEET's pixel density, not the game's.
+// A pack authored denser than 16 px/m otherwise renders everything oversized —
+// see SheetLayout.pixelsPerMetre. Tiling frequency follows the art's own cell
+// size too, so a sheet tile is never resampled to the procedural 96 px / 6 m.
+const sheetPPM = sheet?.layout.pixelsPerMetre ?? PIXELS_PER_METRE;
+const groundTileWorldM = groundSource
+  ? groundSource.size / sheetPPM
+  : GROUND_TILE_PX / PIXELS_PER_METRE;
 
 /** `grid` null = an interior floor, which gets no street markings. */
 function makeGround(grid: GroundGrid | null) {
@@ -313,15 +318,23 @@ if (bench === 'cubes' || bench === 'm1') {
   // Signs and street props (§7 M2): positions come from Props.ts, atlas
   // region choice is render-layer work and stays here.
   const rngSignPick = makeRng(seed ^ 0x5196);
+  // Sprite world size normally falls out of the region's pixel size at the
+  // game's 16 px/m. Tileset art may be authored denser, so size against the
+  // sheet's own density instead — otherwise a 96 px shop sign becomes 6 m wide
+  // and dwarfs the building it hangs on.
+  const spriteSize = (r: (typeof index.signs)[number]) => ({
+    width: r.w / sheetPPM,
+    height: r.h / sheetPPM,
+  });
   for (const s of scatter.signs) {
     const region = index.signs[Math.floor(rngSignPick() * index.signs.length) % index.signs.length]!;
-    sprites.add({ region, x: s.x, y: s.y, z: s.z, emissive: 1 });
+    sprites.add({ region, x: s.x, y: s.y, z: s.z, emissive: 1, ...spriteSize(region) });
   }
   const rngPropPick = makeRng(seed ^ 0x9707 ^ 0x1);
   for (const p of scatter.props) {
     const variants = index.props[p.kind];
     const region = variants[Math.floor(rngPropPick() * variants.length) % variants.length]!;
-    sprites.add({ region, x: p.x, y: 0, z: p.z, emissive: 0.9 });
+    sprites.add({ region, x: p.x, y: 0, z: p.z, emissive: 0.9, ...spriteSize(region) });
   }
 
   // Ambient crowd — cosmetic only, no AI, no collision. Positions and
