@@ -33,3 +33,10 @@ The user authorized advancing on local checks while hardware and external playte
 - No browser JavaScript or shader errors. Gameplay measured 12 draws / 0.6k triangles.
 - GPU identification confirms headless Chromium uses SwiftShader software rendering. Its 20 FPS result is not a hardware performance measurement.
 - Visual inspection caught an atlas shader replacement targeting an unexpanded include and missing output gamma correction. Both fixed before proceeding.
+
+## M6
+- Authored 4,409 words, 10 dialogue graphs, three reachable threads, one complete housing ending.
+- Validator rejects deliberately malformed graph edges; verifies references, reachable nodes, termination, effects, and content volume.
+- Ten tests pass, including complete housing playthroughs using real slots across ten starting seeds.
+- Browser conversation save/reload restored the exact node without repeating a one-shot resource charge. No page errors.
+- Build passes at 148.43 KB gzipped JavaScript.

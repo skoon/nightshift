@@ -1,0 +1,637 @@
+[
+  {
+    "id": "counter-first",
+    "location": "kudo",
+    "title": "A bowl with your name on it",
+    "requires": null,
+    "nodes": {
+      "start": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "Kudo looks at your hands before she looks at your face. This is a professional courtesy. Faces have become an unreliable way to tell what a person can do; hands still advertise their failures in the old-fashioned manner. Yours advertise several.\n\n“You're the one behind the vents.” She says it as if the district has appointed a representative for that particular patch of concrete. You prepare the usual explanation. She turns away before you can spend it. A bowl arrives, empty but warm. “Carry that to the sink. Then we'll both have something useful to say about why you're here.”",
+        "once": true,
+        "choices": [
+          {
+            "text": "“I can work.”",
+            "to": "n1"
+          },
+          {
+            "text": "Leave three cred for the next hungry customer.",
+            "to": "donation",
+            "requires": {
+              "cred": 3
+            }
+          }
+        ]
+      },
+      "n1": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "“Everyone starts owing someone. Dishes are my attempt at an improvement.” She slides a crate toward you with her foot. There are thirty bowls inside. You count them automatically, then resent the arithmetic. Some factory trained a part of you to make an inventory of every problem.\n\nAbove the stove hangs a photograph of an old woman holding a fish. It is the only object in the room not protected from steam. The woman's face has almost disappeared. Her fish remains magnificent. Kudo catches you looking. “My mother. Her landlord kept saying the sea wasn't his responsibility. Eventually it came through the window and they had to discuss it.”",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Does everyone start with dishes?”",
+            "to": "n2"
+          }
+        ]
+      },
+      "n2": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "“Good. I'm bad at it.” The counter serves night workers, ferry passengers, people who have missed both categories and are improvising a third. Nobody orders by name. They point, pay when they can, and make the space they occupy slightly less lonely.\n\nYou tell her you won't be trouble. She taps a crack in the counter. “Trouble's already got a seat. You'll have to sit somewhere else.” There is no contract to sign. This makes you more nervous than a contract would have. Your body recognizes unpriced kindness as a possible security vulnerability. For once you let the warning remain unanswered.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“I'm not looking for charity.”",
+            "to": "n3"
+          }
+        ]
+      },
+      "n3": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "Kudo shows you the tap that needs persuading, the cupboard that bites, the floorboard that collects water because it has given up on higher ambitions. Her instructions are practical and precise. She never once calls this place a family. You decide that you like her.\n\nOutside, the vent where you sleep releases a fresh lungful of heat. Someone has moved your bundled coat out of the rain. It could have been anybody. This is not yet a reason to stay, but it is a reason to stop planning your departure for the next ten minutes. You roll your sleeves above the manufacturer's seal and begin.",
+        "once": true,
+        "effects": {
+          "flag": "done:counter-first"
+        },
+        "choices": [
+          {
+            "text": "Take the first shift.",
+            "to": null
+          }
+        ]
+      },
+      "donation": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "You leave three cred beneath the salt. Kudo looks at the money, then at you. “I will put it in the kettle fund,” she says. Neither of you mentions that the kettle is already working. There are other things a room needs to stay warm.",
+        "once": true,
+        "effects": {
+          "cred": -3,
+          "clock": "kudo-trust:+1"
+        },
+        "choices": [
+          {
+            "text": "Go back to the conversation.",
+            "to": "n1"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "counter-trust",
+    "location": "kudo",
+    "title": "The notice under the till",
+    "requires": {
+      "clock": "kudo-trust",
+      "min": 6
+    },
+    "nodes": {
+      "start": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "The notice is printed on waterproof paper. You recognize this as the first sign that it intends to survive the people receiving it. Kudo keeps it beneath the till, where the customers can't see the word VACATE through their broth.\n\n“Building changed hands,” she says. “Again.” The date is three cycles away, then crossed out, then replaced with another date. Even eviction has scheduling problems. You ask who owns the building now. Kudo points to a company name so long it wraps onto the next line. “According to that, several people who aren't people. According to the pipes, nobody has owned it responsibly since before I was born.”",
+        "once": true,
+        "choices": [
+          {
+            "text": "Read the notice.",
+            "to": "n1"
+          }
+        ]
+      },
+      "n1": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "“There are always records. That's what they make instead of repairs.” She unfolds an older lease. The paper is soft at the corners from years of being consulted without being obeyed. It mentions shared access, residential use, a tenants' maintenance body. The language has the patient confidence of a world where writing a thing down was supposed to make it happen.\n\nYour sleeping place is included in a shaded rectangle marked COMMON HEAT EXCHANGE. You have been living inside a technical term. Kudo sees you find it. “Don't look so surprised. Half the district is somebody's ancillary provision. The trick is getting them to admit people live in it.”",
+        "once": true,
+        "choices": [
+          {
+            "text": "“There has to be a record.”",
+            "to": "n2"
+          }
+        ]
+      },
+      "n2": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "“Not a hero. Heroes make promises on other people's behalf.” She draws three small boxes on a receipt. The lease register. Freight deliveries. Old purchase receipts. Places where ownership might have left a fingerprint while reaching for money.\n\nYou mention the body license stitched into your operating system. It is supposed to prevent you from misrepresenting yourself as an independent legal entity. Kudo reads the sentence twice. Then she puts the receipt in your hand. “I need someone who understands that a document can be wrong about a person.” Behind you, a customer clears their throat. Kudo returns to the stove. The conversation has become work.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“What would you need from me?”",
+            "to": "n3"
+          }
+        ]
+      },
+      "n3": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "Before you leave, she hands you a key with no label. It opens the service door beside Vent Six. Inside is a dry cupboard, a folded blanket, and enough floor to make lying down a deliberate choice. You ask what it costs.\n\n“Keeping an eye on the boiler. Not running away with the blanket. Ordinary things.” She says this too quickly. You both let her. You are not ready to be grateful in front of someone, and she is not ready to watch.\n\nThe key is cheap brass. Your hand warms it. For a moment there is no meaningful distinction between possessing something and being permitted to keep it.",
+        "once": true,
+        "effects": {
+          "flag": "done:counter-trust"
+        },
+        "choices": [
+          {
+            "text": "Follow the paper trail.",
+            "to": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "counter-lease",
+    "location": "kudo",
+    "title": "A transfer that never happened",
+    "requires": {
+      "clock": "lease",
+      "min": 8
+    },
+    "nodes": {
+      "start": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "You spread your findings between the condiment jars. The company named on the notice bought a holding company that owned a service contract for a company that once intended to buy the building. Somewhere along this chain of aspiring ownership, the actual transfer was never registered.\n\nKudo reads the final page, turns it over, and reads the blank side with equal suspicion. “So they don't own it?” You explain that this is a stronger statement than the documents support. They may not have demonstrated that they own it. Her expression improves. “Good. I understand that kind of truth. It's the kind that survives an argument.”",
+        "once": true,
+        "choices": [
+          {
+            "text": "Lay out the records.",
+            "to": "n1"
+          }
+        ]
+      },
+      "n1": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "The lease allows residents to assume temporary maintenance responsibility when the registered owner cannot be reached. There must be named households, evidence of occupancy, and a public record of agreement. The clause was probably written to protect a boiler from neglect. You are going to use it to protect the people the boiler keeps alive.\n\nKudo laughs once. It sounds rusty. “They'll hate that.” Then she reads it again and stops laughing. “We'll need everyone. Not just the people who like me. The man upstairs who complains about the smell. The courier who thinks her room is illegal. Especially her.” You recognize the size of the job expanding to fit its actual meaning.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“There's a tenants’ clause.”",
+            "to": "n2"
+          }
+        ]
+      },
+      "n2": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "“We lose with a file number. Sometimes that's the start of winning later.” She begins moving tables before you have agreed. The ordinary life of the counter reorganizes itself around the possibility of a meeting.\n\nA cleaner named Osei objects to having his address recorded. He has spent eleven years cultivating administrative invisibility. Kudo doesn't argue. She asks what would make a signature safe enough. For twenty minutes, the room discusses a question no form has ever offered it. You stop taking notes and listen. Getting people together is not the same thing as collecting them. Your old employers would have considered this distinction inefficient.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“What happens if we lose?”",
+            "to": "n3"
+          }
+        ]
+      },
+      "n3": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "By closing time you have a plan with more crossings-out than sentences. The roof garden knows the long-term residents. The laundry knows everyone else's hours. The break room can carry a petition through three shifts without making anyone miss wages.\n\nKudo gives you a clean page. “Put yours on first.” There is space for a household name and a number of occupants. Your pen pauses over the second box. One, you write. Not one unit. Not one licensed chassis. One occupant.\n\nIt is a small piece of arithmetic, and nobody applauds it. The city has not become fair. But somewhere inside its paperwork, you have become slightly harder to subtract.",
+        "once": true,
+        "effects": {
+          "flag": "done:counter-lease"
+        },
+        "choices": [
+          {
+            "text": "Gather the residents.",
+            "to": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "counter-end",
+    "location": "kudo",
+    "title": "A place that answers back",
+    "requires": {
+      "clock": "tenants",
+      "min": 6
+    },
+    "nodes": {
+      "start": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "The last signature belongs to the man who complained about the smell. He has added a separate note stating that his participation does not constitute approval of the ventilation arrangements. Kudo reads it and nods. “Wouldn't trust him otherwise.”\n\nThe clerk at Public Records stamps the petition without looking up. You have imagined this moment with more ceremony. There should be resistance, or recognition, or at least a machine that prints something important. Instead there is a tired worker, a small square of ink, and a request that you stop leaning on the counter. On the walk back, you keep checking that the stamp has not rubbed off.",
+        "once": true,
+        "choices": [
+          {
+            "text": "Bring the signed petition.",
+            "to": "n1"
+          }
+        ]
+      },
+      "n1": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "“For tonight.” Kudo places the registered copy where the eviction notice used to sit. “Don't let anyone tell you tonight is a small unit of time.” The collective has temporary standing, an address for correspondence, and the right to demand a hearing before the locks are changed. It does not have money for the roof. It does not have a lawyer. It has acquired the privilege of being a problem that requires an answer.\n\nPeople arrive with food, spare chairs, an extension cable somebody insists is nearly safe. Osei brings a notebook. The first item in it is a list of repairs. The second is a list of people who can teach other people how to do them.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Is it enough?”",
+            "to": "n2"
+          }
+        ]
+      },
+      "n2": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "Kudo leans against the sink. You have never seen her stand still this long while the counter is open. “Neither did I.” She looks at the photograph over the stove. “My mother knew how to live near the sea. I learned how to live near a pipe that sounds like it. Knowledge doesn't always transfer cleanly.”\n\nYou tell her your body might still be claimed. That the license might outlast any right you have written down today. She does not offer a comforting lie. “Then we'll put that in the notebook too.” Outside, somebody is testing the new service-door key. It sticks. They try again. The lock gives with an undignified click.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“I don't know how to live here.”",
+            "to": "n3"
+          }
+        ]
+      },
+      "n3": {
+        "speaker": "Kudo",
+        "portrait": "kudo",
+        "text": "Your name goes on the maintenance rota between Kudo's and a person you haven't met. Beside it is a task you know how to do. There is no speech about belonging. There is a bowl, a chair, and an expectation that you will be here when the filter needs changing.\n\nLater you return to Vent Six. The blanket is still yours. Rain ticks against the grating. Above the boiler, someone has pinned the first page of the collective's rules: No person is to be counted as a replaceable part.\n\nYou lie down beneath that improbable sentence. The city keeps running. For the first time, it has to run around you.\n\nEND OF SLICE — A PLACE TO STAY",
+        "once": true,
+        "effects": {
+          "flag": "done:counter-end",
+          "ending": true
+        },
+        "choices": [
+          {
+            "text": "Stay for the next shift.",
+            "to": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "body-first",
+    "location": "clinic",
+    "title": "The diagnostic fee",
+    "requires": null,
+    "nodes": {
+      "start": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "Patch asks whether the click is new or whether you have only recently begun listening to yourself. It is an unfairly good question. Her clinic occupies a former payment kiosk. The wall behind her still promises INSTANT APPROVAL in letters she has covered with anatomical diagrams.\n\nShe places a sensor against your wrist and waits for it to finish negotiating with your firmware. “Your manufacturer doesn't like strangers.” You say that you no longer work for them. “That wasn't the relationship I meant.” The sensor flashes a polite refusal. Patch opens a drawer, takes out an older sensor, and introduces it to your wrist without asking anybody's permission.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Something in my shoulder clicks.”",
+            "to": "n1"
+          }
+        ]
+      },
+      "n1": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "“The shoulder? Yes. The arrangement? That's a longer appointment.” She brings up a schematic of your body. Several components are marked as leased. Others are marked as belonging to a subsidiary that no longer exists. Your left hand appears twice, under different ownership structures. You flex it experimentally. It has only the ordinary number of fingers.\n\nPatch explains that maintenance restores condition, but it does not alter the license that claims you. The distinction matters because people sometimes spend their last money on a repair believing they are buying freedom. She refuses to sell that misunderstanding. You ask what she does sell. “Time,” she says. “And I try to price it honestly.”",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Can you repair it?”",
+            "to": "n2"
+          }
+        ]
+      },
+      "n2": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "She turns the diagnostic screen toward herself. “Because authorization is a property of the paperwork. Pain belongs to the patient.” Behind her, replacement joints hang in labeled bags. One label reads ASK FIRST. You decide not to ask what happened before the label.\n\nPatch offers work sorting discarded serials. Some are useful for repairs; others might reveal how your model entered circulation. It will not solve the problem quickly. She is almost aggressive about saying this. You find the absence of a promise unexpectedly restful.\n\nAt the door, a woman carrying an artificial knee lets you pass. She is holding it like a sleeping animal. The clinic bell sounds embarrassed by its own cheerfulness.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Why help a model you can't authorize?”",
+            "to": "n3"
+          }
+        ]
+      },
+      "n3": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "Patch saves a copy under the name you give her. The computer objects because the field expects a product identifier. She types your name again, in a different box. The computer accepts that one. You have been reclassified from equipment to emergency contact, which is absurd and, for the moment, useful.\n\n“Come back when you've found a few serials,” she says. “And before the click becomes a grind.” You offer to pay for the diagnostic. She points to the refusal still blinking on the first sensor. “Officially, I wasn't able to perform one.” It is the first time a technical failure has felt as if it were on your side.",
+        "once": true,
+        "effects": {
+          "flag": "done:body-first"
+        },
+        "choices": [
+          {
+            "text": "Ask her to keep the schematic.",
+            "to": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "body-middle",
+    "location": "clinic",
+    "title": "The useful defect",
+    "requires": {
+      "clock": "body",
+      "min": 5
+    },
+    "nodes": {
+      "start": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "Patch arranges the serials in a column. Your shoulder, a cargo handler's spine, a municipal pump controller. The same licensing module appears in all three. “Economies of scale,” she says. “A beautiful phrase for deciding not to tell things apart.”\n\nOne discarded module still contains a maintenance exemption. During emergencies, equipment had to remain operable without contacting the license server. Someone built in a way for essential machinery to keep working when ownership became inconvenient. You wait for Patch to say what this means for you. She looks at your face instead of the screen. “It means we have a question worth asking carefully. That's all it means yet.”",
+        "once": true,
+        "choices": [
+          {
+            "text": "“These parts share a number.”",
+            "to": "n1"
+          }
+        ]
+      },
+      "n1": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "“I could install lots of things. That's not the standard.” The exemption assumes a machine with no autobiographical memory. Applying it directly could discard parts of your history as a corrupted work log. Patch will not call this a side effect. She calls it the central problem.\n\nYou search yourself for a memory you could afford to lose. A loading bay. A supervisor's laugh. The first night the rain sounded different because nobody had scheduled where you would sleep. Even the memories you dislike have roots in other memories. You tell her you can't choose. “Good,” she says, very softly. “Then we won't pretend the price is small.”",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Could you install the exemption?”",
+            "to": "n2"
+          }
+        ]
+      },
+      "n2": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "There are records of earlier attempts, but the records belong to people who sold the treatment. The successes are anonymous. The failures are described as preexisting instability. Patch reads these phrases in the voice of someone examining rot beneath fresh paint.\n\nShe needs the original procurement register to find an unmodified module with its documentation intact. Public Records may have it because the pump controllers were bought with district funds. Your freedom has become entangled with a drainage budget. You almost laugh. Patch does laugh. “No, it's appropriate. They built a city that treats people like infrastructure. We might as well use the infrastructure's exceptions.”",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Someone must have tried before.”",
+            "to": "n3"
+          }
+        ]
+      },
+      "n3": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "She gives you a paper copy of the risk assessment. It has large margins and room for questions. You have never received a document that expected you to write back. You fold it along the printed lines, carefully, as though the shape might preserve the possibility it contains.\n\nOutside the clinic, you test your shoulder. The click is quieter after her adjustment. Nothing about the larger arrangement has changed. You are still licensed property according to a server you cannot see. But now there is someone who will explain a procedure before touching you, and will accept no as a complete sentence. You carry that improvement through the rain.",
+        "once": true,
+        "effects": {
+          "flag": "done:body-middle"
+        },
+        "choices": [
+          {
+            "text": "Keep looking without rushing.",
+            "to": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "body-end",
+    "location": "clinic",
+    "title": "Consent, in duplicate",
+    "requires": {
+      "clock": "body",
+      "min": 10
+    },
+    "nodes": {
+      "start": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "The procurement file includes a printed service manual. Patch touches the cover with something close to reverence. “They used to tell people how things worked.” Inside is the emergency exemption, complete with a method for preserving local records during transfer. It was not a secret. It was merely stored somewhere nobody profitable needed to look.\n\nShe reads for a long time. You listen to the clinic's refrigerator switch itself on and off. A machine is maintaining the temperature it was asked to maintain. You wonder what an unlicensed task would feel like from the inside. Perhaps the same. Perhaps that is the entire point of wanting one.",
+        "once": true,
+        "choices": [
+          {
+            "text": "Set the procurement file down.",
+            "to": "n1"
+          }
+        ]
+      },
+      "n1": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "“No.” The word arrives without apology. Patch wants a second clinician to review the procedure and an isolated copy of the firmware to test. She will not turn your impatience into permission to be careless. You feel anger first, then relief, then embarrassment at having confused the two.\n\nThe review will take longer than the slice of time you can presently plan. She gives you an appointment window rather than a promise. On the consent form, the line labeled Owner Authorization has been struck through. Beneath it she has written Patient Decision. Her handwriting is untidy. You read those two words until the untidiness becomes part of what makes them credible.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Can we do it tonight?”",
+            "to": "n2"
+          }
+        ]
+      },
+      "n2": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "“Then it can explain what it thinks it owns.” Patch does not sound brave when she says this. She sounds tired of letting the absence of an answer count as an answer. The distinction makes her more convincing.\n\nThere will still be maintenance. There will still be hungry nights and components that wear down under work. Freedom, she warns, is not the same as becoming indestructible. You tell her you weren't asking for indestructibility. She raises an eyebrow at your shoulder. “Your working habits suggest otherwise.” You both smile. It is a small, ordinary exchange, and you resent the number of forms that stand between you and having more of them.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“What if the company objects?”",
+            "to": "n3"
+          }
+        ]
+      },
+      "n3": {
+        "speaker": "Patch",
+        "portrait": "clinic",
+        "text": "You leave with a repaired seam, an appointment, and a folder whose title uses your name. This thread does not end in a miracle. It ends in a procedure that might be possible without asking you to disappear in order to qualify.\n\nAt the street, your hand automatically reaches for the manufacturer's seal. You have worried its edge loose over many nights. Today you leave it alone. Removing a label is not the same as changing an arrangement, and for once you have a way to work on the arrangement.\n\nTERMS OF SERVICE — A lead secured. The review continues beyond this district's present story.",
+        "once": true,
+        "effects": {
+          "flag": "done:body-end"
+        },
+        "choices": [
+          {
+            "text": "Keep your copy of the consent form.",
+            "to": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "signal-first",
+    "location": "relay",
+    "title": "A station that is not there",
+    "requires": null,
+    "nodes": {
+      "start": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "Iona has six receivers and none of them appears to agree with the others. She wears one earpiece and holds another against a chipped mug, as if the mug might offer a second opinion. When you speak, she raises a finger. You wait. The finger remains raised for an unreasonable length of time.\n\nFinally she points to a waveform. “That.” You hear static. She hears an intake of breath. You listen again, partly to be polite. There it is: a small preparation for speech, followed by nothing. “Every twenty-three minutes,” she says. “From a station they decommissioned before I was born. Somebody there keeps almost saying something.”",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Are you listening to something?”",
+            "to": "n1"
+          }
+        ]
+      },
+      "n1": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "“Maybe. A fault. A joke. A person. I start with possibilities because conclusions are expensive to replace.” Her relay booth sells message forwarding to workers whose employers will not give them stable addresses. Hundreds of brief lives pass across her equipment each night: revised shifts, missed ferries, requests to come home, explanations for why coming home is difficult.\n\nThis signal arrives on an obsolete emergency carrier. It has no sender code. The station it identifies was sealed after a flood and removed from transit maps. Iona shows you an old map with the station still on it. The paper has worn through exactly where the missing place used to be.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“A recording?”",
+            "to": "n2"
+          }
+        ]
+      },
+      "n2": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "Iona takes the earpiece out. “It might not.” You appreciate the answer less than you expected to. She sets the mug down carefully. “Most things I listen to don't matter to anyone except the person saying them. That's not the same as not mattering.”\n\nShe could use another pair of ears. Yours contain filters designed for industrial noise; perhaps they can hear around the interference. Listening will cost time and attention, which is how the district bills you for curiosity. She offers splice work if you need money more urgently. No grand mystery can reasonably expect to outrank dinner. This one, she says, has already waited long enough to develop manners.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Why does it matter?”",
+            "to": "n3"
+          }
+        ]
+      },
+      "n3": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "The carrier comes back while you stand in the doorway. You hold still. There is the breath, and beneath it a click with a human irregularity. A button pressed twice because the first press did not seem to count. You know that gesture. Your first workplace was full of buttons that required belief as well as pressure.\n\nIona marks the time. You say you will return if you hear anything useful. “Return if you hear anything strange,” she says. “Useful is a category we can negotiate.” The booth door shuts behind you. The rain outside is a broad, indifferent hiss. For a few seconds, you catch yourself listening for a voice inside it.",
+        "once": true,
+        "effects": {
+          "flag": "done:signal-first"
+        },
+        "choices": [
+          {
+            "text": "Listen once more.",
+            "to": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "signal-middle",
+    "location": "relay",
+    "title": "Below the noise floor",
+    "requires": {
+      "clock": "signal",
+      "min": 5
+    },
+    "nodes": {
+      "start": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "Iona lays your readings over hers. The carrier is traveling through old power infrastructure, rising into the relay from beneath the district. The sealed station is not broadcasting across open air. It is borrowing a wire that nobody remembers paying to maintain.\n\n“That's the district's unofficial motto,” she says. “Still working, somehow.” The waveform contains a second pattern, too regular to be speech. It resembles a station identification loop with pieces missing. You ask whether anyone could still be living below. Iona does not reach for an optimistic answer. The flood barriers were never fully inspected. The power bill was never fully canceled. Neither fact is a census.",
+        "once": true,
+        "choices": [
+          {
+            "text": "Describe the underground carrier.",
+            "to": "n1"
+          }
+        ]
+      },
+      "n1": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "You can answer. That is the disturbing part. The old network has been capable of receiving all this time. Iona has spent years forwarding messages through systems that charge by distance, while a forgotten public line runs beneath her chair.\n\nShe prepares a short transmission. No promises of rescue. No claim to know who is listening. Just a location, the time, and a request for a reply. You watch her delete a reassuring phrase. “We don't get to promise we're coming until we know we can,” she says. The final message sounds bare. It also sounds like something a stranger might reasonably choose to believe.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Can we answer?”",
+            "to": "n2"
+          }
+        ]
+      },
+      "n2": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "The reply does not arrive at the next interval. Or the one after. You work on a splice while Iona pretends to reorganize cables that are already organized. Waiting together is less lonely but not appreciably more efficient.\n\nAt the third interval there are two clicks instead of one. Iona stops moving. You look at each other with the embarrassment of people who have allowed themselves to hope in public. Two clicks might be a fault. They might be acknowledgment. She records both possibilities. Then she adds a third: someone knows that someone else is listening. It is not evidence you could take to an authority. It is enough to keep the receiver on.",
+        "once": true,
+        "choices": [
+          {
+            "text": "Wait for the next interval.",
+            "to": "n3"
+          }
+        ]
+      },
+      "n3": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "The last ferry manifest may say who was at the station when service stopped. The substation can help isolate the return path. Iona writes both leads on the back of a failed delivery notice. Someone's message did not find its recipient; the paper gets another chance.\n\nBefore you leave, she asks what you would say if a voice finally answered. You have no useful response ready. She nods as if this is an adequate answer. “Me neither. I've been practicing hello. Everything after that gets presumptuous.” For the rest of the cycle, you find that ordinary greetings carry more weight than they used to. You try not to spend them carelessly.",
+        "once": true,
+        "effects": {
+          "flag": "done:signal-middle"
+        },
+        "choices": [
+          {
+            "text": "Find the old passenger record.",
+            "to": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "signal-end",
+    "location": "relay",
+    "title": "An answer, not an ending",
+    "requires": {
+      "clock": "signal",
+      "min": 10
+    },
+    "nodes": {
+      "start": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "The final reading separates the voice from its station identifier. The manifest supplies a name: Mara Venn, communications technician, retained for shutdown duties. No departure is recorded. There are several innocent explanations for this, and you have grown tired of how hard innocent explanations sometimes have to work.\n\nIona sends the greeting again. This time she uses the name, then immediately apologizes into the microphone for assuming it belongs to the listener. The reply takes four seconds. A low voice says, “It used to.” Neither of you moves. The receivers continue their ordinary work around the moment. Somewhere a message arrives telling someone they will be late for supper.",
+        "once": true,
+        "choices": [
+          {
+            "text": "Give Iona the final readings.",
+            "to": "n1"
+          }
+        ]
+      },
+      "n1": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "“Mara, mostly.” The voice is patient with its own uncertainty. The station's emergency system retained a cognitive maintenance imprint after the evacuation. Whether Mara is a person, a recording that can change, or something with no useful category is not a question the voice expects you to settle tonight.\n\nIona asks whether help is needed. There is a pause long enough for the line to seem dead. “Conversation,” Mara says. “If it's not inconvenient.” You look at the paper where you wrote RESCUE in large letters. Slowly, you turn it over. The work in front of you has changed. It is not smaller. It is simply no longer shaped like the story you brought to it.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“Who am I speaking to?”",
+            "to": "n2"
+          }
+        ]
+      },
+      "n2": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "Iona checks the power draw before agreeing. This small practical act moves you more than a speech would have. She wants to know what a promise costs so that it can survive being made. The answer is less than the booth's sign.\n\nMara asks about the district. You describe Kudo's steam-clouded window, the clinic bell, the roof garden's stubborn vegetables. You omit the worst parts until you realize that this, too, is deciding for someone else what they can bear to hear. So you describe the notices and the leases and the rain that gets through everything. Mara listens. When you finish, she asks whether the ferry still sounds its horn in fog.",
+        "once": true,
+        "choices": [
+          {
+            "text": "“We can keep the line open.”",
+            "to": "n3"
+          }
+        ]
+      },
+      "n3": {
+        "speaker": "Iona",
+        "portrait": "relay",
+        "text": "You make a poor imitation of the horn. Iona laughs before she can stop herself. After a moment, a softer laugh comes up through the buried wire. Nobody says that this proves anything. You don't ask the moment to qualify as evidence before allowing it to happen.\n\nThere are questions left: the imprint, the flood barriers, the person Mara remembers being. They need time and people you have not yet met. Tonight, the relay adds one more address to its forwarding list. The entry reads: Below. Listening.\n\nTHE OTHER END — Contact made. What comes after hello belongs to a longer story.",
+        "once": true,
+        "effects": {
+          "flag": "done:signal-end"
+        },
+        "choices": [
+          {
+            "text": "Tell her what the ferry sounds like.",
+            "to": null
+          }
+        ]
+      }
+    }
+  }
+]
