@@ -45,3 +45,9 @@ The user authorized advancing on local checks while hardware and external playte
 - Twelve tests pass; fallback availability, malformed response handling, caching, refill cadence, and the eight-request ceiling are covered.
 - Chromium with networking disabled completed actions and upkeep with static barks present and no page errors. The API is optional and disabled by default.
 - Build passes. Live Anthropic enrichment is not exercised without credentials/model configuration.
+
+## M8
+- Browser cycle test passes with rain, lit sprites, depth-occluded bloom, color grading, and audio initialization; no JavaScript/shader errors.
+- Atmosphere scene: 21 draw calls, 1.3k triangles, 2 dynamic lights. SwiftShader measured 20 FPS; hardware target remains unverified.
+- Generated original WAV ambience and UI tick locally; Howler loads them only after interaction.
+- Production build and all twelve tests pass.

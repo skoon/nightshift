@@ -6,7 +6,7 @@ export class SpriteBatch {
   constructor(count: number, atlas: T.Texture, emissive = false) {
     const geometry = new T.PlaneGeometry(1, 1);
     this.uv = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4); geometry.setAttribute('tile', this.uv);
-    const material = new T.MeshBasicMaterial({ map: atlas, alphaTest: .4, side: T.DoubleSide, color: emissive ? 0xffffff : 0xc4d8d4 });
+    const material = emissive ? new T.MeshBasicMaterial({map:atlas,alphaTest:.4,side:T.DoubleSide}) : new T.MeshStandardMaterial({map:atlas,alphaTest:.4,side:T.DoubleSide,roughness:.8});
     material.onBeforeCompile = shader => {
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tile; varying vec4 vTile;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTile = tile;');
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTile;').replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, vMapUv * vTile.zw + vTile.xy);');
@@ -19,4 +19,5 @@ export class SpriteBatch {
     this.uv.setXYZW(i, column / 16, 1 - (row + 1) / 4, 1 / 16, 1 / 4); this.uv.needsUpdate = true; this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
+
 

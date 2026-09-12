@@ -11,15 +11,16 @@ export class PostFX {
     vec3 c=vec3(texture2D(source,vUv+shift).r,texture2D(source,vUv).g,texture2D(source,vUv-shift).b);
     c+=texture2D(bloom,vUv).rgb*.75;
     float d=texture2D(depth,vUv).r; vec4 view=inverseProjection*vec4(vUv*2.-1.,d*2.-1.,1.);view/=view.w;vec4 world=cameraWorld*view;
-    float fog=(1.-exp(-length(view.xyz)*.009))*exp(-max(world.y,0.)*.16);c=mix(c,vec3(.045,.11,.14),clamp(fog,0.,.55));
+    vec3 softened=(texture2D(source,vUv+vec2(1./480.,0.)).rgb+texture2D(source,vUv-vec2(1./480.,0.)).rgb+texture2D(source,vUv+vec2(0.,1./270.)).rgb+texture2D(source,vUv-vec2(0.,1./270.)).rgb)*.25;c=mix(c,softened,clamp((abs(view.z)-40.)*.02,0.,.3));float fog=(1.-exp(-length(view.xyz)*.009))*exp(-max(world.y,0.)*.16);c=mix(c,vec3(.045,.11,.14),clamp(fog,0.,.55));
     c*=mix(vec3(.86,.96,1.08),vec3(1.12,.93,.88),grade);c*=1.-edge*.85;
     float n=fract(sin(dot(vUv+fract(time),vec2(12.9898,78.233)))*43758.5453);c=pow(max(c,vec3(0.)),vec3(1./2.2));c+=(n-.5)*.012;gl_FragColor=vec4(c,1.);}`});
+  private depthOnly = new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide});
   private blit = new T.ShaderMaterial({vertexShader,uniforms:{source:{value:this.composed.texture}},fragmentShader:'uniform sampler2D source; varying vec2 vUv; void main(){gl_FragColor=texture2D(source,vUv);}'});
   constructor(){this.world.depthTexture = new T.DepthTexture(480,270); this.composite.uniforms.depth!.value=this.world.depthTexture;this.scene.add(this.quad);}
   render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Camera,time:number,cycle:number):void {
     renderer.setRenderTarget(this.world); renderer.render(scene,camera);
     const bg=scene.background; scene.background=new T.Color(0x000000); camera.layers.set(1);
-    renderer.setRenderTarget(this.glow);renderer.render(scene,camera);camera.layers.set(0);scene.background=bg;
+    renderer.setRenderTarget(this.glow);camera.layers.set(0);const override=scene.overrideMaterial;scene.overrideMaterial=this.depthOnly;renderer.render(scene,camera);scene.overrideMaterial=override;camera.layers.set(1);renderer.autoClear=false;renderer.render(scene,camera);renderer.autoClear=true;camera.layers.set(0);scene.background=bg;
     this.quad.material=this.blur;this.blur.uniforms.source!.value=this.glow.texture;this.blur.uniforms.axis!.value.set(1/480,0);renderer.setRenderTarget(this.ping);renderer.render(this.scene,this.camera);
     this.blur.uniforms.source!.value=this.ping.texture;this.blur.uniforms.axis!.value.set(0,1/270);renderer.setRenderTarget(this.pong);renderer.render(this.scene,this.camera);
     this.quad.material=this.composite;this.composite.uniforms.time!.value=time;this.composite.uniforms.grade!.value=(cycle%4)/3;
@@ -28,4 +29,5 @@ export class PostFX {
     this.quad.material=this.blit;renderer.setRenderTarget(null);renderer.render(this.scene,this.camera);
   }
 }
+
 
