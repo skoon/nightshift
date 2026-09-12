@@ -12,3 +12,8 @@ The user authorized advancing on local checks while hardware and external playte
 - Build passed. Headless Chromium rendered 2,000 sprites + 300 buildings with the complete post chain: 8 draw calls, 11.6k triangles, no JavaScript/shader errors.
 - Headless frame times were 100–133 ms; the frame-time alarm correctly fired. This environment does NOT validate the 55 FPS hardware gate. Hardware performance remains a release blocker, per the user-authorized local-check substitution.
 - Captured local evidence in work/m1.png and work/m1-results.json (not committed).
+
+## M2
+- Ten seeds pass determinism, uniqueness, footprint separation, door accessibility, and flood-fill connectivity tests.
+- Combined generation/navigation checks for all ten seeds took 77 ms, below 400 ms per seed.
+- Default preview now displays the generated district. Stress mode retained.
