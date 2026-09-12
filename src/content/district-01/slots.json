@@ -1,0 +1,540 @@
+[
+  {
+    "id": "dishes",
+    "location": "kudo",
+    "label": "Wash dishes for Kudo",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 3,
+        "clock": "kudo-trust:+1",
+        "text": "Kudo leaves your share beneath a clean bowl. The bowl is the part that feels like trust."
+      },
+      "neutral": {
+        "cred": 2,
+        "clock": "kudo-trust:+1",
+        "text": "A tower of bowls becomes a stack of bowls. For once, progress can be measured."
+      },
+      "negative": {
+        "cred": 1,
+        "text": "You break a cup. Kudo subtracts nothing. That makes it worse."
+      }
+    }
+  },
+  {
+    "id": "meal",
+    "location": "kudo",
+    "label": "Buy a bowl of noodles",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "energy": 3,
+        "text": "Heat reaches the parts of you that the warranty calls nonessential."
+      },
+      "neutral": {
+        "energy": 3,
+        "text": "Broth, starch, a vegetable with no surviving name. Enough."
+      },
+      "negative": {
+        "energy": 3,
+        "text": "Too much salt. You drink every drop anyway."
+      }
+    },
+    "cost": {
+      "cred": 2
+    }
+  },
+  {
+    "id": "organize",
+    "location": "kudo",
+    "label": "Make room for the tenants",
+    "risk": "standard",
+    "unlockIf": {
+      "clock": "lease",
+      "min": 8
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "tenants:+2",
+        "text": "The counter becomes a meeting table. Nobody asks who authorized the change."
+      },
+      "neutral": {
+        "clock": "tenants:+1",
+        "text": "Two names, one promise, a chair saved for someone still at work."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "The meeting dissolves into competing exhaustion. Try again when the room has eaten."
+      }
+    }
+  },
+  {
+    "id": "maintenance",
+    "location": "clinic",
+    "label": "Pay for careful maintenance",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "condition": 18,
+        "text": "Patch closes your casing with a little more care than the manufacturer did."
+      },
+      "neutral": {
+        "condition": 18,
+        "text": "A borrowed tool, a licensed part, an unlicensed kindness. You hold together."
+      },
+      "negative": {
+        "condition": 18,
+        "text": "The repair hurts. This is not evidence that it failed."
+      }
+    },
+    "cost": {
+      "cred": 12
+    }
+  },
+  {
+    "id": "assist",
+    "location": "clinic",
+    "label": "Sort the discarded serials",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 2,
+        "clock": "body:+2",
+        "text": "A serial number on your wrist matches a part in the disposal bin. Neither of you was consulted."
+      },
+      "neutral": {
+        "cred": 1,
+        "clock": "body:+1",
+        "text": "You separate the reusable from the merely profitable."
+      },
+      "negative": {
+        "condition": -1,
+        "text": "A diagnostic pulse wakes an old ache. Patch switches it off by hand."
+      }
+    }
+  },
+  {
+    "id": "listen",
+    "location": "relay",
+    "label": "Listen between the stations",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "clock": "signal:+2",
+        "text": "Someone exhales before the carrier cuts. Breath is expensive evidence."
+      },
+      "neutral": {
+        "clock": "signal:+1",
+        "text": "The noise repeats at the interval of a person deciding whether to speak."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "An hour of static follows you out into the rain."
+      }
+    }
+  },
+  {
+    "id": "splices",
+    "location": "relay",
+    "label": "Repair a relay splice",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 3,
+        "text": "A hundred strangers recover their small arguments. You get paid for the silence between them."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "The connection holds. You do not need to understand what it carries."
+      },
+      "negative": {
+        "cred": 1,
+        "text": "The spool runs short. Your repair is ugly and alive."
+      }
+    }
+  },
+  {
+    "id": "freight",
+    "location": "dock",
+    "label": "Take a freight shift",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 5,
+        "text": "The manifest and the cargo agree for once. You sign your temporary name."
+      },
+      "neutral": {
+        "cred": 3,
+        "text": "Eight pallets. No accidents. The foreman calls this a miracle and pays it as routine."
+      },
+      "negative": {
+        "cred": 1,
+        "energy": -1,
+        "text": "A late shuttle eats the shift. Waiting still uses a body."
+      }
+    }
+  },
+  {
+    "id": "ledgers",
+    "location": "dock",
+    "label": "Ask about building deliveries",
+    "risk": "safe",
+    "unlockIf": {
+      "clock": "kudo-trust",
+      "min": 6
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "lease:+2",
+        "text": "A delivery address outlives a shell company. You copy it before the rain can."
+      },
+      "neutral": {
+        "clock": "lease:+1",
+        "text": "A forklift driver remembers who stopped paying for insulation."
+      },
+      "negative": {
+        "cred": 1,
+        "text": "Nobody remembers the name. Someone buys you a vending-machine coffee."
+      }
+    }
+  },
+  {
+    "id": "salvage",
+    "location": "market",
+    "label": "Sort salvage on consignment",
+    "risk": "dangerous",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 7,
+        "text": "One uncorroded connector. The stallholder smiles like a person who has found religion."
+      },
+      "neutral": {
+        "cred": 3,
+        "text": "Scrap becomes sorted scrap, which is worth slightly more."
+      },
+      "negative": {
+        "condition": -2,
+        "text": "The casing was live. Your hand will stop shaking before your rent does."
+      }
+    }
+  },
+  {
+    "id": "receipt",
+    "location": "market",
+    "label": "Follow an old receipt",
+    "risk": "standard",
+    "unlockIf": {
+      "clock": "kudo-trust",
+      "min": 6
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "lease:+2",
+        "text": "The purchaser changed names three times. The tax stamp stayed the same."
+      },
+      "neutral": {
+        "clock": "lease:+1",
+        "text": "You buy a fact with an hour of listening."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "A promising address leads to a wall. The wall has recently been repainted."
+      }
+    }
+  },
+  {
+    "id": "tend",
+    "location": "garden",
+    "label": "Tend the rain beds",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "energy": 2,
+        "text": "You pull weeds that have better survival instincts than you. The gardener shares lunch."
+      },
+      "neutral": {
+        "energy": 1,
+        "text": "A green smell slips past the filters. Your body has no category for it."
+      },
+      "negative": {
+        "energy": 1,
+        "text": "You spend an hour failing to identify a plant. It remains alive."
+      }
+    }
+  },
+  {
+    "id": "witness",
+    "location": "garden",
+    "label": "Find a long-term resident",
+    "risk": "safe",
+    "unlockIf": {
+      "clock": "lease",
+      "min": 8
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "tenants:+2",
+        "text": "She has lived here longer than the district has been legal. Her signature fills the box."
+      },
+      "neutral": {
+        "clock": "tenants:+1",
+        "text": "He needs the letter read aloud. You read it twice."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "The only person home is asleep after a double shift. You leave them that much."
+      }
+    }
+  },
+  {
+    "id": "fold",
+    "location": "laundry",
+    "label": "Fold the night delivery",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 3,
+        "text": "Hospital sheets. Hotel sheets. Nobody labels the difference after the wash."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "A warm square of cloth. Another. Work as a sequence of small endings."
+      },
+      "negative": {
+        "cred": 1,
+        "text": "You fold slowly. The owner pays slowly. There is a symmetry to it."
+      }
+    }
+  },
+  {
+    "id": "stories",
+    "location": "laundry",
+    "label": "Collect tenants’ stories",
+    "risk": "standard",
+    "unlockIf": {
+      "clock": "lease",
+      "min": 8
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "tenants:+2",
+        "text": "Between spin cycles, people tell you what the official notice left out."
+      },
+      "neutral": {
+        "clock": "tenants:+1",
+        "text": "One more household is willing to put its name where its fear is."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "The dryers drown out a difficult conversation. Nobody asks you to repeat it."
+      }
+    }
+  },
+  {
+    "id": "search",
+    "location": "archive",
+    "label": "Search the lease register",
+    "risk": "standard",
+    "unlockIf": {
+      "clock": "kudo-trust",
+      "min": 6
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "lease:+2",
+        "text": "The public terminal produces a private embarrassment: the transfer was never completed."
+      },
+      "neutral": {
+        "clock": "lease:+1",
+        "text": "An index card points to a file that points to another index card. You keep going."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "The terminal requests a form proving you are entitled to request the form."
+      }
+    }
+  },
+  {
+    "id": "serials",
+    "location": "archive",
+    "label": "Trace the body license",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "clock": "body:+2",
+        "text": "Your model appears in a procurement schedule beside office lighting."
+      },
+      "neutral": {
+        "clock": "body:+1",
+        "text": "The owner of record is a company with no living employees."
+      },
+      "negative": {
+        "cred": 1,
+        "text": "The clerk pays you to carry a box while the terminal reboots."
+      }
+    }
+  },
+  {
+    "id": "filters",
+    "location": "substation",
+    "label": "Clean the intake filters",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 4,
+        "text": "Dust leaves the district one cloth at a time. The meter calls it efficiency."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "The hum drops half a note. Your shoulders follow."
+      },
+      "negative": {
+        "energy": -1,
+        "cred": 1,
+        "text": "A filter buckles. You wrestle it straight under a sign about safe working practices."
+      }
+    }
+  },
+  {
+    "id": "carrier",
+    "location": "substation",
+    "label": "Measure the hidden carrier",
+    "risk": "dangerous",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "clock": "signal:+3",
+        "text": "The signal is not coming down from orbit. It is coming up through the ground."
+      },
+      "neutral": {
+        "clock": "signal:+1",
+        "text": "A second harmonic survives the noise floor."
+      },
+      "negative": {
+        "condition": -1,
+        "text": "The panel discharges through your rig. You lose the reading, not the question."
+      }
+    }
+  },
+  {
+    "id": "rest",
+    "location": "shelter",
+    "label": "Rest beside the warm vent",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "energy": 2,
+        "text": "The building breathes warm air over you. For an hour you stop counting."
+      },
+      "neutral": {
+        "energy": 1,
+        "text": "Sleep arrives in small installments. You accept the terms."
+      },
+      "negative": {
+        "energy": 1,
+        "text": "A bad dream is still time spent horizontal."
+      }
+    }
+  },
+  {
+    "id": "signatures",
+    "location": "union",
+    "label": "Gather the night-shift signatures",
+    "risk": "safe",
+    "unlockIf": {
+      "clock": "lease",
+      "min": 8
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "tenants:+2",
+        "text": "A courier signs with a thumbprint. A cleaner signs for herself for the first time this year."
+      },
+      "neutral": {
+        "clock": "tenants:+1",
+        "text": "The petition travels farther than you can. Someone brings it back dry."
+      },
+      "negative": {
+        "cred": 1,
+        "text": "No signatures tonight. The strike fund covers your fare anyway."
+      }
+    }
+  },
+  {
+    "id": "tea",
+    "location": "union",
+    "label": "Make tea for the shift change",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "energy": 2,
+        "text": "Someone pours your cup before you remember to ask."
+      },
+      "neutral": {
+        "energy": 1,
+        "text": "A room full of tired people briefly becomes a room full of people."
+      },
+      "negative": {
+        "energy": 1,
+        "text": "The kettle trips the breaker. Everyone knows where the switch is."
+      }
+    }
+  },
+  {
+    "id": "porters",
+    "location": "ferry",
+    "label": "Work the last arrival",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 4,
+        "text": "You carry a suitcase heavier than its owner. They tip as though this is a secret."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "The ferry brings more people than it takes. You make space."
+      },
+      "negative": {
+        "energy": -1,
+        "cred": 1,
+        "text": "The arrival board changes. Your shift does not."
+      }
+    }
+  },
+  {
+    "id": "manifest",
+    "location": "ferry",
+    "label": "Read the closed-station manifest",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "clock": "signal:+2",
+        "text": "There is a blank where the passenger count should be. It has been carefully maintained."
+      },
+      "neutral": {
+        "clock": "signal:+1",
+        "text": "A name appears on two shuttles that departed at the same time."
+      },
+      "negative": {
+        "cred": 1,
+        "text": "A dockhand offers a coin for your place in the queue."
+      }
+    }
+  }
+]

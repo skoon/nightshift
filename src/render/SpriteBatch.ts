@@ -9,7 +9,7 @@ export class SpriteBatch {
     const material = new T.MeshBasicMaterial({ map: atlas, alphaTest: .4, side: T.DoubleSide, color: emissive ? 0xffffff : 0xc4d8d4 });
     material.onBeforeCompile = shader => {
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tile; varying vec4 vTile;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTile = tile;');
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTile;').replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv * vTile.zw + vTile.xy )');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTile;').replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, vMapUv * vTile.zw + vTile.xy);');
     };
     this.mesh = new T.InstancedMesh(geometry, material, count); this.mesh.frustumCulled = false;
     if (emissive) this.mesh.layers.enable(1);
@@ -19,3 +19,4 @@ export class SpriteBatch {
     this.uv.setXYZW(i, column / 16, 1 - (row + 1) / 4, 1 / 16, 1 / 4); this.uv.needsUpdate = true; this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
+

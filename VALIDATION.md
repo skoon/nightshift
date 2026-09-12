@@ -27,3 +27,9 @@ The user authorized advancing on local checks while hardware and external playte
 - Six tests pass: all 18 dice bands, pool boundaries, upkeep ordering, death, clock fill/regress, snapshot isolation, and deterministic twenty-cycle play.
 - Simulation imports no renderer or UI modules. All mutations use typed event buses.
 - Balance parameters reside in JSON; production build passes.
+
+## M5
+- Browser completed four actions across Kudo and Night Freight, then advanced to cycle 2; energy changed to 3, cred to 19, clocks visibly advanced, and a fresh dice pool appeared.
+- No browser JavaScript or shader errors. Gameplay measured 12 draws / 0.6k triangles.
+- GPU identification confirms headless Chromium uses SwiftShader software rendering. Its 20 FPS result is not a hardware performance measurement.
+- Visual inspection caught an atlas shader replacement targeting an unexpanded include and missing output gamma correction. Both fixed before proceeding.
