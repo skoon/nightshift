@@ -1,0 +1,7 @@
+{
+ "initial":{"condition":64,"energy":4,"cred":6},"limits":{"condition":100,"energy":6},"pool":{"divisor":20,"min":1,"max":5},
+ "bands":{"safe":["negative","neutral","neutral","neutral","positive","positive"],"standard":["negative","negative","neutral","neutral","positive","positive"],"dangerous":["negative","negative","negative","neutral","neutral","positive"]},
+ "upkeep":{"energy":-1,"starvation":-1},
+ "clocks":[{"id":"kudo-trust","label":"A place at the counter","size":6,"drive":"home"},{"id":"lease","label":"Find the paper trail","size":8,"drive":"home"},{"id":"tenants","label":"Keep the lights on","size":6,"drive":"home"},{"id":"body","label":"A body of your own","size":10,"drive":"body"},{"id":"signal","label":"A voice in the noise","size":10,"drive":"signal"}],
+ "drives":[{"id":"home","title":"A PLACE TO STAY","description":"Turn borrowed shelter into something nobody can repossess.","clocks":["kudo-trust","lease","tenants"]},{"id":"body","title":"TERMS OF SERVICE","description":"Discover who holds the license to your replacement parts.","clocks":["body"]},{"id":"signal","title":"THE OTHER END","description":"Find the person calling from a station that closed years ago.","clocks":["signal"]}]
+}

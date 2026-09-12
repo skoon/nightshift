@@ -22,3 +22,8 @@ The user authorized advancing on local checks while hardware and external playte
 - Collision and entry/exit tests pass for all three interiors, preserving doorway return position.
 - Fixed a travel cooldown that initially prevented entry; regression covered.
 - Production build passes. Eight-direction idle/walk atlas driven by fixed simulation steps.
+
+## M4
+- Six tests pass: all 18 dice bands, pool boundaries, upkeep ordering, death, clock fill/regress, snapshot isolation, and deterministic twenty-cycle play.
+- Simulation imports no renderer or UI modules. All mutations use typed event buses.
+- Balance parameters reside in JSON; production build passes.

@@ -1,0 +1,2 @@
+import type {Balance,Requirement,State} from './Types.ts';
+export function meets(s:State,req:Requirement|null|undefined,balance:Balance):boolean{if(!req)return true;return(!req.clock||(s.clocks[req.clock]??0)>=(req.min??1))&&(req.cred===undefined||s.resources.cred>=req.cred)&&(req.energy===undefined||s.resources.energy>=req.energy)&&(req.condition===undefined||s.resources.condition>=req.condition)&&(!req.flag||s.flags.includes(req.flag))&&(!req.drive||balance.drives.find(d=>d.id===req.drive)?.clocks.every(id=>s.completedClocks.includes(id))===true);}
