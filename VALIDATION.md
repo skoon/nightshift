@@ -40,3 +40,8 @@ The user authorized advancing on local checks while hardware and external playte
 - Ten tests pass, including complete housing playthroughs using real slots across ten starting seeds.
 - Browser conversation save/reload restored the exact node without repeating a one-shot resource charge. No page errors.
 - Build passes at 148.43 KB gzipped JavaScript.
+
+## M7
+- Twelve tests pass; fallback availability, malformed response handling, caching, refill cadence, and the eight-request ceiling are covered.
+- Chromium with networking disabled completed actions and upkeep with static barks present and no page errors. The API is optional and disabled by default.
+- Build passes. Live Anthropic enrichment is not exercised without credentials/model configuration.
