@@ -1,3 +1,3 @@
-import type {Balance,Resources,Effect} from './Types.ts';
-export function applyResources(resources:Resources,effect:Effect,balance:Balance):Resources{return{cred:Math.max(0,resources.cred+(effect.cred??0)),energy:Math.max(0,Math.min(balance.limits.energy,resources.energy+(effect.energy??0))),condition:Math.max(0,Math.min(balance.limits.condition,resources.condition+(effect.condition??0)))};}
-export function upkeep(resources:Resources,balance:Balance):Resources{const result=applyResources(resources,{energy:balance.upkeep.energy},balance);return result.energy===0?applyResources(result,{condition:balance.upkeep.starvation},balance):result;}
+import type { Balance, Resources, Effect } from './Types.ts';
+export function applyResources(resources: Resources, effect: Effect, balance: Balance): Resources { return { cred: Math.max(0, resources.cred + (effect.cred ?? 0)), energy: Math.max(0, Math.min(balance.limits.energy, resources.energy + (effect.energy ?? 0))), condition: Math.max(0, Math.min(balance.limits.condition, resources.condition + (effect.condition ?? 0))) }; }
+export function upkeep(resources: Resources, balance: Balance): Resources { const result = applyResources(resources, { energy: balance.upkeep.energy }, balance); return result.energy === 0 ? applyResources(result, { condition: balance.upkeep.starvation }, balance) : result; }

@@ -1,0 +1,20 @@
+{
+ "columns":4,"spacingX":12,"spacingZ":14,"originX":-18,"originZ":-14,
+ "blockSize":7,"blockVariation":1.5,"minimumHeight":3,"heightVariation":8,
+ "propsPerBlock":4,"propSpacing":1.7,"walkSpeed":4,
+ "colors":["#68e0c4","#ef91b1","#ebc787"],
+ "locations":[
+  {"id":"kudo","name":"KUDO’S COUNTER","subtitle":"Food / odd jobs","sign":"KUDO","interior":true},
+  {"id":"clinic","name":"PATCH CLINIC","subtitle":"Body maintenance","sign":"RX","interior":true},
+  {"id":"relay","name":"THE RELAY","subtitle":"Signals / favors","sign":"RELAY","interior":true},
+  {"id":"dock","name":"NIGHT FREIGHT","subtitle":"Contract labor","sign":"LOAD","interior":false},
+  {"id":"market","name":"AFTERMARKET","subtitle":"Salvage exchange","sign":"PARTS","interior":false},
+  {"id":"garden","name":"ROOF GARDEN","subtitle":"A little green","sign":"GROW","interior":false},
+  {"id":"laundry","name":"SPIN CYCLE","subtitle":"Laundry / rumors","sign":"WASH","interior":false},
+  {"id":"archive","name":"PUBLIC RECORDS","subtitle":"Ownership disputes","sign":"FILES","interior":false},
+  {"id":"substation","name":"SUBSTATION 9","subtitle":"Power / heat","sign":"POWER","interior":false},
+  {"id":"shelter","name":"VENT SIX","subtitle":"Your borrowed bed","sign":"HOME","interior":false},
+  {"id":"union","name":"THE BREAK ROOM","subtitle":"Worker assembly","sign":"UNION","interior":false},
+  {"id":"ferry","name":"LAST FERRY","subtitle":"Departure office","sign":"FERRY","interior":false}
+ ]
+}

@@ -87,7 +87,8 @@
     "title": "The notice under the till",
     "requires": {
       "clock": "kudo-trust",
-      "min": 6
+      "min": 6,
+      "flag": "done:counter-first"
     },
     "nodes": {
       "start": {
@@ -149,7 +150,8 @@
     "title": "A transfer that never happened",
     "requires": {
       "clock": "lease",
-      "min": 8
+      "min": 8,
+      "flag": "done:counter-trust"
     },
     "nodes": {
       "start": {
@@ -211,7 +213,8 @@
     "title": "A place that answers back",
     "requires": {
       "clock": "tenants",
-      "min": 6
+      "min": 6,
+      "flag": "done:counter-lease"
     },
     "nodes": {
       "start": {
@@ -333,7 +336,8 @@
     "title": "The useful defect",
     "requires": {
       "clock": "body",
-      "min": 5
+      "min": 5,
+      "flag": "done:body-first"
     },
     "nodes": {
       "start": {
@@ -395,7 +399,8 @@
     "title": "Consent, in duplicate",
     "requires": {
       "clock": "body",
-      "min": 10
+      "min": 10,
+      "flag": "done:body-middle"
     },
     "nodes": {
       "start": {
@@ -516,7 +521,8 @@
     "title": "Below the noise floor",
     "requires": {
       "clock": "signal",
-      "min": 5
+      "min": 5,
+      "flag": "done:signal-first"
     },
     "nodes": {
       "start": {
@@ -578,7 +584,8 @@
     "title": "An answer, not an ending",
     "requires": {
       "clock": "signal",
-      "min": 10
+      "min": 10,
+      "flag": "done:signal-middle"
     },
     "nodes": {
       "start": {

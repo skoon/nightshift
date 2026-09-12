@@ -1,2 +1,2 @@
-import {validateContent,readContent} from './content-schema.mjs';
-console.log('Validated authored content:',validateContent(...readContent()));
+import { validateContent, readContent } from './content-schema.mjs';
+console.log('Validated authored content:', validateContent(...readContent()));

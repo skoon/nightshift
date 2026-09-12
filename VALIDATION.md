@@ -51,3 +51,24 @@ The user authorized advancing on local checks while hardware and external playte
 - Atmosphere scene: 21 draw calls, 1.3k triangles, 2 dynamic lights. SwiftShader measured 20 FPS; hardware target remains unverified.
 - Generated original WAV ambience and UI tick locally; Howler loads them only after interaction.
 - Production build and all twelve tests pass.
+
+## M9 — Completed implementation, local qualification
+
+- Title, new/continue, pause/resume, explicit save, autosave, overwrite confirmation, housing ending, condition-zero ending, and restart are implemented.
+- Fifteen headless tests pass. Additional cases cover story order, invalid/blocked save positions, incompatible schemas, unaffordable actions, and locked actions.
+- Full production-browser playthrough passed: all twelve destinations, three physical doorway round trips, exact mid-conversation reload, both side-story leads, housing ending, restart, failure boundary, and offline action. It reached all five clocks and the housing ending in **9 cycles / 35 actions**, with dialogue reveal skipped by automation.
+- Production browser reported **no JavaScript or shader errors**. Gameplay: **23 draws**, **1.4k triangles**, approximately **3.2 MB texture allocation**, **2 dynamic lights**. Screenshots of title, gameplay, dialogue, interiors, and ending were visually inspected.
+- Final stress scene: **9 draws / 19.2k triangles / 3.3 MB / 0 dynamic lights**. The 200-cube diagnostic generated **423 draws**, and the draw-call alarm fired in the browser, completing the original diagnostic check.
+- Local startup: **1.06 seconds**. With Chromium network emulation at **20 Mbps and 100 ms latency**, interactive title: **1.18 seconds**. This is a lab measurement, not a field network result.
+- Small-window check at 1024×768 passed, including pausing/resuming dialogue. Blocked localStorage and malformed save data both allowed a playable new run.
+- Final build audit: **32 TypeScript files**, **zero explicit `any` types**, **zero simulation-to-render/UI imports**, **164,315 bytes gzipped JavaScript** (about 160 KiB, below 3 MiB). The build now enforces this audit.
+- Runtime dependencies remain Three.js and Howler. Static output is in `dist/`; production preview is served locally on port 4173. Public hosting has not been provisioned.
+
+### Remaining release qualification
+
+1. **Hardware frame rate:** this Chromium installation identifies its GPU as ANGLE/SwiftShader, a software renderer. It measured roughly 15–30 FPS in normal play, 6 FPS in the stress scene, and sometimes 60 FPS indoors. These figures do **not** certify the required 30 FPS gameplay / 55 FPS stress targets on Intel Iris Xe. Frame-time alarms are real and retained.
+2. **Three external playtesters:** unavailable in this session; no external completion claim is made.
+3. **Thirty-minute pacing:** the authored 4,409 words plus exploration target a first session of about 30 minutes, but automated clicks do not validate reading pace or player comprehension.
+4. **Live optional enrichment:** the adapter and fallback/budget logic are tested, but no paid Anthropic request was made without credentials and a configured model.
+
+The user explicitly authorized advancing implementation with local checks while leaving hardware and external playtests unverified. The code milestones are committed; those external gates remain open.

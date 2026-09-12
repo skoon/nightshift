@@ -1,1 +1,27 @@
-{"name":"nightshift","version":"0.1.0","private":true,"type":"module","scripts":{"dev":"vite --host 127.0.0.1","build":"node scripts/validate.mjs && tsc --noEmit && vite build","preview":"vite preview --host 127.0.0.1","test":"node --experimental-strip-types --test tests/*.test.ts"},"dependencies":{"three":"^0.180.0","howler":"^2.2.4"},"devDependencies":{"@types/three":"^0.180.0","@types/howler":"^2.2.12","typescript":"^5.9.2","vite":"^7.1.5"}}
+{
+  "name": "nightshift",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "node scripts/validate.mjs && tsc --noEmit && vite build && node scripts/audit-build.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:browser": "node scripts/browser-check.mjs",
+    "test:browser:edges": "node scripts/browser-edge-check.mjs"
+  },
+  "dependencies": {
+    "three": "^0.180.0",
+    "howler": "^2.2.4"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "@types/howler": "^2.2.12",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.5"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}
