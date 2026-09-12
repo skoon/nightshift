@@ -17,3 +17,8 @@ The user authorized advancing on local checks while hardware and external playte
 - Ten seeds pass determinism, uniqueness, footprint separation, door accessibility, and flood-fill connectivity tests.
 - Combined generation/navigation checks for all ten seeds took 77 ms, below 400 ms per seed.
 - Default preview now displays the generated district. Stress mode retained.
+
+## M3
+- Collision and entry/exit tests pass for all three interiors, preserving doorway return position.
+- Fixed a travel cooldown that initially prevented entry; regression covered.
+- Production build passes. Eight-direction idle/walk atlas driven by fixed simulation steps.

@@ -1,0 +1,5 @@
+[
+ {"id":"kudo","width":12,"depth":10,"color":4995138,"props":[[-3,-2,0],[0,-2,0],[3,-2,0]],"description":"Steam beads on a ceiling borrowed from the street above."},
+ {"id":"clinic","width":12,"depth":10,"color":4609121,"props":[[-3,-2,1],[0,-2,1],[3,-2,1]],"description":"The clinic smells of hot dust and a citrus nobody grows."},
+ {"id":"relay","width":12,"depth":10,"color":4862815,"props":[[-3,-2,3],[0,-2,3],[3,-2,3]],"description":"A hundred dead channels glow behind the operator."}
+]
