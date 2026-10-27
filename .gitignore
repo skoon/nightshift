@@ -5,3 +5,6 @@ shots/
 
 # Third-party art packs: large, and licensing varies per pack.
 src/assets/
+
+# pxl build output; the shipped sheets are copied to public/art/.
+tools/art/out/

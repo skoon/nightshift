@@ -110,7 +110,7 @@ function ctx2d(c: HTMLCanvasElement): CanvasRenderingContext2D {
   return ctx;
 }
 
-async function loadImage(url: string): Promise<HTMLImageElement> {
+export async function loadImage(url: string): Promise<HTMLImageElement> {
   const img = new Image();
   img.src = url;
   // decode() rejects with a useful message on 404/corrupt, where waiting on

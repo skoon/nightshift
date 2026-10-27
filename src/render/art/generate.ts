@@ -430,6 +430,32 @@ export function drawCharacter(
   e.restore();
 }
 
+/**
+ * Hand-drawn pedestrians (tools/art/people.px.js), the exception to "no image
+ * files": rect-built figures never read as people. Row = look, column =
+ * dir * WALK_FRAMES + frame, only dirs 0..4; the west-facing three are mirrors.
+ * `glow` is the bloom mask, white on transparent, drawn over the black emissive.
+ */
+export interface PeopleSheet {
+  readonly albedo: CanvasImageSource;
+  readonly glow: CanvasImageSource;
+}
+
+function drawPerson(a: Ctx, e: Ctx, sheet: PeopleSheet, look: number, dir: number, frame: number): void {
+  const mirror = dir > 4;
+  const sx = ((mirror ? 8 - dir : dir) * WALK_FRAMES + frame) * CHAR_W;
+  const sy = look * CHAR_H;
+  for (const [c, img] of [[a, sheet.albedo], [e, sheet.glow]] as const) {
+    c.save();
+    if (mirror) {
+      c.translate(CHAR_W, 0);
+      c.scale(-1, 1);
+    }
+    c.drawImage(img, sx, sy, CHAR_W, CHAR_H, 0, 0, CHAR_W, CHAR_H);
+    c.restore();
+  }
+}
+
 // ────────────────────────────────────────────────────────────────── props ────
 
 export type PropKind = 'crate' | 'vent' | 'barrel' | 'bollard' | 'cable' | 'ac' | 'trash' | 'pipe';
@@ -620,7 +646,12 @@ export const SIGN_VARIANTS = 24;
 export const PROP_VARIANTS = 3;
 export const CHARACTER_LOOKS = 6;
 
-export function buildAtlas(atlas: Atlas, seed = 1337, litChance = 0.42): AtlasIndex {
+export function buildAtlas(
+  atlas: Atlas,
+  seed = 1337,
+  litChance = 0.42,
+  people: PeopleSheet | null = null,
+): AtlasIndex {
   const rng = makeRng(seed);
   const ramps: RampName[] = ['concrete', 'brick', 'steel'];
 
@@ -675,7 +706,7 @@ export function buildAtlas(atlas: Atlas, seed = 1337, litChance = 0.42): AtlasIn
       for (let f = 0; f < WALK_FRAMES; f++) {
         byFrame.push(
           atlas.add(`char-${look}-${dir}-${f}`, CHAR_W, CHAR_H, (a, e) =>
-            drawCharacter(a, e, l, dir, f),
+            people ? drawPerson(a, e, people, look, dir, f) : drawCharacter(a, e, l, dir, f),
           ),
         );
       }

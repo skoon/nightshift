@@ -43,6 +43,7 @@ import {
 } from './render/art/generate';
 import {
   groundTile,
+  loadImage,
   loadSheet,
   overlayTileSheet,
   sliceLocationSigns,
@@ -92,7 +93,15 @@ const renderer = new Renderer(canvas);
 // texture budget, which is still nothing.
 const atlas = new Atlas(art === 'tiles' ? 2048 : 1024);
 const sheet = art === 'tiles' ? await loadSheet(tileLayout as SheetLayout) : null;
-const proceduralIndex = buildAtlas(atlas, seed, 0.3);
+// A missing people sheet falls back to the procedural figures rather than
+// refusing to boot.
+const people = await Promise.all([loadImage('./art/people.png'), loadImage('./art/people_glow.png')])
+  .then(([albedo, glow]) => ({ albedo, glow }))
+  .catch((err: unknown) => {
+    console.warn('people sheet unavailable, using procedural figures', err);
+    return null;
+  });
+const proceduralIndex = buildAtlas(atlas, seed, 0.3, people);
 const index = sheet ? overlayTileSheet(atlas, proceduralIndex, sheet) : proceduralIndex;
 
 const GROUND_TILE_PX = FACADE_TILE * 2;
