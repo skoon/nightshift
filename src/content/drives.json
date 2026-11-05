@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "clocks": [
+    { "id": "vent-debt", "label": "Vent debt", "segments": 4 },
+    { "id": "kudo-trust", "label": "Kudo's trust", "segments": 6 },
+    { "id": "signal", "label": "The signal", "segments": 8 },
+    { "id": "stack-favour", "label": "Sleep Stack favour", "segments": 5 }
+  ],
+  "drives": [
+    {
+      "id": "clear-the-debt",
+      "title": "Clear the vent debt",
+      "summary": "The Stack charges rent for the crawlspace behind the vents. Pay it down before the interest eats you.",
+      "clocks": ["vent-debt"]
+    },
+    {
+      "id": "kudo-ally",
+      "title": "Earn Kudo's trust",
+      "summary": "Kudo feeds you when the night is worse than usual. He does not do it for free, and he does not forget.",
+      "clocks": ["kudo-trust"]
+    },
+    {
+      "id": "find-the-signal",
+      "title": "Find the signal",
+      "summary": "Something is broadcasting under the district on a dead band. The Stack knows more than it says.",
+      "clocks": ["signal", "stack-favour"]
+    }
+  ]
+}

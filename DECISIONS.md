@@ -158,3 +158,54 @@ content, then gets recorded here. Every dependency records what it replaced.
 - **`DebugHandles.step` exists for headless verification.** A background tab does not tick
   requestAnimationFrame here, so door transitions and collision are proved by driving N
   fixed steps with a known input rather than by watching. It is dev-only.
+
+## M4 — Simulation core
+
+- **Turn-based, so there is no fixed timestep to decouple.** A cycle is a discrete sequence
+  (begin, roll, spend, end). A dropped frame cannot change an outcome by construction, which
+  is a stronger guarantee than clamping an accumulator.
+- **Tests run through Vite rather than a new dependency.** The stack is limited to three
+  (plus optional inkjs/howler), so vitest and tsx are out. `scripts/run-tests.mjs` boots Vite
+  in middleware mode and `ssrLoadModule`s each `*.test.ts`, which gives Node the same
+  TypeScript, JSON imports and resolution rules the game uses. 21 tests, no new packages.
+- **The runner enforces the `sim/` boundary instead of promising it.** It scans every
+  `src/sim/*.ts` for imports of `three`, `render/`, `ui/`, `world/` or `narrative/`, and for
+  `window`, `document`, `performance`, `requestAnimationFrame` and `Math.random`. A future
+  shortcut fails the suite rather than quietly making the simulation untestable.
+- **A die has no band until it is spent.** §4.1 says the *slot's* risk tier shifts the bands,
+  so the band belongs to the pair (die, slot). The pool stores values only; `spend()` returns
+  the band for the tier it was spent on.
+- **Band tables must tile 1..sides exactly, and that is validated at load.** A gap, an
+  overlap, a short table or an unknown band name is an error naming the range index. Without
+  it a typo makes an entire band unreachable, which is invisible in play and poisonous in a
+  balance pass.
+- **Starvation bites the cycle Energy reaches zero.** "Energy −1. If Energy is 0, Condition
+  −1" can also be read as the cycle *after*; this reading is harsher and easier to see in the
+  HUD, and it makes Energy 1 a real warning state.
+- **Upkeep never fires automatically on the last die.** The slot that spent it still has to
+  apply its consequences — Cred, a clock, a line of text — and upkeep must see the state after
+  that. Spending the last die emits `cycle:exhausted`; the caller ends the cycle. Auto-upkeep
+  would resolve a starvation check before the payout that buys food.
+- **`Resources.apply` reports the delta that actually landed.** Clamping happens first, so a
+  +50 Condition payout on a full bar reports +10. Overshooting a cap can never bank value.
+- **Drives evaluate on `clock:changed`.** One subscription inside `Simulation` keeps progress
+  live for the HUD with no polling, and completion is announced once and remembered.
+- **`sim/Random.ts`, `sim/Validation.ts` and `sim/Simulation.ts` are additions beyond the §3
+  list.** Random: `Math.random` is banned in `sim/`, and a seeded stream is what makes a
+  20-cycle run reproducible. Validation: strict JSON narrowing with path-named errors, shared
+  by both content parsers (same pattern as the interior loader). Simulation: the composition
+  root, which is also the only place that can catch a cross-file error such as a drive naming
+  a clock that does not exist.
+- **Balance and drives are authored JSON, not constants.** `content/balance.json` holds dice
+  sides, the pool formula, the three band tables, resource caps, starting values and upkeep;
+  `content/drives.json` holds the four clocks and three drives. Everything a designer would
+  tune is data.
+- **What the 20-cycle soak actually measured.** Three faux slots (one per tier), a meal of
+  3 Cred for +2 Energy whenever Energy is 3 or lower: Condition holds at 100, Energy oscillates
+  between 1 and 2, the run ends at 116 Cred with 116 dice spent, and 2 of 3 drives complete
+  (`signal` reaches 7/8, `stack-favour` has no slot yet). The meal numbers are load-bearing:
+  the first soak used +1 Energy against 1/cycle upkeep and pinned Energy at 0 from cycle 3,
+  bleeding Condition to 82 by cycle 20. A meal that does not beat upkeep is a treadmill, and
+  the slice's food slot has to respect that.
+- **`Simulation` is built in `main.ts` but no cycle is started yet.** M4 is headless by
+  definition; M5's CycleView will own begin/roll/spend/end.

@@ -13,6 +13,7 @@ import type { FrameBudget } from './FrameBudget'
 import type { PerfHUD } from './PerfHUD'
 import type { StressTest } from './StressTest'
 import type { Renderer } from '../render/Renderer'
+import type { Simulation } from '../sim/Simulation'
 import type { District } from '../world/Block'
 import type { InteriorScene } from '../world/Interior'
 import type { Player } from '../world/Player'
@@ -25,6 +26,7 @@ export interface DebugHandles {
   stress: StressTest
   bus: EventBus<GameEvents>
   input: Input
+  sim: Simulation
   /** Null in bench mode, where no district was generated. */
   getDistrict: () => District | null
   loadDistrict: (seed: number) => District

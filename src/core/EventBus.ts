@@ -12,9 +12,28 @@ export interface BudgetViolationEvent {
   limit: number
 }
 
+import type { UpkeepSummary } from '../sim/Cycle'
+import type { Band, RiskTier } from '../sim/DicePool'
+import type { ResourceDelta, ResourceState } from '../sim/Resources'
+
 export interface GameEvents {
   'budget:violation': BudgetViolationEvent
   'budget:recovered': { metric: string }
+  'cycle:begin': { cycle: number; poolSize: number }
+  'dice:rolled': { cycle: number; values: readonly number[] }
+  'die:spent': { cycle: number; value: number; band: Band; risk: RiskTier; remaining: number }
+  'cycle:exhausted': { cycle: number }
+  'cycle:end': { cycle: number; upkeep: UpkeepSummary }
+  'resources:changed': {
+    reason: string
+    before: ResourceState
+    after: ResourceState
+    applied: ResourceDelta
+  }
+  'clock:changed': { id: string; value: number; segments: number; delta: number }
+  'clock:filled': { id: string }
+  'drive:completed': { id: string }
+  'run:ended': { cycle: number; reason: 'condition' }
 }
 
 type Handler<T> = (payload: T) => void

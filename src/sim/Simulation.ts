@@ -1,0 +1,226 @@
+/**
+ * Composition root for the simulation.
+ *
+ * Headless by construction: nothing here imports `three`, `render/`, `ui/` or
+ * `world/`, so the whole slice runs in Node (the test runner enforces it). The
+ * content parsers live here rather than in the individual classes because this
+ * is the only place that sees both authored files at once and can report a
+ * broken cross-reference (a drive naming a clock that does not exist).
+ */
+
+import type { EventBus, GameEvents } from '../core/EventBus'
+import { Clocks, type ClockDefinition, type ClockView } from './Clocks'
+import { Cycle, type CyclePhase, type UpkeepConfig, type UpkeepSummary } from './Cycle'
+import {
+  BANDS,
+  DicePool,
+  RISK_TIERS,
+  validateBands,
+  type Band,
+  type BandRange,
+  type BandTable,
+  type DiceConfig,
+  type PoolConfig,
+  type RiskTier,
+} from './DicePool'
+import { Drives, type DriveDefinition, type DriveView } from './Drives'
+import { Random } from './Random'
+import { Resources, type ResourceLimits, type ResourceState } from './Resources'
+import { asArray, asId, asNumber, asRecord, asString, fail } from './Validation'
+
+export interface BalanceConfig {
+  readonly dice: DiceConfig
+  readonly start: ResourceState
+  readonly limits: ResourceLimits
+  readonly upkeep: UpkeepConfig
+}
+
+export interface DrivesContent {
+  readonly clocks: readonly ClockDefinition[]
+  readonly drives: readonly DriveDefinition[]
+}
+
+export interface SimulationSnapshot {
+  readonly cycle: number
+  readonly phase: CyclePhase
+  readonly poolSize: number
+  readonly resources: ResourceState
+  readonly dice: readonly number[]
+  readonly clocks: readonly ClockView[]
+  readonly drives: readonly DriveView[]
+  readonly ended: boolean
+}
+
+function parseResourceState(raw: unknown, path: string): ResourceState {
+  const record = asRecord(raw, path)
+  return {
+    condition: asNumber(record.condition, `${path}.condition`, { integer: true, min: 0, max: 999 }),
+    energy: asNumber(record.energy, `${path}.energy`, { integer: true, min: 0, max: 99 }),
+    cred: asNumber(record.cred, `${path}.cred`, { integer: true, min: 0, max: 99999 }),
+  }
+}
+
+export function parseBalance(raw: unknown): BalanceConfig {
+  const root = asRecord(raw, 'balance')
+  const version = asNumber(root.version, 'balance.version', { integer: true, min: 1 })
+  if (version !== 1) fail(`balance.version ${version} is not supported (expected 1)`)
+
+  const dice = asRecord(root.dice, 'balance.dice')
+  const sides = asNumber(dice.sides, 'balance.dice.sides', { integer: true, min: 2, max: 20 })
+
+  const poolRaw = asRecord(dice.pool, 'balance.dice.pool')
+  const pool: PoolConfig = {
+    base: asNumber(poolRaw.base, 'balance.dice.pool.base', { integer: true, min: 0, max: 10 }),
+    conditionPerDie: asNumber(poolRaw.conditionPerDie, 'balance.dice.pool.conditionPerDie', { min: 1, max: 100 }),
+    min: asNumber(poolRaw.min, 'balance.dice.pool.min', { integer: true, min: 1, max: 12 }),
+    max: asNumber(poolRaw.max, 'balance.dice.pool.max', { integer: true, min: 1, max: 12 }),
+  }
+  if (pool.min > pool.max) fail(`balance.dice.pool.min ${pool.min} is above max ${pool.max}`)
+  if (pool.base > pool.max) fail(`balance.dice.pool.base ${pool.base} is above max ${pool.max}`)
+
+  const bandsRaw = asRecord(dice.bands, 'balance.dice.bands')
+  const bands = {} as Record<RiskTier, readonly BandRange[]>
+  for (const tier of RISK_TIERS) {
+    const rangesRaw = asArray(bandsRaw[tier], `balance.dice.bands.${tier}`)
+    bands[tier] = rangesRaw.map((entry, index) => {
+      const path = `balance.dice.bands.${tier}[${index}]`
+      const range = asRecord(entry, path)
+      const band = asString(range.band, `${path}.band`)
+      if (!(BANDS as readonly string[]).includes(band)) {
+        fail(`${path}.band "${band}" is not negative, neutral or positive`)
+      }
+      return {
+        band: band as Band,
+        from: asNumber(range.from, `${path}.from`, { integer: true, min: 1, max: sides }),
+        to: asNumber(range.to, `${path}.to`, { integer: true, min: 1, max: sides }),
+      }
+    })
+  }
+  const diceConfig: DiceConfig = { sides, pool, bands }
+  validateBands(bands as BandTable, sides)
+
+  const resourcesRaw = asRecord(root.resources, 'balance.resources')
+  const start = parseResourceState(resourcesRaw.start, 'balance.resources.start')
+  const limits = parseResourceState(resourcesRaw.max, 'balance.resources.max')
+  if (start.condition > limits.condition) {
+    fail(`balance.resources.start.condition ${start.condition} is above max ${limits.condition}`)
+  }
+  if (start.energy > limits.energy) {
+    fail(`balance.resources.start.energy ${start.energy} is above max ${limits.energy}`)
+  }
+
+  const upkeepRaw = asRecord(resourcesRaw.upkeep, 'balance.resources.upkeep')
+  const upkeep: UpkeepConfig = {
+    energy: asNumber(upkeepRaw.energy, 'balance.resources.upkeep.energy', { integer: true, min: 0, max: 5 }),
+    conditionIfStarved: asNumber(upkeepRaw.conditionIfStarved, 'balance.resources.upkeep.conditionIfStarved', {
+      integer: true,
+      min: 0,
+      max: 5,
+    }),
+  }
+
+  return { dice: diceConfig, start, limits, upkeep }
+}
+
+export function parseDrivesContent(raw: unknown): DrivesContent {
+  const root = asRecord(raw, 'drives')
+  const version = asNumber(root.version, 'drives.version', { integer: true, min: 1 })
+  if (version !== 1) fail(`drives.version ${version} is not supported (expected 1)`)
+
+  const clocks = asArray(root.clocks, 'drives.clocks').map((entry, index) => {
+    const path = `drives.clocks[${index}]`
+    const clock = asRecord(entry, path)
+    return {
+      id: asId(clock.id, `${path}.id`),
+      label: asString(clock.label, `${path}.label`),
+      segments: asNumber(clock.segments, `${path}.segments`, { integer: true, min: 1, max: 12 }),
+    }
+  })
+
+  const drives = asArray(root.drives, 'drives.drives').map((entry, index) => {
+    const path = `drives.drives[${index}]`
+    const drive = asRecord(entry, path)
+    const clockIds = asArray(drive.clocks, `${path}.clocks`).map((clockId, clockIndex) =>
+      asId(clockId, `${path}.clocks[${clockIndex}]`),
+    )
+    return {
+      id: asId(drive.id, `${path}.id`),
+      title: asString(drive.title, `${path}.title`),
+      summary: asString(drive.summary, `${path}.summary`),
+      clocks: clockIds,
+    }
+  })
+
+  return { clocks, drives }
+}
+
+export class Simulation {
+  readonly resources: Resources
+  readonly clocks: Clocks
+  readonly drives: Drives
+  readonly pool: DicePool
+  readonly cycle: Cycle
+  private readonly random: Random
+
+  constructor(
+    readonly bus: EventBus<GameEvents>,
+    balance: BalanceConfig,
+    content: DrivesContent,
+    seed: number,
+  ) {
+    this.resources = new Resources(bus, balance.start, balance.limits)
+    this.clocks = new Clocks(bus, content.clocks)
+    this.drives = new Drives(bus, this.clocks, content.drives)
+    this.pool = new DicePool(balance.dice.sides, balance.dice.bands)
+    this.cycle = new Cycle(bus, this.resources, this.pool, balance.upkeep, balance.dice.pool)
+    this.random = new Random(seed)
+
+    // One subscription keeps drive progress live without the HUD polling.
+    bus.on('clock:changed', () => {
+      this.drives.evaluate()
+    })
+  }
+
+  /** Builds a simulation from the authored JSON, validating every field. */
+  static fromContent(
+    bus: EventBus<GameEvents>,
+    rawBalance: unknown,
+    rawDrives: unknown,
+    seed: number,
+  ): Simulation {
+    return new Simulation(bus, parseBalance(rawBalance), parseDrivesContent(rawDrives), seed)
+  }
+
+  beginCycle(): { readonly cycle: number; readonly poolSize: number } {
+    return this.cycle.begin()
+  }
+
+  roll(): readonly number[] {
+    return this.cycle.roll(this.random)
+  }
+
+  spendDie(index: number, risk: RiskTier): { readonly value: number; readonly band: Band } {
+    return this.cycle.spend(index, risk)
+  }
+
+  endCycle(): UpkeepSummary {
+    return this.cycle.end()
+  }
+
+  get ended(): boolean {
+    return this.resources.isDead
+  }
+
+  get snapshot(): SimulationSnapshot {
+    return {
+      cycle: this.cycle.index,
+      phase: this.cycle.phase,
+      poolSize: this.cycle.poolSize,
+      resources: this.resources.state,
+      dice: this.pool.dice,
+      clocks: this.clocks.list(),
+      drives: this.drives.list(),
+      ended: this.ended,
+    }
+  }
+}

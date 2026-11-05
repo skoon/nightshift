@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "dice": {
+    "sides": 6,
+    "pool": { "base": 1, "conditionPerDie": 20, "min": 1, "max": 5 },
+    "bands": {
+      "safe": [
+        { "band": "negative", "from": 1, "to": 1 },
+        { "band": "neutral", "from": 2, "to": 4 },
+        { "band": "positive", "from": 5, "to": 6 }
+      ],
+      "standard": [
+        { "band": "negative", "from": 1, "to": 2 },
+        { "band": "neutral", "from": 3, "to": 4 },
+        { "band": "positive", "from": 5, "to": 6 }
+      ],
+      "dangerous": [
+        { "band": "negative", "from": 1, "to": 3 },
+        { "band": "neutral", "from": 4, "to": 5 },
+        { "band": "positive", "from": 6, "to": 6 }
+      ]
+    }
+  },
+  "resources": {
+    "start": { "condition": 100, "energy": 5, "cred": 8 },
+    "max": { "condition": 100, "energy": 5, "cred": 999 },
+    "upkeep": { "energy": 1, "conditionIfStarved": 1 }
+  }
+}

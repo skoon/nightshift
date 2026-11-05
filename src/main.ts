@@ -8,6 +8,8 @@
  */
 
 import { Color } from 'three'
+import balanceJson from './content/balance.json'
+import drivesJson from './content/drives.json'
 import { EventBus, type GameEvents } from './core/EventBus'
 import { Input } from './core/Input'
 import { Loop } from './core/Loop'
@@ -19,6 +21,7 @@ import { PerfHUD } from './debug/PerfHUD'
 import { StressTest } from './debug/StressTest'
 import { Renderer } from './render/Renderer'
 import { totalTextureBytes } from './render/TextureRegistry'
+import { Simulation } from './sim/Simulation'
 import type { District, Plot } from './world/Block'
 import { generateDistrict } from './world/DistrictGen'
 import { DistrictView } from './world/DistrictView'
@@ -72,6 +75,11 @@ function bootstrap(): void {
   const input = new Input()
   const interiors = loadInteriors()
   const view = new DistrictView(renderer.scene, renderer.sprites, renderer.buildings, renderer.lights)
+  const sim = Simulation.fromContent(bus, balanceJson, drivesJson, DEFAULT_SEED)
+  console.info(
+    `[NIGHTSHIFT] sim: condition ${sim.resources.condition}, energy ${sim.resources.energy}, ` +
+      `cred ${sim.resources.cred}, ${sim.drives.list().length} drives`,
+  )
 
   let district: District | null = null
   let player: Player | null = null
@@ -265,6 +273,7 @@ function bootstrap(): void {
       stress,
       bus,
       input,
+      sim,
       getDistrict: () => district,
       loadDistrict,
       auditSeeds: (seeds: readonly number[] = AUDIT_SEEDS) => auditSeeds(seeds),
