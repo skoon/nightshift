@@ -72,3 +72,45 @@ content, then gets recorded here. Every dependency records what it replaced.
   intersect buildings without sorting.
 - **`BenchScene` (M1) is throwaway.** It exists to hit the gate numbers and is replaced by
   the procedural generator in M2; only the batch APIs it uses survive.
+
+## M2 — Procedural district generation
+
+- **Layout is a jittered street grid, not organic growth.** Bands of lots 9.5-14 m across,
+  separated by 3.2-5 m streets, each lot split into 1-3 buildings with 2.4 m alleys. A grid
+  guarantees every lot is bounded by a street on all four sides, which makes three things
+  free: connectivity (no search needed), doorway placement (always `-z`), and lamp siting
+  (street intersections). Organic growth would have cost a reachability solver for a
+  district the player crosses in under a minute.
+- **Layout and prop scatter use separate RNG streams.** `mixSeed(seed)` and
+  `mixSeed(seed ^ 0x9e3779b9)` are independent mulberry32 generators, so tuning prop density
+  can never move a building and invalidate a saved district.
+- **Nav blocking is conservative: every cell a footprint touches is blocked.** The wall the
+  player sees is exactly the wall they cannot walk through; the cost is that a 2.4 m alley
+  loses ~2 cells, leaving ~1.5 m of walkable width. That is still wider than the M3 player.
+- **The connectivity repair pass should never fire, and says so.** `NavGrid.carve` can cut a
+  corridor between disconnected regions, but the generator reports `repairs` in the audit
+  instead of hiding the fix. Measured across seeds 1-10: `repairs` is 0 and reachable
+  fraction is 1.0, so the grid invariant holds without patching.
+- **Puddles are not scattered.** Every sprite in this renderer is a camera-facing vertical
+  billboard, so a puddle sprite would stand up like a blue door. Wet ground is a ground-
+  material property and belongs to the M8 atmosphere pass. The art stays in the atlas.
+- **Reserved plots are blocks with `kind: 'plot'` plus door metadata.** `District.plots`
+  holds `{ id, blockId, door }` where the door is the street-facing wall midpoint and its
+  outward normal. M3 attaches interiors to those ids; M2 only has to guarantee the door
+  opens onto a walkable street, which the grid makes structural.
+- **District is 112 m square on 0.5 m cells** — 224x224 = 50,176 cells. Sized so the camera
+  (20 x 11 m of view) can never see an edge through the fog, while a full crossing stays
+  under a minute of walking.
+- **Lamps take 6 of the 8 dynamic light slots.** The remaining two are reserved for the
+  player's rig glow and a M3 doorway light; neon remains emissive-only.
+- **`src/world/DistrictView.ts` exists outside the §3 tree.** It is the only module that
+  knows both the world model and the render batches; putting it in `render/` would invert
+  the dependency and putting it in `main.ts` would hide the world→render seam. It is also
+  where the wet-asphalt ground bake lives.
+- **`src/debug/DistrictAudit.ts` exists outside the §3 tree.** M2's acceptance is behavioural
+  (distinctness, connectivity, overlap, timing), so it is measured by code and exposed as
+  `window.nightshift.auditSeeds()`, not asserted by eye.
+- **`cable` was added to the sprite atlas.** The brief lists cables under prop scatter, and
+  overhead wires are what make an alley read as an alley at this camera angle.
+- **File added: none beyond `DistrictView.ts` and `DistrictAudit.ts`.** `Block.ts`,
+  `NavGrid.ts`, `DistrictGen.ts` and `Props.ts` are the §3 tree as specified.
