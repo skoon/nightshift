@@ -24,6 +24,16 @@ import {
   type RiskTier,
 } from './DicePool'
 import { Drives, type DriveDefinition, type DriveView } from './Drives'
+import {
+  Slots,
+  type ClockOp,
+  type LocationDefinition,
+  type SlotDefinition,
+  type SlotOutcome,
+  type SlotResolution,
+  type SlotUnlock,
+  type SlotsContent,
+} from './Slots'
 import { Random } from './Random'
 import { Resources, type ResourceLimits, type ResourceState } from './Resources'
 import { asArray, asId, asNumber, asRecord, asString, fail } from './Validation'
@@ -154,10 +164,95 @@ export function parseDrivesContent(raw: unknown): DrivesContent {
   return { clocks, drives }
 }
 
+function parseClockOp(raw: unknown, path: string): ClockOp {
+  const text = asString(raw, path, /^[a-z0-9]+(?:-[a-z0-9]+)*:[+-][0-9]+$/)
+  const [id, amount] = text.split(':')
+  if (id === undefined || amount === undefined) fail(`${path} must look like "clock-id:+1"`)
+  const value = Number.parseInt(amount, 10)
+  if (!Number.isInteger(value) || value === 0) fail(`${path} must move a clock by a non-zero amount`)
+  return { id, amount: value }
+}
+
+function parseOutcome(raw: unknown, path: string): SlotOutcome {
+  const record = asRecord(raw, path)
+  return {
+    text: asString(record.text, `${path}.text`),
+    cred: record.cred === undefined ? 0 : asNumber(record.cred, `${path}.cred`, { integer: true, min: -50, max: 50 }),
+    energy:
+      record.energy === undefined ? 0 : asNumber(record.energy, `${path}.energy`, { integer: true, min: -10, max: 10 }),
+    condition:
+      record.condition === undefined
+        ? 0
+        : asNumber(record.condition, `${path}.condition`, { integer: true, min: -20, max: 20 }),
+    clocks: record.clock === undefined ? [] : [parseClockOp(record.clock, `${path}.clock`)],
+  }
+}
+
+function parseUnlock(raw: unknown, path: string): SlotUnlock | null {
+  if (raw === null || raw === undefined) return null
+  const record = asRecord(raw, path)
+  const cred =
+    record.cred === undefined ? undefined : asNumber(record.cred, `${path}.cred`, { integer: true, min: 0, max: 999 })
+  // Same shape the dialogue requirements use (§6): { "clock": "id", "min": 2 }.
+  const clockId = record.clock === undefined ? undefined : asId(record.clock, `${path}.clock`)
+  const clockMin =
+    record.min === undefined
+      ? undefined
+      : asNumber(record.min, `${path}.min`, { integer: true, min: 1, max: 12 })
+  if ((clockId === undefined) !== (clockMin === undefined)) {
+    fail(`${path} needs both clock and min`)
+  }
+  const clock = clockId !== undefined && clockMin !== undefined ? { id: clockId, min: clockMin } : undefined
+  if (cred === undefined && clock === undefined) fail(`${path} must require either cred or a clock`)
+  return { cred, clock }
+}
+
+export function parseSlotsContent(raw: unknown): SlotsContent {
+  const root = asRecord(raw, 'slots')
+  const version = asNumber(root.version, 'slots.version', { integer: true, min: 1 })
+  if (version !== 1) fail(`slots.version ${version} is not supported (expected 1)`)
+
+  const locations = asArray(root.locations, 'slots.locations').map((entry, index): LocationDefinition => {
+    const path = `slots.locations[${index}]`
+    const location = asRecord(entry, path)
+    return {
+      id: asId(location.id, `${path}.id`),
+      plot: asId(location.plot, `${path}.plot`),
+      name: asString(location.name, `${path}.name`),
+    }
+  })
+
+  const slots = asArray(root.slots, 'slots.slots').map((entry, index): SlotDefinition => {
+    const path = `slots.slots[${index}]`
+    const slot = asRecord(entry, path)
+    const risk = asString(slot.risk, `${path}.risk`)
+    if (!(RISK_TIERS as readonly string[]).includes(risk)) {
+      fail(`${path}.risk "${risk}" is not safe, standard or dangerous`)
+    }
+    const outcomesRaw = asRecord(slot.outcomes, `${path}.outcomes`)
+    const outcomes = {} as Record<Band, SlotOutcome>
+    for (const band of BANDS) {
+      outcomes[band] = parseOutcome(outcomesRaw[band], `${path}.outcomes.${band}`)
+    }
+    return {
+      id: asId(slot.id, `${path}.id`),
+      location: asId(slot.location, `${path}.location`),
+      label: asString(slot.label, `${path}.label`),
+      risk: risk as RiskTier,
+      unlockIf: parseUnlock(slot.unlockIf, `${path}.unlockIf`),
+      outcomes,
+    }
+  })
+
+  return { locations, slots }
+}
+
 export class Simulation {
   readonly resources: Resources
   readonly clocks: Clocks
   readonly drives: Drives
+  readonly slots: Slots
+  readonly locations: readonly LocationDefinition[]
   readonly pool: DicePool
   readonly cycle: Cycle
   private readonly random: Random
@@ -166,11 +261,14 @@ export class Simulation {
     readonly bus: EventBus<GameEvents>,
     balance: BalanceConfig,
     content: DrivesContent,
+    slotsContent: SlotsContent,
     seed: number,
   ) {
     this.resources = new Resources(bus, balance.start, balance.limits)
     this.clocks = new Clocks(bus, content.clocks)
     this.drives = new Drives(bus, this.clocks, content.drives)
+    this.slots = new Slots(bus, this.resources, this.clocks, slotsContent)
+    this.locations = slotsContent.locations
     this.pool = new DicePool(balance.dice.sides, balance.dice.bands)
     this.cycle = new Cycle(bus, this.resources, this.pool, balance.upkeep, balance.dice.pool)
     this.random = new Random(seed)
@@ -186,9 +284,16 @@ export class Simulation {
     bus: EventBus<GameEvents>,
     rawBalance: unknown,
     rawDrives: unknown,
+    rawSlots: unknown,
     seed: number,
   ): Simulation {
-    return new Simulation(bus, parseBalance(rawBalance), parseDrivesContent(rawDrives), seed)
+    return new Simulation(
+      bus,
+      parseBalance(rawBalance),
+      parseDrivesContent(rawDrives),
+      parseSlotsContent(rawSlots),
+      seed,
+    )
   }
 
   beginCycle(): { readonly cycle: number; readonly poolSize: number } {
@@ -205,6 +310,11 @@ export class Simulation {
 
   endCycle(): UpkeepSummary {
     return this.cycle.end()
+  }
+
+  /** Applies the outcome for the band a spent die landed in. */
+  resolveSlot(slotId: string, band: Band): SlotResolution {
+    return this.slots.resolve(slotId, band)
   }
 
   get ended(): boolean {

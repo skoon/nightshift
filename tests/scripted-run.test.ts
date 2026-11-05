@@ -8,6 +8,7 @@
  */
 
 import balanceJson from '../src/content/balance.json'
+import slotsJson from '../src/content/district-01/slots.json'
 import drivesJson from '../src/content/drives.json'
 import { EventBus, type GameEvents } from '../src/core/EventBus'
 import type { RiskTier } from '../src/sim/DicePool'
@@ -41,7 +42,7 @@ interface RunResult {
 
 function run(seed: number): RunResult {
   const bus = new EventBus<GameEvents>()
-  const sim = Simulation.fromContent(bus, balanceJson, drivesJson, seed)
+  const sim = Simulation.fromContent(bus, balanceJson, drivesJson, slotsJson, seed)
   const counts = { begin: 0, end: 0, spent: 0 }
   const completed: string[] = []
   const trace: string[] = []
@@ -105,7 +106,7 @@ function run(seed: number): RunResult {
 
 test('shipped content parses into a playable start state', () => {
   const bus = new EventBus<GameEvents>()
-  const sim = Simulation.fromContent(bus, balanceJson, drivesJson, 1)
+  const sim = Simulation.fromContent(bus, balanceJson, drivesJson, slotsJson, 1)
   assertEqual(sim.resources.condition, 100, 'starts at full Condition')
   assertEqual(sim.resources.energy, 5, 'starts with five Energy')
   assertEqual(sim.resources.cred, 8, 'starts with eight Cred')

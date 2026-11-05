@@ -9,9 +9,10 @@
 
 import { Color } from 'three'
 import balanceJson from './content/balance.json'
+import slotsJson from './content/district-01/slots.json'
 import drivesJson from './content/drives.json'
 import { EventBus, type GameEvents } from './core/EventBus'
-import { Input } from './core/Input'
+import { Input, type MoveInput } from './core/Input'
 import { Loop } from './core/Loop'
 import { BenchScene } from './debug/BenchScene'
 import { auditDistrict, auditSeeds } from './debug/DistrictAudit'
@@ -22,6 +23,10 @@ import { StressTest } from './debug/StressTest'
 import { Renderer } from './render/Renderer'
 import { totalTextureBytes } from './render/TextureRegistry'
 import { Simulation } from './sim/Simulation'
+import type { LocationDefinition } from './sim/Slots'
+import { CycleView } from './ui/CycleView'
+import { HUD } from './ui/HUD'
+import { SlotPanel } from './ui/SlotPanel'
 import type { District, Plot } from './world/Block'
 import { generateDistrict } from './world/DistrictGen'
 import { DistrictView } from './world/DistrictView'
@@ -43,6 +48,10 @@ const EXIT_RADIUS = 0.95
 const EXIT_CLEARANCE = 1.6
 /** After a transition, the player must walk this far away before it re-arms. */
 const REARM_DISTANCE = 2.0
+/** Close enough to a location for its slots to open. Beyond the 1.15 m door trigger. */
+const NEAR_RADIUS = 2.6
+
+const ZERO_INPUT: MoveInput = { forward: 0, right: 0 }
 
 const DISTRICT_LIGHT = new Color(1.0, 0.68, 0.32)
 const INTERIOR_LIGHT = new Color(1.0, 0.9, 0.8)
@@ -75,7 +84,7 @@ function bootstrap(): void {
   const input = new Input()
   const interiors = loadInteriors()
   const view = new DistrictView(renderer.scene, renderer.sprites, renderer.buildings, renderer.lights)
-  const sim = Simulation.fromContent(bus, balanceJson, drivesJson, DEFAULT_SEED)
+  const sim = Simulation.fromContent(bus, balanceJson, drivesJson, slotsJson, DEFAULT_SEED)
   console.info(
     `[NIGHTSHIFT] sim: condition ${sim.resources.condition}, energy ${sim.resources.energy}, ` +
       `cred ${sim.resources.cred}, ${sim.drives.list().length} drives`,
@@ -94,6 +103,39 @@ function bootstrap(): void {
     forwardZ: groundForward.z,
     rightX: renderer.rig.right.x,
     rightZ: renderer.rig.right.z,
+  }
+
+  const cycleView = new CycleView(sim)
+  const panel = new SlotPanel(sim, (slotId, dieIndex) => {
+    const slot = sim.slots.get(slotId)
+    const spent = sim.spendDie(dieIndex, slot.risk)
+    cycleView.showOutcome(sim.resolveSlot(slotId, spent.band))
+  })
+  new HUD(sim)
+
+  let nearbyLocation: LocationDefinition | null = null
+  const locationByPlot = new Map(sim.locations.map((location) => [location.plot, location]))
+
+  const refreshNearby = (): void => {
+    if (player === null) return
+    let found: LocationDefinition | null = null
+    if (activeInterior !== null) {
+      found = locationByPlot.get(activeInterior.plot) ?? null
+    } else if (district !== null) {
+      let best = NEAR_RADIUS
+      for (const location of sim.locations) {
+        const plot = district.plots.find((entry) => entry.id === location.plot)
+        if (plot === undefined) continue
+        const distance = Math.hypot(player.x - plot.door.x, player.z - plot.door.z)
+        if (distance < best) {
+          best = distance
+          found = location
+        }
+      }
+    }
+    if (found?.id === nearbyLocation?.id) return
+    nearbyLocation = found
+    cycleView.setNearby(found === null ? null : found.name)
   }
 
   const followPlayer = (): void => {
@@ -202,6 +244,7 @@ function bootstrap(): void {
         `${generated.plots.length} plots, ${generated.props.length} props, ` +
         `${generated.lamps.length} lamps, ${generated.repairs} repairs`,
     )
+    refreshNearby()
     return generated
   }
 
@@ -222,15 +265,47 @@ function bootstrap(): void {
     if (event.code === 'KeyB' && !event.repeat) stress.toggle()
   })
 
+  window.addEventListener('keydown', (event) => {
+    if (event.repeat) return
+    if (panel.isOpen) {
+      panel.handleKey(event.code)
+      event.preventDefault()
+      return
+    }
+    if (event.code === 'KeyE') {
+      if (nearbyLocation !== null && sim.cycle.phase === 'active') {
+        panel.open(nearbyLocation)
+        event.preventDefault()
+      }
+      return
+    }
+    if (event.code === 'KeyR') {
+      if (sim.cycle.phase === 'idle' || sim.cycle.phase === 'ended') {
+        sim.beginCycle()
+        sim.roll()
+        cycleView.showRoll(sim.cycle.index, sim.cycle.poolSize)
+        event.preventDefault()
+      }
+      return
+    }
+    if (event.code === 'Space') {
+      if (sim.cycle.phase === 'active' || sim.cycle.phase === 'ready') {
+        cycleView.showUpkeep(sim.endCycle())
+        event.preventDefault()
+      }
+    }
+  })
+
   window.addEventListener('resize', () => renderer.resize())
 
   const loop = new Loop(
     SIM_STEP_SECONDS,
     (step) => {
       if (player !== null) {
-        player.update(step, input.sample(), basis)
+        player.update(step, panel.isOpen ? ZERO_INPUT : input.sample(), basis)
         updateTriggers()
         followPlayer()
+        refreshNearby()
       }
       renderer.rig.update(step)
     },
@@ -294,6 +369,7 @@ function bootstrap(): void {
         if (player === null) return 'no player'
         player.teleport(x, z)
         followPlayer()
+        refreshNearby()
         renderer.rig.snap()
         return `player at ${x.toFixed(2)}, ${z.toFixed(2)}`
       },
@@ -305,6 +381,7 @@ function bootstrap(): void {
           updateTriggers()
           followPlayer()
         }
+        refreshNearby()
         renderer.rig.snap()
         return JSON.stringify({
           x: Number(controller.x.toFixed(2)),

@@ -1,0 +1,319 @@
+{
+  "version": 1,
+  "locations": [
+    { "id": "kudo-noodle", "plot": "plot-01", "name": "Kudo's Noodle Stand" },
+    { "id": "vent-clinic", "plot": "plot-02", "name": "Vent Clinic" },
+    { "id": "sleep-stack", "plot": "plot-03", "name": "Sleep Stack" },
+    { "id": "batten-market", "plot": "plot-04", "name": "Batten Market" },
+    { "id": "steam-vent", "plot": "plot-05", "name": "Steam Vent" },
+    { "id": "pawn-row", "plot": "plot-06", "name": "Pawn Row" },
+    { "id": "laundry-deck", "plot": "plot-07", "name": "Laundry Deck" },
+    { "id": "relay-box", "plot": "plot-08", "name": "Relay Box" },
+    { "id": "van-stop", "plot": "plot-09", "name": "Night Van Stop" },
+    { "id": "scaffold-yard", "plot": "plot-10", "name": "Scaffold Yard" },
+    { "id": "cable-run", "plot": "plot-11", "name": "Cable Run" },
+    { "id": "underpass-diner", "plot": "plot-12", "name": "Underpass Diner" }
+  ],
+  "slots": [
+    {
+      "id": "kudo-dishes",
+      "location": "kudo-noodle",
+      "label": "Wash dishes for Kudo",
+      "risk": "safe",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "Kudo slides three coins under the counter and does not look up.", "cred": 3, "clock": "kudo-trust:+1" },
+        "neutral": { "text": "You get through the stack. The water is grey by the end.", "cred": 1 },
+        "negative": { "text": "A plate cracks. Kudo takes the cost out of nothing, which is worse.", "energy": -1 }
+      }
+    },
+    {
+      "id": "kudo-late-rush",
+      "location": "kudo-noodle",
+      "label": "Work the late rush",
+      "risk": "standard",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "The rush hits and you are still standing. Kudo remembers that.", "cred": 5, "clock": "kudo-trust:+1" },
+        "neutral": { "text": "You keep the broth moving until the street empties.", "cred": 2 },
+        "negative": { "text": "You burn your wrist and lose the rhythm; the queue leaves.", "cred": -1, "energy": -1 }
+      }
+    },
+    {
+      "id": "clinic-parts",
+      "location": "vent-clinic",
+      "label": "Sort parts for the medic",
+      "risk": "safe",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "The medic pays for the parts and throws in a patch.", "cred": 2, "condition": 1 },
+        "neutral": { "text": "You sort a crate of valves into the right bins.", "cred": 1 },
+        "negative": { "text": "The vent dust gets into your lungs again.", "energy": -1 }
+      }
+    },
+    {
+      "id": "clinic-scrub",
+      "location": "vent-clinic",
+      "label": "Pay for a vent scrub",
+      "risk": "standard",
+      "unlockIf": { "cred": 6 },
+      "outcomes": {
+        "positive": { "text": "The scrub clears a week of vent grit out of you.", "cred": -6, "condition": 3 },
+        "neutral": { "text": "It helps, a little. It costs the same.", "cred": -6, "condition": 1 },
+        "negative": { "text": "The machine jams. You pay and leave no cleaner.", "cred": -6 }
+      }
+    },
+    {
+      "id": "stack-pay",
+      "location": "sleep-stack",
+      "label": "Pay down the vent debt",
+      "risk": "standard",
+      "unlockIf": { "cred": 4 },
+      "outcomes": {
+        "positive": { "text": "The Stack logs the payment and knocks two segments off.", "cred": -4, "clock": "vent-debt:+2" },
+        "neutral": { "text": "One segment down. The Stack does not thank you.", "cred": -4, "clock": "vent-debt:+1" },
+        "negative": { "text": "The clerk counts it twice, then says the rate went up.", "cred": -4 }
+      }
+    },
+    {
+      "id": "stack-cot",
+      "location": "sleep-stack",
+      "label": "Take a cot for a few hours",
+      "risk": "safe",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "You sleep dry for once and wake with something left over.", "energy": 1, "condition": 1 },
+        "neutral": { "text": "A cot, a blanket, four hours. Enough.", "condition": 1 },
+        "negative": { "text": "Someone takes the cot while you are gone.", "energy": -1 }
+      }
+    },
+    {
+      "id": "stack-errand",
+      "location": "sleep-stack",
+      "label": "Run the Stack's errand",
+      "risk": "standard",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "You walk the parcel across the district and the Stack notices.", "clock": "stack-favour:+2" },
+        "neutral": { "text": "Delivered. No comment, no complaint.", "clock": "stack-favour:+1" },
+        "negative": { "text": "The parcel was already open when you got there.", "energy": -1 }
+      }
+    },
+    {
+      "id": "market-haul",
+      "location": "batten-market",
+      "label": "Haul crates for the market",
+      "risk": "standard",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "You carry two crates of noodles for the whole market.", "cred": 5 },
+        "neutral": { "text": "One load, one payment.", "cred": 2 },
+        "negative": { "text": "The cart wheel goes and the load goes with it.", "energy": -1 }
+      }
+    },
+    {
+      "id": "market-stall",
+      "location": "batten-market",
+      "label": "Mind Batten's stall",
+      "risk": "safe",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "Batten pays for the night's takings without counting.", "cred": 3 },
+        "neutral": { "text": "A slow stall, a thin cut.", "cred": 1 },
+        "negative": { "text": "You knock over a tray of dye and pay for it.", "cred": -1 }
+      }
+    },
+    {
+      "id": "vent-scrap",
+      "location": "steam-vent",
+      "label": "Dig scrap out of the vent",
+      "risk": "dangerous",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "The scrap comes out hot and worth carrying.", "cred": 8, "clock": "signal:+1" },
+        "neutral": { "text": "Half a haul, but nothing burned.", "cred": 3 },
+        "negative": { "text": "The vent opens early. You get out, mostly.", "energy": -2 }
+      }
+    },
+    {
+      "id": "vent-cache",
+      "location": "steam-vent",
+      "label": "Check the old cache",
+      "risk": "safe",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "Someone's stash, still dry.", "cred": 4 },
+        "neutral": { "text": "Loose wiring and a few chips.", "cred": 1 },
+        "negative": { "text": "The cache is empty and the grate cuts you.", "energy": -1 }
+      }
+    },
+    {
+      "id": "pawn-sell",
+      "location": "pawn-row",
+      "label": "Sell what you found",
+      "risk": "standard",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "The pawnbroker names a number you would have taken less for.", "cred": 6 },
+        "neutral": { "text": "Fair, which is rare on this row.", "cred": 3 },
+        "negative": { "text": "Lowballed, and you take it.", "cred": 1 }
+      }
+    },
+    {
+      "id": "pawn-watch",
+      "location": "pawn-row",
+      "label": "Watch the row till closing",
+      "risk": "safe",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "You watch the row until the shutters come down.", "cred": 2 },
+        "neutral": { "text": "Nothing happens. You are paid for that.", "cred": 1 },
+        "negative": { "text": "Someone lifts a crate while you are looking at the wrong door.", "energy": -1 }
+      }
+    },
+    {
+      "id": "laundry-shift",
+      "location": "laundry-deck",
+      "label": "Take a shift at the machines",
+      "risk": "safe",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "Steam work, honest pay, and nobody talks to you.", "cred": 3 },
+        "neutral": { "text": "Eight loads, eight coins.", "cred": 1 },
+        "negative": { "text": "The dryer dies on your shift and you stay to fix it.", "energy": -1 }
+      }
+    },
+    {
+      "id": "laundry-wash",
+      "location": "laundry-deck",
+      "label": "Wash yourself and your shirt",
+      "risk": "safe",
+      "unlockIf": { "cred": 2 },
+      "outcomes": {
+        "positive": { "text": "Steam, soap, and a shirt that no longer smells of the vent.", "cred": -2, "condition": 2 },
+        "neutral": { "text": "Clean enough.", "cred": -2, "condition": 1 },
+        "negative": { "text": "The machine eats your tokens and stops mid-cycle.", "cred": -2 }
+      }
+    },
+    {
+      "id": "relay-sniff",
+      "location": "relay-box",
+      "label": "Sniff the dead band",
+      "risk": "dangerous",
+      "unlockIf": { "clock": "signal", "min": 1 },
+      "outcomes": {
+        "positive": { "text": "The dead band opens for a second and you catch a shape in it.", "cred": 4, "clock": "signal:+2" },
+        "neutral": { "text": "A carrier tone, no voice. It is enough to follow.", "clock": "signal:+1" },
+        "negative": { "text": "Feedback takes the fillings out of your teeth.", "energy": -2 }
+      }
+    },
+    {
+      "id": "relay-tap",
+      "location": "relay-box",
+      "label": "Tap the relay for a buyer",
+      "risk": "standard",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "A clean tap, paid for by someone who wants the data.", "cred": 4, "clock": "signal:+1" },
+        "neutral": { "text": "A short tape, a short payment.", "cred": 2 },
+        "negative": { "text": "The relay burns out under your hands.", "energy": -1 }
+      }
+    },
+    {
+      "id": "van-food",
+      "location": "van-stop",
+      "label": "Buy from the night van",
+      "risk": "safe",
+      "unlockIf": { "cred": 2 },
+      "outcomes": {
+        "positive": { "text": "Hot, salty, and more than you paid for.", "cred": -2, "energy": 2 },
+        "neutral": { "text": "Warm enough to matter.", "cred": -3, "energy": 1 },
+        "negative": { "text": "The van closes as you reach it. The coins are gone.", "cred": -3 }
+      }
+    },
+    {
+      "id": "van-ride",
+      "location": "van-stop",
+      "label": "Ride along on a delivery",
+      "risk": "standard",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "The driver drops you where you needed to be, and pays for the company.", "cred": 4 },
+        "neutral": { "text": "A lift and a coin for the trouble.", "cred": 1 },
+        "negative": { "text": "You unload the whole van for nothing.", "energy": -1 }
+      }
+    },
+    {
+      "id": "scaffold-lift",
+      "location": "scaffold-yard",
+      "label": "Take the high lift job",
+      "risk": "dangerous",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "Nine floors up with a beam on your shoulder; the foreman pays in full.", "cred": 9 },
+        "neutral": { "text": "Up and down until the shift ends.", "cred": 4 },
+        "negative": { "text": "The harness holds. Your shoulder does not.", "energy": -2, "condition": -1 }
+      }
+    },
+    {
+      "id": "scaffold-shift",
+      "location": "scaffold-yard",
+      "label": "Work the ground shift",
+      "risk": "standard",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "You keep the yard moving and the foreman notices.", "cred": 5 },
+        "neutral": { "text": "Hours, paid by the hour.", "cred": 2 },
+        "negative": { "text": "You spend the shift carrying someone else's load.", "energy": -1 }
+      }
+    },
+    {
+      "id": "cable-splice",
+      "location": "cable-run",
+      "label": "Splice the dead run",
+      "risk": "standard",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "You splice the run and hear the line come alive.", "cred": 4, "clock": "signal:+1" },
+        "neutral": { "text": "The line stays quiet, but the joint holds.", "cred": 2 },
+        "negative": { "text": "The line arcs and your hand goes numb.", "energy": -1 }
+      }
+    },
+    {
+      "id": "cable-sleep",
+      "location": "cable-run",
+      "label": "Sleep behind the cable trays",
+      "risk": "safe",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "Behind the cable trays it is warm and nobody looks.", "energy": 1, "condition": 1 },
+        "neutral": { "text": "An hour of sleep where the rain cannot reach.", "energy": 1 },
+        "negative": { "text": "You are moved on before you close your eyes.", "energy": -1 }
+      }
+    },
+    {
+      "id": "diner-bowl",
+      "location": "underpass-diner",
+      "label": "Eat a bowl at the diner",
+      "risk": "safe",
+      "unlockIf": { "cred": 2 },
+      "outcomes": {
+        "positive": { "text": "The bowl is hot and the owner waves off the second coin.", "cred": -2, "energy": 2 },
+        "neutral": { "text": "Standard bowl, standard price.", "cred": -2, "energy": 1 },
+        "negative": { "text": "You eat it too fast and it costs you the night.", "cred": -2 }
+      }
+    },
+    {
+      "id": "diner-dishes",
+      "location": "underpass-diner",
+      "label": "Wash up after the diner rush",
+      "risk": "safe",
+      "unlockIf": null,
+      "outcomes": {
+        "positive": { "text": "The cook leaves a note with the coins: same time tomorrow.", "cred": 3 },
+        "neutral": { "text": "Pots, pans, a few coins.", "cred": 1 },
+        "negative": { "text": "The grease trap backs up and you are the one who fixes it.", "energy": -1 }
+      }
+    }
+  ]
+}

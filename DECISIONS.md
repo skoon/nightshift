@@ -209,3 +209,48 @@ content, then gets recorded here. Every dependency records what it replaced.
   the slice's food slot has to respect that.
 - **`Simulation` is built in `main.ts` but no cycle is started yet.** M4 is headless by
   definition; M5's CycleView will own begin/roll/spend/end.
+
+## M5 — Slots and interaction
+
+- **Slots pay through `Resources` and `Clocks`, and know nothing else.** A slot hands
+  effects to those two objects, so clamping, `clock:filled`, drive completion and the HUD
+  all react without the slot runtime having a special case for any of them.
+- **The panel is two-stage: slot first, then die.** The die list is rendered *after* the
+  slot is chosen, with the band each die would produce on that tier. Which die to risk is
+  the only tactical decision the slice has, so the UI must not make it on the player's
+  behalf or hide it behind a default.
+- **Keyboard only.** `E` opens, `1–9` selects, `Backspace` steps back, `Esc` closes, `R`
+  rolls, `Space` ends the cycle. The game renders at 480x270 and upscales with nearest
+  filtering, so pointer targets would be approximate at any window size; digits are
+  unambiguous and match the terminal fiction. Mouse support is an accessibility task for
+  later, not a blocker.
+- **Slot reach is 2.6 m, outside the 1.15 m door trigger.** If slots only opened inside
+  interiors, nine of the twelve locations would have nowhere to act. The wider radius means
+  walking up to a doorway offers its slots *before* it pulls you inside, and inside an
+  interior that plot's location is always considered adjacent.
+- **The UI blocks movement while open.** The panel swallows keys and the controller is fed
+  a zero input, so choosing a die cannot walk the player into a wall or through a door.
+- **UI is DOM, not in-world geometry.** It costs no draw calls, stays crisp at any window
+  size, and does not touch the render budget. Colours come from the same 16-colour table
+  the sprites index.
+- **Every mutation still goes through `Simulation`.** The panel receives an `onAssign`
+  callback; `main.ts` spends the die and resolves the slot. The UI never calls into
+  `Resources` or `Clocks` directly.
+- **Twelve locations, twenty-five slots, all authored.** One to three slots each, three
+  outcomes per slot, all 75 outcome lines written rather than templated. Two slots ship
+  locked (`clinic-scrub` at 6 Cred, `relay-sniff` at 1 signal) so gating is exercised by
+  real content, not only by tests; the other twenty-three are open at the start.
+- **Balance respects the M4 finding.** A meal is 2 Cred for +2 Energy at both the van and
+  the diner, and that is deliberately above the 1 Energy/cycle upkeep. The debt slot trades
+  4 Cred for one or two segments of `vent-debt`; the scrub converts 6 Cred into Condition.
+- **`src/ui/theme.ts` is an addition beyond the §3 tree.** One injected stylesheet plus a
+  `mustElement` helper. A separate CSS file would add an import path and a second place to
+  look for the palette for no benefit.
+- **Verified by driving real keyboard events in the browser**, not by calling the panel's
+  methods: cycle 1 rolled `[2,3,6,6,5]`, the 6 went on a safe slot for a positive result
+  (+3 Cred, Kudo's trust 1/6), five dice were spent across three locations, `Space` resolved
+  upkeep (Energy 4 to 3, Condition 100) and `R` opened cycle 2 with a fresh pool of five.
+  Every step was read back from the DOM and from `sim.snapshot`.
+- **The UI has not been visually reviewed.** Behaviour, text and state were checked; no
+  screenshot was taken, so layout at the target 480x270 and the panel's legibility on a
+  narrow viewport remain unverified.

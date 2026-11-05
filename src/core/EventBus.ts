@@ -33,6 +33,7 @@ export interface GameEvents {
   'clock:changed': { id: string; value: number; segments: number; delta: number }
   'clock:filled': { id: string }
   'drive:completed': { id: string }
+  'slot:resolved': { slotId: string; location: string; band: Band; text: string; applied: ResourceDelta }
   'run:ended': { cycle: number; reason: 'condition' }
 }
 
