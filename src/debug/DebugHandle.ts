@@ -6,6 +6,7 @@
  */
 
 import type { EventBus, GameEvents } from '../core/EventBus'
+import type { Input } from '../core/Input'
 import type { Loop } from '../core/Loop'
 import type { DistrictAudit, SeedAudit } from './DistrictAudit'
 import type { FrameBudget } from './FrameBudget'
@@ -13,6 +14,8 @@ import type { PerfHUD } from './PerfHUD'
 import type { StressTest } from './StressTest'
 import type { Renderer } from '../render/Renderer'
 import type { District } from '../world/Block'
+import type { InteriorScene } from '../world/Interior'
+import type { Player } from '../world/Player'
 
 export interface DebugHandles {
   renderer: Renderer
@@ -21,11 +24,23 @@ export interface DebugHandles {
   budget: FrameBudget
   stress: StressTest
   bus: EventBus<GameEvents>
+  input: Input
   /** Null in bench mode, where no district was generated. */
   getDistrict: () => District | null
   loadDistrict: (seed: number) => District
   auditSeeds: (seeds?: readonly number[]) => SeedAudit
   auditDistrict: (seed: number) => DistrictAudit
+  getPlayer: () => Player | null
+  getInterior: () => InteriorScene | null
+  /** Enters the interior attached to a plot id; returns a status line. */
+  enterInterior: (plotId: string) => string
+  exitInterior: () => string
+  teleport: (x: number, z: number) => string
+  /**
+   * Runs N simulation steps with a fixed screen-space input, then snaps the
+   * camera. Lets a headless check walk into a door and observe the transition.
+   */
+  step: (move: { forward: number; right: number }, steps?: number) => string
 }
 
 declare global {

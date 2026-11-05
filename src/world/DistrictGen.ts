@@ -12,7 +12,8 @@
  */
 
 import type { Block, BlockKind, District, Footprint, Plot, Street, StreetLamp } from './Block'
-import { NavGrid } from './NavGrid'
+import { CELL_METRES, NavGrid } from './NavGrid'
+import { PLAYER_RADIUS } from './Player'
 import { scatterProps } from './Props'
 
 const DISTRICT_SIZE = 112
@@ -253,6 +254,9 @@ export function generateDistrict(seed: number): District {
       push(footprint, 'building', storey * (0.85 + random() * 0.3))
     }
   })
+
+  // Erode by the body radius so a walkable cell is a cell the player fits in.
+  nav.erode(Math.ceil(PLAYER_RADIUS / CELL_METRES))
 
   const streets: Street[] = [
     ...columns.gaps.map((gap): Street => ({ axis: 'z', centre: gap.centre, width: gap.width })),

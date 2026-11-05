@@ -16,7 +16,9 @@ export interface SpriteDef {
   readonly emissive?: number
 }
 
-export const SPRITES = [
+import { PLAYER_SPRITES, type PlayerSpriteId } from './player'
+
+const SCENERY_SPRITES = [
   {
     id: 'contractor-idle',
     emissive: 0.4,
@@ -386,4 +388,9 @@ export const SPRITES = [
   },
 ] as const satisfies readonly SpriteDef[]
 
-export type SpriteId = (typeof SPRITES)[number]['id']
+export type ScenerySpriteId = (typeof SCENERY_SPRITES)[number]['id']
+
+/** Scenery plus the player's directional frames, in one atlas. */
+export const SPRITES: readonly SpriteDef[] = [...SCENERY_SPRITES, ...PLAYER_SPRITES]
+
+export type SpriteId = ScenerySpriteId | PlayerSpriteId

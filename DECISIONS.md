@@ -114,3 +114,47 @@ content, then gets recorded here. Every dependency records what it replaced.
   overhead wires are what make an alley read as an alley at this camera angle.
 - **File added: none beyond `DistrictView.ts` and `DistrictAudit.ts`.** `Block.ts`,
   `NavGrid.ts`, `DistrictGen.ts` and `Props.ts` are the §3 tree as specified.
+
+## M3 — Character controller
+
+- **Eight directions from five authored views.** `s`, `n`, `e`, `se` and `ne` are drawn;
+  the other three are the same sprites with the renderer's per-instance `flip`. That is
+  ten sprites instead of sixteen, and the mirroring is exact because the camera never
+  rotates.
+- **Two-pose walk cycle, not four frames.** Each view has an idle pose and a stride pose;
+  the controller alternates them at 7 fps and adds a 4.5 cm bob. At 20 px tall on a
+  480x270 target this reads as steps, and it halves the art again. A four-frame cycle is
+  the upgrade if the character ever reads as sliding.
+- **The nav grid is eroded by the body radius, and collision is one cell lookup.**
+  Blocking is conservative, so walkable cells exist whose edge is a wall; a 0.28 m body
+  cannot stand in those. Sampling the four body corners instead — the obvious fix —
+  double-counts the radius and *wedges* the player on any cell bordering a street, which
+  is exactly what the first M3 build did: the player could not move at all from spawn.
+  Eroding once at load makes "walkable" mean "the body fits", and then collision is a
+  single grid query that can never trap the player. Streets lose 0.5 m of walkable width
+  per side and remain 2.2-4.5 m; alleys remain passable; the audit still reports 0
+  unreachable cells and 0 repairs across ten seeds.
+- **Interiors live in the same scene, 320 m east of the district.** Entering is a camera
+  and controller teleport, not a scene rebuild: no visibility toggling, no second set of
+  batches, and draw calls are identical indoors. Fog is measured from the focus plane, so
+  a room at the focus has no fog and the district behind it is outside the ortho frustum.
+- **Interiors have no ceiling.** The camera looks down at 35 degrees into a 2.6 m room; a
+  ceiling would only occlude the play space.
+- **`interiors.json` is validated strictly at load, with the failing field named.** The
+  file carries a `version` and every number, colour, sprite id and plot reference is
+  checked. Authored content is where a silent typo becomes an invisible wall three
+  milestones later, and M6's dialogue schema will follow the same pattern.
+- **Door triggers are automatic on proximity, with a re-arm distance.** Walking within
+  1.15 m of a plot doorway enters; the exit pad ends the visit. After any transition the
+  trigger stays disarmed until the player is 2 m clear, which is what stops a doorway
+  from ping-ponging the player when they land 1.6 m from it.
+- **`src/core/Input.ts` and `src/world/Player.ts` are additions outside the §3 tree.**
+  The brief names no input module or controller module, but `sim/` may not import DOM and
+  `render/` may not own movement. Input stays in `core/` (DOM, no simulation), and the
+  controller lives in `world/` next to the nav grid it walks on.
+- **`NavGrid` gained a rectangular constructor and `erode`.** Interiors are 12-16 x 8-10 m,
+  so a square grid would have wasted cells and misplaced walls; the district still uses
+  the square form.
+- **`DebugHandles.step` exists for headless verification.** A background tab does not tick
+  requestAnimationFrame here, so door transitions and collision are proved by driving N
+  fixed steps with a known input rather than by watching. It is dev-only.

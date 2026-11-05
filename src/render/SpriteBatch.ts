@@ -133,6 +133,7 @@ export class SpriteBatch {
   private readonly tints = new Float32Array(MAX_SPRITES * 3)
   private readonly emissives = new Float32Array(MAX_SPRITES)
   private readonly flips = new Float32Array(MAX_SPRITES)
+  private readonly scales = new Float32Array(MAX_SPRITES)
   private readonly attributes: InstancedBufferAttribute[] = []
   private count = 0
 
@@ -259,9 +260,31 @@ export class SpriteBatch {
 
     this.emissives[index] = options.emissive ?? 1
     this.flips[index] = options.flip === true ? -1 : 1
+    this.scales[index] = scale
 
     this.count += 1
     return index
+  }
+
+  /**
+   * Swaps the atlas frame of an existing instance (animation). Size is recomputed
+   * from the stored scale, so frames of different pixel dimensions stay correct.
+   */
+  setSprite(index: number, spriteId: string, flip?: boolean): void {
+    if (index < 0 || index >= this.count) {
+      throw new Error(`NIGHTSHIFT: setSprite index ${index} outside 0..${this.count - 1}`)
+    }
+    const rect: UvRect = this.atlas.get(spriteId)
+    const scale = this.scales[index] ?? 1
+
+    this.uvRects[index * 4 + 0] = rect.u0
+    this.uvRects[index * 4 + 1] = rect.v0
+    this.uvRects[index * 4 + 2] = rect.du
+    this.uvRects[index * 4 + 3] = rect.dv
+    this.sizes[index * 2 + 0] = (rect.width / PIXELS_PER_METER) * scale
+    this.sizes[index * 2 + 1] = (rect.height / PIXELS_PER_METER) * scale
+    if (flip !== undefined) this.flips[index] = flip ? -1 : 1
+    this.dirty = true
   }
 
   /** Moves an existing instance (used by the player/NPC controller from M3). */
@@ -275,6 +298,13 @@ export class SpriteBatch {
   private dirty = false
 
   end(): void {
+    this.dirty = true
+    this.commit()
+  }
+
+  /** Uploads only when something actually moved or changed frame. */
+  commit(): void {
+    if (!this.dirty) return
     this.geometry.instanceCount = this.count
     for (const attribute of this.attributes) attribute.needsUpdate = true
     this.dirty = false

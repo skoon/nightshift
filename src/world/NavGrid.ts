@@ -18,7 +18,10 @@ interface CellRef {
 }
 
 export class NavGrid {
+  /** Width in metres (the brief's "size" for a square district). */
   readonly size: number
+  readonly width: number
+  readonly depth: number
   readonly cols: number
   readonly rows: number
   private readonly blocked: Uint8Array
@@ -26,30 +29,32 @@ export class NavGrid {
   private readonly queue: Int32Array
   private reached = 0
 
-  constructor(size: number) {
-    this.size = size
-    this.cols = Math.round(size / CELL_METRES)
-    this.rows = this.cols
+  constructor(width: number, depth: number = width) {
+    this.size = width
+    this.width = width
+    this.depth = depth
+    this.cols = Math.round(width / CELL_METRES)
+    this.rows = Math.round(depth / CELL_METRES)
     this.blocked = new Uint8Array(this.cols * this.rows)
     this.reach = new Uint8Array(this.cols * this.rows)
     this.queue = new Int32Array(this.cols * this.rows)
   }
 
   colOf(x: number): number {
-    return Math.floor((x + this.size / 2) / CELL_METRES)
+    return Math.floor((x + this.width / 2) / CELL_METRES)
   }
 
   rowOf(z: number): number {
-    return Math.floor((z + this.size / 2) / CELL_METRES)
+    return Math.floor((z + this.depth / 2) / CELL_METRES)
   }
 
   /** Centre of a cell, in metres. */
   xOf(col: number): number {
-    return -this.size / 2 + (col + 0.5) * CELL_METRES
+    return -this.width / 2 + (col + 0.5) * CELL_METRES
   }
 
   zOf(row: number): number {
-    return -this.size / 2 + (row + 0.5) * CELL_METRES
+    return -this.depth / 2 + (row + 0.5) * CELL_METRES
   }
 
   inBounds(col: number, row: number): boolean {
@@ -67,11 +72,12 @@ export class NavGrid {
 
   /** Blocks every cell the rectangle touches (rounded outward). */
   blockRect(x: number, z: number, width: number, depth: number): void {
-    const halfSize = this.size / 2
-    const minCol = Math.max(0, Math.floor((x - width / 2 + halfSize) / CELL_METRES))
-    const maxCol = Math.min(this.cols - 1, Math.ceil((x + width / 2 + halfSize) / CELL_METRES) - 1)
-    const minRow = Math.max(0, Math.floor((z - depth / 2 + halfSize) / CELL_METRES))
-    const maxRow = Math.min(this.rows - 1, Math.ceil((z + depth / 2 + halfSize) / CELL_METRES) - 1)
+    const halfWidth = this.width / 2
+    const halfDepth = this.depth / 2
+    const minCol = Math.max(0, Math.floor((x - width / 2 + halfWidth) / CELL_METRES))
+    const maxCol = Math.min(this.cols - 1, Math.ceil((x + width / 2 + halfWidth) / CELL_METRES) - 1)
+    const minRow = Math.max(0, Math.floor((z - depth / 2 + halfDepth) / CELL_METRES))
+    const maxRow = Math.min(this.rows - 1, Math.ceil((z + depth / 2 + halfDepth) / CELL_METRES) - 1)
     for (let row = minRow; row <= maxRow; row += 1) {
       for (let col = minCol; col <= maxCol; col += 1) {
         this.blocked[row * this.cols + col] = 1
@@ -82,6 +88,43 @@ export class NavGrid {
   clearCell(col: number, row: number): void {
     if (!this.inBounds(col, row)) return
     this.blocked[row * this.cols + col] = 0
+  }
+
+  /**
+   * Shrinks the walkable set by `ring` cells, treating the grid edge as solid.
+   *
+   * Blocking is conservative (every cell a footprint touches), which leaves
+   * walkable cells whose edge coincides with a wall. A body with a radius cannot
+   * stand in those, so the walkable set is eroded until "walkable" and "the body
+   * fits" mean the same thing. Collision then costs one lookup and can never
+   * wedge the player between two half-blocked cells.
+   */
+  erode(ring = 1): void {
+    if (ring <= 0) return
+    const source = new Uint8Array(this.blocked)
+    for (let row = 0; row < this.rows; row += 1) {
+      for (let col = 0; col < this.cols; col += 1) {
+        if (source[row * this.cols + col] === 1) continue
+        let nearWall = false
+        for (let dr = -ring; dr <= ring && !nearWall; dr += 1) {
+          for (let dc = -ring; dc <= ring; dc += 1) {
+            const r = row + dr
+            const c = col + dc
+            if (r < 0 || c < 0 || r >= this.rows || c >= this.cols) {
+              nearWall = true
+              break
+            }
+            if (source[r * this.cols + c] === 1) {
+              nearWall = true
+              break
+            }
+          }
+        }
+        if (nearWall) this.blocked[row * this.cols + col] = 1
+      }
+    }
+    this.reach.fill(0)
+    this.reached = 0
   }
 
   walkableCount(): number {

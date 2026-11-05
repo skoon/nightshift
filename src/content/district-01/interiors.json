@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "interiors": [
+    {
+      "id": "interior-kudo",
+      "plot": "plot-01",
+      "title": "Kudo's Noodle Stand",
+      "width": 14,
+      "depth": 10,
+      "wallColor": [0.34, 0.4, 0.48],
+      "props": [
+        { "sprite": "vending", "x": -5.2, "z": -3.6, "scale": 1.15 },
+        { "sprite": "vent", "x": -5.4, "z": 2.4, "scale": 1.1 },
+        { "sprite": "crate", "x": 5.1, "z": -3.4, "scale": 1 },
+        { "sprite": "crate", "x": 5.6, "z": -2.2, "scale": 0.85 },
+        { "sprite": "barrel", "x": 4.6, "z": 3.2 },
+        { "sprite": "sign-noodle", "x": 0, "z": -4.4, "scale": 0.8 }
+      ],
+      "lights": [
+        { "x": -1.5, "y": 2.9, "z": -1.2, "intensity": 0.95, "range": 12 },
+        { "x": 4.2, "y": 2.2, "z": 2.6, "intensity": 0.55, "range": 8 }
+      ],
+      "entry": { "x": 0, "z": 0 },
+      "exit": { "x": 0, "z": 4 }
+    },
+    {
+      "id": "interior-clinic",
+      "plot": "plot-02",
+      "title": "Vent Clinic",
+      "width": 12,
+      "depth": 9,
+      "wallColor": [0.3, 0.42, 0.5],
+      "props": [
+        { "sprite": "aircon", "x": -4.4, "z": -3.1, "scale": 1.1 },
+        { "sprite": "aircon", "x": -4.4, "z": -2.2, "scale": 1.1 },
+        { "sprite": "sign-clinic", "x": 3.6, "z": -3.4, "scale": 0.9 },
+        { "sprite": "crate", "x": 4.2, "z": 2.6, "scale": 0.9 },
+        { "sprite": "trash", "x": -3.8, "z": 2.9 }
+      ],
+      "lights": [
+        { "x": 0, "y": 3, "z": -1, "intensity": 1.0, "range": 11 },
+        { "x": -3.4, "y": 1.8, "z": 2.2, "intensity": 0.4, "range": 6 }
+      ],
+      "entry": { "x": 0, "z": 0 },
+      "exit": { "x": 0, "z": 3.6 }
+    },
+    {
+      "id": "interior-stack",
+      "plot": "plot-03",
+      "title": "Sleep Stack",
+      "width": 16,
+      "depth": 8,
+      "wallColor": [0.36, 0.33, 0.4],
+      "props": [
+        { "sprite": "dumpster", "x": -6.2, "z": -2.4, "scale": 1 },
+        { "sprite": "crate", "x": -4.4, "z": -2.8 },
+        { "sprite": "crate", "x": -3.4, "z": -2.8, "scale": 0.8 },
+        { "sprite": "banner", "x": 0, "z": -3.2, "scale": 0.9 },
+        { "sprite": "vent", "x": 6.2, "z": -2.2, "scale": 1.2 },
+        { "sprite": "barrel", "x": 5.2, "z": 2.4 },
+        { "sprite": "trash", "x": -6.4, "z": 2.6 }
+      ],
+      "lights": [
+        { "x": -3, "y": 2.7, "z": -0.5, "intensity": 0.7, "range": 10 },
+        { "x": 3.5, "y": 2.5, "z": -0.8, "intensity": 0.7, "range": 10 }
+      ],
+      "entry": { "x": 0, "z": 0 },
+      "exit": { "x": 0, "z": 3.2 }
+    }
+  ]
+}

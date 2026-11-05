@@ -1,9 +1,11 @@
 /**
- * Pushes a `District` into the render batches.
+ * Pushes the world into the render batches.
  *
  * This is the only module that knows both the world model and the renderer, and
  * it is the whole reason a generated district costs 5 draw calls: every block
- * goes into one instanced batch and every prop into another.
+ * goes into one instanced batch and every prop into another. Interiors are built
+ * at their own origins in the same batches, so travelling indoors costs nothing
+ * in draw calls.
  */
 
 import {
@@ -18,11 +20,22 @@ import {
   Vector3,
   type Scene,
 } from 'three'
-import type { Block, District, Prop, StreetLamp } from './Block'
+import type { Block, District, Prop } from './Block'
+import type { InteriorScene } from './Interior'
+import { INTERIOR_WALLS } from './Interior'
 import type { BuildingBatch } from '../render/BuildingBatch'
 import type { Lighting } from '../render/Lighting'
 import type { SpriteBatch } from '../render/SpriteBatch'
 import { registerTexture } from '../render/TextureRegistry'
+
+export interface LightSource {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  readonly intensity: number
+  readonly range: number
+  readonly flicker?: number
+}
 
 /** Wet asphalt: dark, mottled, with faint cyan streaks where light collects. */
 function bakeAsphaltTexture(): CanvasTexture {
@@ -80,11 +93,105 @@ export class DistrictView {
     private readonly lights: Lighting,
   ) {}
 
-  build(district: District): void {
+  build(district: District, interiors: readonly InteriorScene[] = []): void {
     this.buildGround(district.size)
-    this.pushBlocks(district.blocks)
-    this.pushProps(district.props)
-    this.pushLamps(district.lamps)
+
+    this.buildings.begin()
+    for (const block of district.blocks) this.addBlock(block)
+    for (const interior of interiors) this.addInteriorShell(interior)
+    this.buildings.end()
+
+    this.sprites.begin()
+    for (const prop of district.props) this.addProp(prop, 0, 0, 0)
+    for (const interior of interiors) {
+      for (const prop of interior.props) {
+        this.addProp(
+          {
+            sprite: prop.sprite,
+            x: prop.x,
+            y: interior.floorY,
+            z: prop.z,
+            scale: prop.scale,
+            flip: false,
+            tint: [1, 1, 1],
+            emissive: 0.1,
+          },
+          interior.originX,
+          interior.originZ,
+          0,
+        )
+      }
+    }
+    this.sprites.end()
+  }
+
+  /** Swaps the dynamic light pool when the player moves between scenes. */
+  setLights(lights: readonly LightSource[], color: Color, originX = 0, originZ = 0): void {
+    this.lights.clear()
+    for (const light of lights) {
+      this.lights.add({
+        position: new Vector3(light.x + originX, light.y, light.z + originZ),
+        color,
+        intensity: light.intensity,
+        range: light.range,
+        flicker: light.flicker ?? 0.02,
+      })
+    }
+  }
+
+  private addBlock(block: Block): void {
+    this.buildings.add({
+      x: block.x,
+      z: block.z,
+      width: block.width,
+      depth: block.depth,
+      height: block.height,
+      tint: new Color(block.tint[0], block.tint[1], block.tint[2]),
+    })
+  }
+
+  private addProp(prop: Prop, originX: number, originZ: number, extraY: number): void {
+    this.sprites.add(prop.sprite, prop.x + originX, prop.y + extraY, prop.z + originZ, {
+      scale: prop.scale,
+      flip: prop.flip,
+      tint: new Color(prop.tint[0], prop.tint[1], prop.tint[2]),
+      emissive: prop.emissive,
+    })
+  }
+
+  /** Floor slab plus four walls; no ceiling, because the camera looks down into the room. */
+  private addInteriorShell(interior: InteriorScene): void {
+    const { thickness, height, floorThickness } = INTERIOR_WALLS
+    const wall = new Color(interior.wallColor[0], interior.wallColor[1], interior.wallColor[2])
+    const halfWidth = interior.width / 2
+    const halfDepth = interior.depth / 2
+
+    this.buildings.add({
+      x: interior.originX,
+      z: interior.originZ,
+      width: interior.width,
+      depth: interior.depth,
+      height: floorThickness,
+      tint: wall.clone().multiplyScalar(0.45),
+    })
+
+    const shells: Array<{ x: number; z: number; width: number; depth: number }> = [
+      { x: interior.originX, z: interior.originZ - halfDepth + thickness / 2, width: interior.width, depth: thickness },
+      { x: interior.originX, z: interior.originZ + halfDepth - thickness / 2, width: interior.width, depth: thickness },
+      { x: interior.originX - halfWidth + thickness / 2, z: interior.originZ, width: thickness, depth: interior.depth },
+      { x: interior.originX + halfWidth - thickness / 2, z: interior.originZ, width: thickness, depth: interior.depth },
+    ]
+
+    for (const shell of shells) {
+      this.buildings.add({
+        x: shell.x,
+        z: shell.z,
+        width: shell.width,
+        depth: shell.depth,
+        height: height,
+        tint: wall,
+      })
+    }
   }
 
   private buildGround(size: number): void {
@@ -94,8 +201,8 @@ export class DistrictView {
         color: new Color(0.85, 0.92, 1.0),
       })
       const material = this.groundMaterial
-      // Repeats so a 64 px tile covers ~4 m: asphalt grain stays pixel-scale.
       const map = material.map
+      // A 64 px tile covers ~4 m, so asphalt grain stays at pixel scale.
       if (map !== null) map.repeat.set((size * 2.2) / 4, (size * 2.2) / 4)
       this.ground = new Mesh(new PlaneGeometry(size * 2.2, size * 2.2, 1, 1), material)
       this.ground.rotation.x = -Math.PI / 2
@@ -105,47 +212,6 @@ export class DistrictView {
     }
     this.ground.geometry.dispose()
     this.ground.geometry = new PlaneGeometry(size * 2.2, size * 2.2, 1, 1)
-  }
-
-  private pushBlocks(blocks: readonly Block[]): void {
-    this.buildings.begin()
-    for (const block of blocks) {
-      this.buildings.add({
-        x: block.x,
-        z: block.z,
-        width: block.width,
-        depth: block.depth,
-        height: block.height,
-        tint: new Color(block.tint[0], block.tint[1], block.tint[2]),
-      })
-    }
-    this.buildings.end()
-  }
-
-  private pushProps(props: readonly Prop[]): void {
-    this.sprites.begin()
-    for (const prop of props) {
-      this.sprites.add(prop.sprite, prop.x, prop.y, prop.z, {
-        scale: prop.scale,
-        flip: prop.flip,
-        tint: new Color(prop.tint[0], prop.tint[1], prop.tint[2]),
-        emissive: prop.emissive,
-      })
-    }
-    this.sprites.end()
-  }
-
-  private pushLamps(lamps: readonly StreetLamp[]): void {
-    this.lights.clear()
-    for (const lamp of lamps) {
-      this.lights.add({
-        position: new Vector3(lamp.x, lamp.y, lamp.z),
-        color: new Color(1.0, 0.68, 0.32),
-        intensity: lamp.intensity,
-        range: lamp.range,
-        flicker: lamp.flicker,
-      })
-    }
   }
 
   dispose(): void {
