@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "graphs": [
+    {
+      "id": "kudo-late-shift",
+      "title": "The Late Shift",
+      "speaker": "Kudo",
+      "portrait": "kudo",
+      "location": "kudo-noodle",
+      "requires": null,
+      "start": "start",
+      "nodes": {
+        "start": {
+          "text": "You're the one been sleeping behind the vents. Don't look surprised. The whole row knows; the row talks more than it eats. Kudo, I run this stand. Twenty-two years, through two blackouts and one flood, and I have never once needed the Stack's help. The rain gets under the awning and he doesn't move his feet. Sit down. You're making the customers think about the weather. There is a bowl on the counter, steam coming off it, and he does not push it toward you. Behind him the pot ticks as it cools, and beyond the glass the ad tower paints the wet street orange, then blue, then orange again.",
+          "choices": [
+            { "text": "I'll be gone by morning.", "to": "deflect" },
+            { "text": "I need work.", "to": "work" }
+          ]
+        },
+        "deflect": {
+          "text": "Morning. You say it like it's a place you can get to from here. I've watched a hundred people say that at this counter, and the ones who meant it left before the rain stopped. The rest of them learned the row, learned which vent blows warm and which door the Stack checks at three. You're still standing in my steam. So either you want something or you're waiting for the vent to get warm again. Either way, sit. I don't like talking to a coat.",
+          "choices": [
+            { "text": "I'm not hungry.", "to": "work" },
+            { "text": "Then I'll sit.", "to": "work" }
+          ]
+        },
+        "work": {
+          "text": "The rush starts in twenty minutes and I am one pair of hands short. You wash, you carry, you do not talk to the regulars about the noise under the floor. Three coins and a bowl if the night behaves. That's the offer. It's not a good one, but it's the only one on this street that comes with heat. He turns the board over, shows you the chalk prices, and taps the bottom line: a bowl is three, a bowl with an egg is five, and the egg is not an option for you. The rain picks up. He says, clearly, that he is not running a charity, and then he waits to see whether you'll argue.",
+          "choices": [
+            { "text": "What's the row like at night?", "to": "row" },
+            { "text": "I can handle it.", "to": "rush" },
+            { "text": "What's under the floor?", "to": "floor" },
+            { "text": "Three is low.", "to": "pay" }
+          ]
+        },
+        "row": {
+          "text": "The row is a drain for the night: couriers, cooks, clerks and people who have stopped pretending they are going home. Between midnight and the shift bell it gets honest — the queue talks about money, and heat, and who got a notice from the Stack. Kudo's is the only counter still serving this side of the relay, so the row ends up here whether it wants to or not. You're new, so they'll test you. They'll ask what you're running from. Don't tell them the truth and don't tell them a lie they can check.",
+          "choices": [
+            { "text": "What else needs doing tonight?", "to": "shutter" },
+            { "text": "Then I'll start.", "to": "rush" }
+          ]
+        },
+        "shutter": {
+          "text": "The shutters are the metal skirts that drop over the market fronts when the rain turns. One of them sticks on the alley side and Kudo's had it fixed twice by people who did not come back the following week. You'd need to go down the alley, put your shoulder under it, and pull. He says this without leaning in, so the regulars can hear. That's the job: not the washing, the small dangerous thing nobody in the queue would take for four coins.",
+          "choices": [
+            { "text": "I'll do the shutters.", "to": "rush" },
+            { "text": "Why would a shutter be dangerous?", "to": "floor" }
+          ]
+        },
+        "floor": {
+          "text": "Nothing you want to meet. The Stack runs cable through the old flood tunnels. Sixty years of water and copper and whatever the ads left behind. Something down there learned to use the lines, and every few weeks it gets louder. Every few weeks somebody goes looking. The Stack prints the notice before the body is cold. Kudo says all this while wiping a bowl that is already clean, and when he sets it down he sets it down hard, as if the counter owed him an answer. The pot ticks. Somewhere under the floor tiles, faint and patient, something ticks back.",
+          "choices": [
+            { "text": "What do they find?", "to": "floor-more" },
+            { "text": "I'll take the shift.", "to": "rush" }
+          ]
+        },
+        "floor-more": {
+          "text": "Sometimes a room that isn't on any plan. Sometimes a voice that knows their mother's name. The Stack pays the notices and the ad towers sell the rooms above, and the row eats, and that is the district in one sentence. You want to be careful which part of it you go looking at. He picks up the knife again. Behind you a customer laughs at something on a screen, and the laugh goes on a little too long, and Kudo's eyes flick to the sound and then away, the way a man checks a door he has already checked.",
+          "choices": [
+            { "text": "I'll take the shift.", "to": "rush" }
+          ]
+        },
+        "pay": {
+          "text": "Three is what a bowl is worth. Kudo's knife stops moving on the board, not quite a threat, not quite a joke. Four if you finish the shutters and don't break anything. He waits the way people wait when they already know what you're going to say. The queue behind you has thinned to two: a courier with a case and an old woman in a rain hood, both of them pretending not to listen, which on this street is how you know they are listening very carefully.",
+          "choices": [
+            { "text": "Four, then.", "to": "greed" },
+            { "text": "Three is fine.", "to": "rush" }
+          ]
+        },
+        "greed": {
+          "text": "One night and you're already pricing me. The knife goes back to the board. Somewhere behind you the queue pretends not to listen, which is how this street does sympathy. Kudo slides the bowl across the counter anyway. It's smaller than the one he gave the courier. He doesn't say anything else for a while, and the quiet is worse than the knife. When he speaks again it is about the shutters, not about you, as though he has decided to give you a thing to do instead of a thing to think about.",
+          "effects": { "clock": "kudo-trust:-1" },
+          "choices": [
+            { "text": "I'm sorry. Three.", "to": "rush" },
+            { "text": "Four, or I walk.", "to": "end-early" }
+          ]
+        },
+        "rush": {
+          "text": "Two hours with your hands in grey water. The queue comes and goes like weather. A courier leaves a case that ticks and Kudo signs for it without reading the label. You keep your head down and the night holds, and by the end your wrists know the shape of every bowl on the rack. The hot water runs out around the hour mark and Kudo tells you to use the cold and save the hot for the food, and you do, and your fingers go numb, and a man at the end of the counter orders an egg and gets one, which is how you learn the rules have a second set of rules under them.",
+          "once": true,
+          "choices": [
+            { "text": "Keep working.", "to": "shift-end" },
+            { "text": "Talk to the regulars.", "to": "regulars" },
+            { "text": "Watch the courier's case.", "to": "courier" }
+          ]
+        },
+        "courier": {
+          "text": "The case is the size of a food tin and it ticks at a rate that rises when the queue gets loud. The courier keeps it tethered to her wrist with a length of plastic cable. Kudo signs, she leaves, and the case sits for a minute on the same counter where the bowls go. Nobody touches it. The ticking changes when the tower outside changes colour, and Kudo notices you noticing, and moves the case under the counter with the flat of his hand.",
+          "choices": [
+            { "text": "Say nothing and get back to work.", "to": "shift-end" },
+            { "text": "Ask the regulars about the couriers.", "to": "regulars" }
+          ]
+        },
+        "regulars": {
+          "text": "An old woman in a rain hood tells you the ad towers get louder when somebody dies. She says it like a fact about the weather, and nobody at the counter bothers to disagree. The man next to her orders a second bowl he doesn't eat. He is counting the towers under his breath. Kudo lets her talk. He has let her talk for twenty-two years, he says later, and she has been right often enough that he stopped asking how she knows.",
+          "effects": { "clock": "kudo-trust:+1" },
+          "choices": [
+            { "text": "Ask her what she means.", "to": "regulars-more" },
+            { "text": "Ask about the ad towers.", "to": "towers" },
+            { "text": "Get back to work.", "to": "shift-end" }
+          ]
+        },
+        "towers": {
+          "text": "Five towers. The woman says the loudest one is the newest and the newest one is on the Stack's roof, and that it goes up a half-step every time the district gets a body. She counts on her fingers. The man beside her says the towers are just the district's weather now, and she says weather doesn't bill you. Kudo says nothing. The tower across the street goes orange, then blue, and the orange lingers a half-second longer than it used to, like it has learned to want.",
+          "choices": [
+            { "text": "Get back to work.", "to": "shift-end" }
+          ]
+        },
+        "regulars-more": {
+          "text": "She looks at you the way people look at a light that's about to go out. You hear them at night, she says. Under the floor. You think it's the pipes, and you turn up the ads, and you sleep. Kudo calls your name before she can tell you what happens when you don't sleep. The old woman closes her mouth. The man counting towers counts one more and then stops, and for a moment the whole stand is as quiet as a room with the power off.",
+          "effects": { "clock": "signal:+1" },
+          "choices": [
+            { "text": "Get back to work.", "to": "shift-end" }
+          ]
+        },
+        "shift-end": {
+          "text": "The queue thins to nothing. Kudo counts coins into your hand — more than three — and sets a bowl on the counter that you didn't ask for and can't afford to refuse. Steam comes off it in a way that makes the whole street look warmer than it is. He counts slowly, like the coins are an argument he is still having with himself, and when he is done he pushes the bowl a little closer and says nothing at all.",
+          "effects": { "cred": 3, "clock": "kudo-trust:+2" },
+          "choices": [
+            { "text": "Ask about the noise.", "to": "vents", "requires": { "clock": { "id": "kudo-trust", "min": 3 } } },
+            { "text": "Eat, then go.", "to": "end-good" }
+          ]
+        },
+        "vents": {
+          "text": "Kudo wipes the counter, decides something, and wipes it again. The Stack's cable runs under this block. My father helped lay it, back when the flood tunnels were still a job and not a rumour. There's a room down there with a transmitter old enough to remember the war. Somebody's been feeding it. He says feeding it the way he'd say someone has been leaving food out for a dog that has started looking at the children. The knife stays flat on the board. The rain has stopped, which is worse, because now you can hear how quiet the row has got.",
+          "choices": [
+            { "text": "Who's feeding it?", "to": "vents-more" },
+            { "text": "Not my problem tonight.", "to": "end-good" }
+          ]
+        },
+        "vents-more": {
+          "text": "If I knew that, Kudo says, I'd be down there myself. He slides a key across the counter — small, brass, warm from his pocket. Laundry deck, dryer with the cracked handle. Behind it is a duct nobody's serviced since the flood. Don't make me regret the bowl. The key has a number scratched into it that has almost worn away. Kudo turns back to his pots before you can ask which door on the laundry deck, and the pot is full, and he is not really stirring it.",
+          "effects": { "clock": "signal:+1", "flag": "has-key" },
+          "choices": [
+            { "text": "Take the key.", "to": "end-good" }
+          ]
+        },
+        "end-good": {
+          "text": "You eat standing up. The bowl is hot and the rain is louder than it was when you came in. Somewhere under the block, something keeps talking to nobody in particular, and the ads above it keep selling the rooms where people sleep through it. Kudo takes the empty bowl, wipes the counter where it stood, and by the time you have your coat on he is already serving the next customer, who is a courier with a case that ticks.",
+          "effects": { "end": true },
+          "choices": [
+            { "text": "Go.", "to": "end-good" }
+          ]
+        },
+        "end-early": {
+          "text": "You walk out into the wet with your price still in your mouth. Kudo doesn't watch you go. The ad tower across the street does, and it decides, quite reasonably, that you are a person who can be sold something. The streetlight over the stand reddens, then blinks, then holds. By the time it comes back, the queue has already closed around the counter, and the row has already folded the space where you were standing.",
+          "effects": { "end": true },
+          "choices": [
+            { "text": "Go.", "to": "end-early" }
+          ]
+        }
+      }
+    }
+  ]
+}

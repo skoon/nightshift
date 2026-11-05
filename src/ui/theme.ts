@@ -89,6 +89,36 @@ export const UI_STYLE = `
 #ns-panel .risk.dangerous { color: #c14b7a; }
 #ns-panel .foot { margin-top: 8px; color: #5a6f85; }
 #ns-panel .empty { color: #5a6f85; padding: 4px 0; }
+#ns-dialogue {
+  position: fixed;
+  left: 50%; bottom: 56px; transform: translateX(-50%);
+  z-index: 25;
+  width: min(640px, 94vw);
+  display: flex;
+  gap: 12px;
+  padding: 11px 14px 9px;
+  background: linear-gradient(180deg, rgba(11, 20, 27, 0.97), rgba(5, 8, 12, 0.98));
+  border: 1px solid #ffb347;
+  box-shadow: 0 0 0 1px #1b2430, 0 20px 50px rgba(0, 0, 0, 0.65);
+  font: 11px/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color: #e8f1f5;
+}
+#ns-dialogue[hidden] { display: none; }
+#ns-dialogue .portrait { flex: 0 0 auto; }
+#ns-dialogue .portrait canvas {
+  width: 64px; height: 64px;
+  image-rendering: pixelated;
+  background: #05080c;
+  border: 1px solid #2a3746;
+}
+#ns-dialogue .body { flex: 1 1 auto; min-width: 0; }
+#ns-dialogue .speaker { color: #2ee6d6; margin-bottom: 3px; letter-spacing: 0.08em; text-transform: uppercase; }
+#ns-dialogue .text { color: #e8f1f5; min-height: 46px; }
+#ns-dialogue .choices { margin-top: 7px; display: flex; flex-direction: column; gap: 2px; }
+#ns-dialogue .row { display: flex; gap: 8px; color: #ffe3a3; }
+#ns-dialogue .row .key { color: #5a6f85; width: 12px; }
+#ns-dialogue .row.locked { color: #3d4f63; }
+#ns-dialogue .foot { margin-top: 6px; color: #5a6f85; letter-spacing: 0.06em; }
 `
 
 export function installUiStyle(): void {

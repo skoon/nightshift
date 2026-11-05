@@ -17,6 +17,7 @@ export class CycleView {
   private readonly hint: HTMLElement
   private readonly message: HTMLElement
   private nearbyName: string | null = null
+  private talkName: string | null = null
   private hideTimer = 0
 
   constructor(private readonly sim: Simulation) {
@@ -39,6 +40,13 @@ export class CycleView {
   setNearby(name: string | null): void {
     if (name === this.nearbyName) return
     this.nearbyName = name
+    this.refresh()
+  }
+
+  /** Name of the speaker whose thread is available here, or null. */
+  setTalk(name: string | null): void {
+    if (name === this.talkName) return
+    this.talkName = name
     this.refresh()
   }
 
@@ -94,9 +102,11 @@ export class CycleView {
     }
 
     const dice = snapshot.dice.length
-    const near = this.nearbyName === null ? null : `[E] ${this.nearbyName}`
-    const left = dice === 0 ? 'No dice left' : `${dice} dice`
-    const options = near === null ? `[Space] End cycle \u00b7 ${left}` : `${near} \u00b7 [Space] End cycle \u00b7 ${left}`
-    this.hint.textContent = options
+    const parts: string[] = []
+    if (this.nearbyName !== null) parts.push(`[E] ${this.nearbyName}`)
+    if (this.talkName !== null) parts.push(`[T] Talk to ${this.talkName}`)
+    parts.push('[Space] End cycle')
+    parts.push(dice === 0 ? 'No dice left' : `${dice} dice`)
+    this.hint.textContent = parts.join(' \u00b7 ')
   }
 }

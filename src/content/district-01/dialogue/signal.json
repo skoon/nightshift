@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "graphs": [
+    {
+      "id": "signal-dead-band",
+      "title": "Dead Band",
+      "speaker": "The Signal",
+      "portrait": "signal",
+      "location": "relay-box",
+      "requires": { "clock": { "id": "signal", "min": 1 } },
+      "start": "start",
+      "nodes": {
+        "start": {
+          "text": "The relay is dead. The band isn't. A voice arrives in pieces, like someone reading a shopping list from the bottom of a well — if you can hear this, the room is still — then nothing, then the same voice patiently from the start. It has been saying this for a long time. The rain on its end of the line never stops. The relay box is bolted to the wall at shoulder height, and the green light that should be on is not on, and the speaker still breathes, and behind the panel something is warm.",
+          "choices": [
+            { "text": "Answer it.", "to": "answer" },
+            { "text": "Stay quiet and listen.", "to": "listen" },
+            { "text": "Cut the relay.", "to": "cut" }
+          ]
+        },
+        "listen": {
+          "text": "Three passes of the loop. On the fourth the voice stops mid-word and waits. You can hear a chair, or something being dragged where a chair would be. The ads on the relay row keep selling sleep in a voice that sounds nothing like this one. The pause gets longer. When the loop starts again it starts from the middle, as though it knows you are still there and has decided to give you the part that matters.",
+          "effects": { "clock": "signal:+1" },
+          "choices": [
+            { "text": "Put your hand on the relay.", "to": "touch" },
+            { "text": "Answer it.", "to": "answer" },
+            { "text": "Cut the relay.", "to": "cut" }
+          ]
+        },
+        "touch": {
+          "text": "The casing is warmer than the night should allow. Under your palm the hum runs up into your wrist and settles there, a second pulse. The voice stops mid-loop. It does not say anything, but the silence has a shape, and the shape is someone leaning toward a microphone. Down the row the lamps flicker in a line, one after another, like something walking past them.",
+          "choices": [
+            { "text": "Answer it.", "to": "answer" },
+            { "text": "Cut the relay.", "to": "cut" }
+          ]
+        },
+        "answer": {
+          "text": "You're new, the voice says. Not a question. The last one lasted six nights. He had a name he liked better than the one he was born with, and he stopped answering on the seventh. What do they call you? The relay's casing is warm under your hand. Down the row, a lamp goes out and a doorway fills with the blue light of a screen that nobody is watching, and the voice waits with the patience of something that has never had to be anywhere else.",
+          "choices": [
+            { "text": "Tell it your name.", "to": "name" },
+            { "text": "Ask about the last one.", "to": "last-one" },
+            { "text": "Ask what it is.", "to": "what" },
+            { "text": "Ask where it is.", "to": "where" }
+          ]
+        },
+        "name": {
+          "text": "You give it. The band hisses, and somewhere under the hiss the voice writes it down. Good, it says. Names are how the Stack finds people. Yours is safe with me. Mostly. It laughs, and the laugh has rain in it. The relay clicks once, twice. The green light stays off, but the speaker has started to hum a tune that you have heard before, from an ad tower, in a different key.",
+          "choices": [
+            { "text": "Where are you?", "to": "where" },
+            { "text": "What do you want?", "to": "wants" }
+          ]
+        },
+        "last-one": {
+          "text": "Six nights, the voice says. He was a courier before. He knew the tunnels from the job, and he came down the laundry duct with a torch and a name he had picked out of an ad. On the fifth night he stopped asking about the debt. On the sixth he started answering the loop before it finished. The voice says this without pity, as though describing a machine that wore out in a predictable place.",
+          "choices": [
+            { "text": "What happened on the seventh night?", "to": "seventh" },
+            { "text": "What do you want?", "to": "wants" }
+          ]
+        },
+        "seventh": {
+          "text": "On the seventh night he said his new name into the wire, and the wire said it back. That is all. The voice pauses, and behind the pause you can hear the room it is in: the drip, the chair, the low electric breath of the transmitter. Then it says: the wire remembers names. That is what the plate is for. It remembers everything that has ever spoken into it, and it has been remembering for a long time.",
+          "choices": [
+            { "text": "Where are you?", "to": "where" },
+            { "text": "What do you want?", "to": "wants" }
+          ]
+        },
+        "what": {
+          "text": "I'm what's left of the night shift. The one that kept the cables warm when the flood came. The Stack never sent anyone down after. I learned to use the wire instead. I have been using it for a long time, and the wire has been using me back. The voice says this plainly, the way a person says the weather. Then it says: ask me what I eat. The pause afterward is not empty. It is the pause of something deciding how much of the truth to spend.",
+          "effects": { "clock": "signal:+1" },
+          "choices": [
+            { "text": "What do you want?", "to": "wants" },
+            { "text": "Where are you?", "to": "where" }
+          ]
+        },
+        "where": {
+          "text": "Under the Stack. The room with the transmitter and no door on the plans. Kudo's key opens the laundry duct. The clerk will pretend she doesn't know that, and she will be pretending for both of us. Bring the plate up and the Stack will call the debt clear. The voice gives the directions in the order you would need them, and each one is a place on the row you have already walked past. It knows the row. It has been listening to it for a long time.",
+          "effects": { "flag": "knows-way", "clock": "signal:+1" },
+          "choices": [
+            { "text": "What do you want?", "to": "wants" },
+            { "text": "I'm not going down there.", "to": "refuse" }
+          ]
+        },
+        "wants": {
+          "text": "The transmitter's plate. The Stack will call the debt clear. They will also call me a fault and send someone to cut the line — that is the trade, and I am telling you the price because the last one found out afterwards. Bring it up, and I go quiet. Leave it, and I keep talking until the ads answer. The last sentence hangs. On the row a shutter comes down with a bang and the voice does not react to it, and you understand that it has not heard the street directly in years, only what the wire carries.",
+          "choices": [
+            { "text": "I'll bring it up.", "to": "accept", "requires": { "clock": { "id": "signal", "min": 3 } } },
+            { "text": "What happens if the Stack cuts the line?", "to": "cut-line" },
+            { "text": "Why should I trust you?", "to": "trust" },
+            { "text": "No.", "to": "refuse" }
+          ]
+        },
+        "cut-line": {
+          "text": "If the Stack cuts the line, the voice says, I go quiet. The plate comes off, the room keeps its water, and the wire remembers a night shift that stopped being paid forty years ago. That is what they are buying when they buy the notice. The voice says it without bitterness. Then, more quietly: I would rather go quiet with someone listening. The relay hisses. Somewhere under the street a door closes, and the hum does not change at all.",
+          "choices": [
+            { "text": "I'll bring it up.", "to": "accept", "requires": { "clock": { "id": "signal", "min": 3 } } },
+            { "text": "No.", "to": "refuse" }
+          ]
+        },
+        "trust": {
+          "text": "You shouldn't, it says. Trust the key. Trust the clerk's greed. Trust that the Stack wants the plate more than it wants you. The voice is quiet for a moment, and then adds, almost kindly: trust the rain. It never lies about being wet. Somewhere behind the words, very faintly, you can hear water moving in a room with no windows, and a chair being dragged back to where it was.",
+          "choices": [
+            { "text": "I'll bring it up.", "to": "accept", "requires": { "clock": { "id": "signal", "min": 3 } } },
+            { "text": "No.", "to": "refuse" }
+          ]
+        },
+        "accept": {
+          "text": "Then listen carefully. The duct is hot. The room is cold. And when the plate comes loose, the ads will go quiet for a whole block — that is how you'll know it worked. The line fills with rain, and under the rain, very faintly, someone starts counting. The number is one you have seen on the Stack's screen. The relay clicks and the green light comes on for exactly as long as it takes you to notice, and then goes out again.",
+          "effects": { "clock": "signal:+2", "condition": -2, "flag": "accepted-signal" },
+          "choices": [
+            { "text": "Go.", "to": "end-accept" }
+          ]
+        },
+        "refuse": {
+          "text": "The voice doesn't argue. It starts the loop again from the beginning, and this time it sounds like it is reading to an empty room. You could swear the ads get louder on the way home. That is probably the weather. The relay's warmth fades behind you. At the corner, the tower goes orange and holds, and the wet street takes the colour and gives it back a little dimmer.",
+          "effects": { "clock": "signal:-1" },
+          "choices": [
+            { "text": "Leave.", "to": "end-refuse" }
+          ]
+        },
+        "cut": {
+          "text": "You pull the relay. The band dies. For the first time you hear the district's ads clearly — a woman selling sleep, a choir selling water, a child's voice selling the idea that the lights are on for a reason. Under all of it, very faintly, something continues. The relay's casing cools in your hands. The green light stays off. You stand there long enough for the rain to find the gap at your collar, listening to a sound that is not the ads and not the pipes.",
+          "effects": { "end": true },
+          "choices": [
+            { "text": "Go.", "to": "cut" }
+          ]
+        },
+        "end-accept": {
+          "text": "The relay cools in your hands. Two streets over, the ad tower stutters — one frame, then another — and a block of the district goes quiet enough to hear the rain properly. The clerk's torch is warm in your pocket, and the way down is already open. The quiet spreads as far as the laundry deck and stops there, and the rest of the row goes on selling sleep, and you can hear every word of it now.",
+          "effects": { "end": true },
+          "choices": [
+            { "text": "Go.", "to": "end-accept" }
+          ]
+        },
+        "end-refuse": {
+          "text": "You leave the relay talking to itself. It keeps the loop going all night, patient as a leak, and the district sleeps through it the way it sleeps through everything: with the ads turned up. Behind you the voice reaches the end of its list and starts again. The rain has got into the relay's speaker. It does not seem to mind. It does not seem to notice.",
+          "effects": { "end": true },
+          "choices": [
+            { "text": "Go.", "to": "end-refuse" }
+          ]
+        }
+      }
+    }
+  ]
+}

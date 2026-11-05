@@ -254,3 +254,37 @@ content, then gets recorded here. Every dependency records what it replaced.
 - **The UI has not been visually reviewed.** Behaviour, text and state were checked; no
   screenshot was taken, so layout at the target 480x270 and the panel's legibility on a
   narrow viewport remain unverified.
+
+## M6 — Dialogue and story threads
+
+- **Story is data, discovered at build time.** Every `src/content/district-01/dialogue/*.json`
+  file is pulled in with `import.meta.glob(..., { eager: true })`, so adding a thread is adding a
+  file. Writing, rewriting or removing dialogue never touches a `.ts` file; only new mechanics do.
+- **The schema rejects what a writer can break without noticing.** `parseDialogueFile` fails with a
+  path-named error when a `to` names a missing node, a graph id is duplicated, a node has no way
+  out, or every exit is conditional (which could strand the player with nothing to pick). Graph
+  references that cross files — location, clock and drive ids — are checked by the director when
+  it is constructed, because the schema only sees one file.
+- **Effects apply on entry, once.** A node's effects run when the session enters it, not when the
+  node is rendered, so restoring a save re-enters the node without paying twice. Nodes marked
+  `once` are recorded as `graphId/nodeId` in a `seen` set, which is what choices gate on.
+- **Save state is plain data.** `DialogueSave` carries the graph, current node, seen set, flags and
+  finished threads. Restoring a mid-conversation save resumes on the exact node with the same
+  choices and no repeated effects.
+- **Portraits are procedural.** `drawPortrait` paints five 16x16 faces from the sprite palette at
+  1x, and the UI scales the canvas with nearest filtering. Forty lines of canvas code beat a
+  portrait pipeline for five speakers.
+- **Keyboard only, with a typewriter.** Choices appear only after the line is fully revealed, `1-9`
+  picks, any other key skips the reveal, and `Esc` always leaves, even mid-sentence. The closing
+  line still gets read: the first `Space` finishes it, the second dismisses the box.
+- **A conversation blocks movement** through the same zero-input path as the slot panel, and the
+  dialogue key handler runs before the panel handler so keys cannot leak into it.
+- **Three threads, all authored in JSON.** Kudo's late shift, the Stack clerk's debt and the Signal
+  under the relay: 5,163 words of prose and choice text, all reachable from the twelve locations.
+  The Signal's thread stays hidden until the `signal` clock reaches 1, so the gating is exercised
+  by real content rather than only by tests.
+- **Verified with real key events in the browser:** the hint offered `[T] Talk to Kudo` beside
+  `[E]`, `T` opened the thread, a numbered choice moved to the next node, the panel blocked
+  movement entirely (0.000 m over 40 steps) until `Esc` closed it, a mid-thread save restored on
+  the same node, the signal thread appeared only after the clock advanced, and the ending line
+  remained on screen until the second `Space`. 33 unit tests pass, including the word floor.

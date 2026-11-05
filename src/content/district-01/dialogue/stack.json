@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "graphs": [
+    {
+      "id": "stack-debt",
+      "title": "What the Stack Knows",
+      "speaker": "Stack clerk",
+      "portrait": "stack",
+      "location": "sleep-stack",
+      "requires": null,
+      "start": "start",
+      "nodes": {
+        "start": {
+          "text": "The Sleep Stack doesn't have a lobby. It has a window, a woman behind the window, and a screen that has been counting something for longer than you've been alive. Cots are four, she says. Debt is four. You're carrying both, and the rain is getting in. Which one are we talking about? Rain runs off the awning behind you and down the steps where somebody has cut a channel into the concrete. The window is thick and yellowed, and the clerk behind it types without looking at her hands, and the screen turns its number over and begins again.",
+          "choices": [
+            { "text": "Who are you counting for?", "to": "clerk" },
+            { "text": "The debt.", "to": "pay", "requires": { "cred": 4 } },
+            { "text": "The noise under the floor.", "to": "tunnels" },
+            { "text": "A cot.", "to": "cot" }
+          ]
+        },
+        "clerk": {
+          "text": "Her name badge says ORLA and the badge has been written over twice. She has worked the window long enough to know the debt before you tell her, and long enough to know better than to say so. She keeps a cup of something behind the glass that has stopped steaming. Ask her a question and she answers it exactly once, at the price she thinks it is worth, and then she goes back to typing. The screen behind her turns over its number and starts again, and she does not look at it.",
+          "choices": [
+            { "text": "A cot.", "to": "cot" },
+            { "text": "The debt.", "to": "pay", "requires": { "cred": 4 } }
+          ]
+        },
+        "cot": {
+          "text": "That's the spirit, she says, without smiling. Cot nine. If you're not out by the shift bell, you're rent. She prints a slip with a number on it and a barcode that looks like a face. The rain follows you as far as the door and then thinks better of it. The door is heavier than it looks and it closes with a hiss, and the corridor beyond smells of hot dust and wet coats, and every cot between here and nine has a screen above it counting down to its own particular morning.",
+          "effects": { "condition": 1 },
+          "choices": [
+            { "text": "Take cot nine.", "to": "cot-nine" },
+            { "text": "Ask about the tunnels.", "to": "tunnels" }
+          ]
+        },
+        "cot-nine": {
+          "text": "The cot is a shelf with a blanket. Above it, the ceiling has a water stain shaped exactly like the district, with one line running off the edge toward the relay row. You sleep, and the Stack hums, and the hum has words in it if you don't listen too hard. The blanket is singed at one corner. The cot above yours has a name scraped into the frame, four letters, then a fifth that someone has tried to scratch out. The humming gets louder when the lights go down and quieter when the screen ticks.",
+          "effects": { "energy": 1 },
+          "choices": [
+            { "text": "Sleep.", "to": "cot-end" },
+            { "text": "Look at the stain.", "to": "cot-ceiling" },
+            { "text": "Listen to cot eight.", "to": "neighbour" }
+          ]
+        },
+        "neighbour": {
+          "text": "The person in cot eight is not asleep. They have the blanket pulled up to their chin and their eyes are open, and they are listening to the hum with the concentration of someone following a conversation in another room. When you move, they say, without turning: don't answer it in your own name. Then they close their eyes. The screen above their cot counts down to a morning that is sooner than yours, and they have not paid for it, and nobody has come to take it away.",
+          "choices": [
+            { "text": "Sleep.", "to": "cot-end" },
+            { "text": "Go and look at the tunnels.", "to": "tunnels" }
+          ]
+        },
+        "cot-ceiling": {
+          "text": "The line runs under every block and ends at a room that isn't drawn on the map. You have seen that line before, on a job notice, in Kudo's handwriting. The hum gets a little clearer, the way a voice does when you stop pretending it's the pipes. You could follow it. The corridor outside is dark enough that the clerk won't see you go, and the door at the end has a laundry sign half hanging off its screws.",
+          "effects": { "clock": "signal:+1" },
+          "choices": [
+            { "text": "Sleep.", "to": "cot-end" },
+            { "text": "Follow the hum.", "to": "hum" }
+          ]
+        },
+        "hum": {
+          "text": "Under the cot frames, under the corridor, under the whole stack of sleeping people, the hum holds one note and then moves to another. It is not a machine note. It has the shape of a sentence with the words taken out, and when the lights dim it gets a little closer to having words. You put your ear to the wall and the wall is warm. The paint over the conduit has bubbled in a line that runs down toward the laundry deck.",
+          "choices": [
+            { "text": "Sleep.", "to": "cot-end" },
+            { "text": "Ask the clerk about the laundry deck.", "to": "tunnels" }
+          ]
+        },
+        "cot-end": {
+          "text": "The shift bell comes too soon. The clerk is still awake when you hand back the blanket. She doesn't ask if you slept, which is the closest thing this building has to manners. The corridor has filled with people who are leaving early to get a seat on the van. Somebody is arguing about a debt. The screen above the window has counted up to a number that looks almost familiar, and the clerk wipes it with her thumb before you can read it.",
+          "choices": [
+            { "text": "Pay the debt.", "to": "pay", "requires": { "cred": 4 } },
+            { "text": "Leave.", "to": "end-warm" }
+          ]
+        },
+        "tunnels": {
+          "text": "Everyone wants to talk about the tunnels, she says. Nobody wants to pay for the cable they're chewing. She turns the screen around. A maintenance map, forty years old, one line glowing where the Stack has been losing power every third night. Something down there is drawing off us. The map is more gaps than lines. One of the gaps has been filled in by hand, in ink, and the ink is a different age from the rest. She says the Stack loses the relay row first, then the stairs, then the window, in that order, every third night, and that the order never changes.",
+          "choices": [
+            { "text": "Show me the maintenance log.", "to": "log" },
+            { "text": "What cable?", "to": "cable" },
+            { "text": "Fine. The debt.", "to": "pay", "requires": { "cred": 4 } }
+          ]
+        },
+        "log": {
+          "text": "The maintenance log is a plastic tablet with a cracked screen and forty years of entries. Most of them are one line. The last page has three: a date, a reading, and a name. The reading is the same number repeated for eleven days, and then the writing stops. The clerk says the Stack kept paying the engineer for two months after the entry stopped, because the paperwork was easier than the alternative, and the screen behind her turns over its number as if it had been listening.",
+          "choices": [
+            { "text": "What cable?", "to": "cable" },
+            { "text": "Fine. The debt.", "to": "pay", "requires": { "cred": 4 } }
+          ]
+        },
+        "cable": {
+          "text": "The engineer who went down to find it didn't come back up. The notice is already typed and waiting for a date. The clerk says this the way she says the price of a cot: a fact with a number attached, no weather in her voice at all. The notice sits in a tray on the counter. Somebody has already filled in the engineer's name and left the date blank. The clerk turns the tray around so you can read the name, and watches you read it, and her face does not change in any way you can use.",
+          "effects": { "clock": "signal:+1" },
+          "choices": [
+            { "text": "I'll find it.", "to": "deal" },
+            { "text": "Not my problem.", "to": "end-cold" }
+          ]
+        },
+        "deal": {
+          "text": "Find it and the debt is clear. Not reduced — clear. Bring me the transmitter's plate and we'll call the account settled. She pushes a torch across the counter, then takes it back and pushes two, which is either generosity or a comment on your chances. The torches are cold from the drawer and one of them flickers. She says the plate is brass and the size of a hand, and that it will be warm, and then she says the last thing as though it were an afterthought: if it speaks to you, don't answer it in your own name.",
+          "effects": { "flag": "stack-deal" },
+          "choices": [
+            { "text": "Deal.", "to": "deal-taken" },
+            { "text": "What happened to the engineer?", "to": "engineer" }
+          ]
+        },
+        "engineer": {
+          "text": "She asked the same question, the clerk says. Then she took the torch. The screen ticks over to a new number while you decide whether that was an answer. There is a photograph taped inside the drawer, turned so only the clerk can see it, and she closes the drawer without looking down. The rain has started again on the window. Somewhere above, a cot frame creaks, and the creak goes on longer than a body turning over should.",
+          "choices": [
+            { "text": "Deal.", "to": "deal-taken" },
+            { "text": "Leave.", "to": "end-cold" }
+          ]
+        },
+        "deal-taken": {
+          "text": "You sign with a thumbprint the screen reads twice. The clerk files it under a name that isn't yours, which is how you know she has done this before, and the Stack's hum changes pitch, very slightly, like something downstairs has noticed the paperwork. She tears the slip in half and keeps one half. The other half goes into your hand, warm from the printer, with the debt amount gone and an address on the relay row printed underneath in small, patient type.",
+          "effects": { "clock": "vent-debt:+1", "clock": "stack-favour:+2" },
+          "choices": [
+            { "text": "Go.", "to": "end-deal" }
+          ]
+        },
+        "pay": {
+          "text": "Four coins go into the slot. The screen subtracts one segment and prints a receipt you can't read in the dark. The clerk tears it off, glances at it, and puts it in a drawer with a hundred others exactly like it. She counts the coins again after you have paid, not because she doubts you, but because that is what the drawer is for. The window's yellow light makes the rain on the glass look like something moving behind it.",
+          "effects": { "cred": -4, "clock": "vent-debt:+1" },
+          "choices": [
+            { "text": "Ask about the tunnels.", "to": "tunnels" },
+            { "text": "Go.", "to": "end-paid" }
+          ]
+        },
+        "end-paid": {
+          "text": "The door lets you out into a street that has somehow got wetter. The Stack's window glows behind you, counting, and the count is not in your favour, but it is smaller than it was. The awning drips on the step where somebody cut the channel. Across the street the ad tower goes orange, then blue, and a man with no coat on is standing under it with his face turned up, waiting for the colour to come back around.",
+          "effects": { "end": true },
+          "choices": [
+            { "text": "Go.", "to": "end-paid" }
+          ]
+        },
+        "end-warm": {
+          "text": "You leave with the blanket's warmth still in your coat and the clerk's number still in your file. Neither of those things is yours, exactly, but only one of them will follow you. Behind the window the screen has already found someone else to count. The corridor door hisses shut. The rain has thinned to a mist that hangs under the lamps and makes the whole row look like it is standing in its own steam.",
+          "effects": { "end": true },
+          "choices": [
+            { "text": "Go.", "to": "end-warm" }
+          ]
+        },
+        "end-cold": {
+          "text": "Then we're done, she says, and the window closes with a sound like a screen going to sleep. The rain takes you back. Somewhere below the pavement, the cable keeps losing power to something patient. The step is slick and you go down it slowly. The ad tower across the street is selling heat, in a voice like a woman who has never been cold, and the queue for the van is already longer than it was when you went in.",
+          "effects": { "end": true },
+          "choices": [
+            { "text": "Go.", "to": "end-cold" }
+          ]
+        },
+        "end-deal": {
+          "text": "Outside, the two torches weigh less than they should. The relay row is three streets over and the ads above it are selling a documentary about the flood, shot entirely in the tunnels, narrated by someone who has clearly never been down there. The slip with the address is warm in your pocket. One of the torches is already flickering. Under the pavement, faint and patient, the cable keeps losing its power to the same small room.",
+          "effects": { "end": true },
+          "choices": [
+            { "text": "Go.", "to": "end-deal" }
+          ]
+        }
+      }
+    }
+  ]
+}

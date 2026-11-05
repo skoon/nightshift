@@ -12,6 +12,7 @@ import type { DistrictAudit, SeedAudit } from './DistrictAudit'
 import type { FrameBudget } from './FrameBudget'
 import type { PerfHUD } from './PerfHUD'
 import type { StressTest } from './StressTest'
+import type { DialogueDirector } from '../narrative/DialogueGraph'
 import type { Renderer } from '../render/Renderer'
 import type { Simulation } from '../sim/Simulation'
 import type { District } from '../world/Block'
@@ -27,6 +28,7 @@ export interface DebugHandles {
   bus: EventBus<GameEvents>
   input: Input
   sim: Simulation
+  dialogue: DialogueDirector
   /** Null in bench mode, where no district was generated. */
   getDistrict: () => District | null
   loadDistrict: (seed: number) => District

@@ -34,6 +34,9 @@ export interface GameEvents {
   'clock:filled': { id: string }
   'drive:completed': { id: string }
   'slot:resolved': { slotId: string; location: string; band: Band; text: string; applied: ResourceDelta }
+  'dialogue:start': { graphId: string; title: string }
+  'dialogue:node': { graphId: string; nodeId: string; speaker: string; portrait: string; text: string }
+  'dialogue:end': { graphId: string }
   'run:ended': { cycle: number; reason: 'condition' }
 }
 

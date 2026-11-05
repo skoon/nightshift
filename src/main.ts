@@ -22,8 +22,11 @@ import { PerfHUD } from './debug/PerfHUD'
 import { StressTest } from './debug/StressTest'
 import { Renderer } from './render/Renderer'
 import { totalTextureBytes } from './render/TextureRegistry'
+import { DialogueDirector } from './narrative/DialogueGraph'
+import { parseDialogueFile } from './narrative/DialogueSchema'
 import { Simulation } from './sim/Simulation'
 import type { LocationDefinition } from './sim/Slots'
+import { DialogueView } from './ui/DialogueView'
 import { CycleView } from './ui/CycleView'
 import { HUD } from './ui/HUD'
 import { SlotPanel } from './ui/SlotPanel'
@@ -90,6 +93,12 @@ function bootstrap(): void {
       `cred ${sim.resources.cred}, ${sim.drives.list().length} drives`,
   )
 
+  // Story is discovered from disk, so a new thread is a new JSON file and no
+  // TypeScript change at all.
+  const dialogueGraphs = Object.entries(
+    import.meta.glob<{ default: unknown }>('./content/district-01/dialogue/*.json', { eager: true }),
+  ).flatMap(([path, module]) => parseDialogueFile(module.default, path).graphs)
+
   let district: District | null = null
   let player: Player | null = null
   let activeInterior: InteriorScene | null = null
@@ -113,7 +122,18 @@ function bootstrap(): void {
   })
   new HUD(sim)
 
+  const dialogue = new DialogueDirector(
+    bus,
+    sim.resources,
+    sim.clocks,
+    sim.drives,
+    dialogueGraphs,
+    new Set(sim.locations.map((location) => location.id)),
+  )
+  const dialogueView = new DialogueView(dialogue)
+
   let nearbyLocation: LocationDefinition | null = null
+  let talkGraphId: string | null = null
   const locationByPlot = new Map(sim.locations.map((location) => [location.plot, location]))
 
   const refreshNearby = (): void => {
@@ -133,9 +153,19 @@ function bootstrap(): void {
         }
       }
     }
-    if (found?.id === nearbyLocation?.id) return
-    nearbyLocation = found
-    cycleView.setNearby(found === null ? null : found.name)
+    if (found?.id !== nearbyLocation?.id) {
+      nearbyLocation = found
+      cycleView.setNearby(found === null ? null : found.name)
+    }
+
+    // Re-checked every step, because a slot can unlock a thread while the
+    // player is standing still in front of it.
+    const talk = nearbyLocation === null ? null : dialogue.availableAt(nearbyLocation.id)
+    const talkId = talk === null ? null : talk.id
+    if (talkId !== talkGraphId) {
+      talkGraphId = talkId
+      cycleView.setTalk(talk === null ? null : talk.speaker)
+    }
   }
 
   const followPlayer = (): void => {
@@ -267,9 +297,24 @@ function bootstrap(): void {
 
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return
+    if (dialogueView.isOpen) {
+      dialogueView.handleKey(event.code)
+      event.preventDefault()
+      return
+    }
     if (panel.isOpen) {
       panel.handleKey(event.code)
       event.preventDefault()
+      return
+    }
+    if (event.code === 'KeyT') {
+      if (nearbyLocation !== null && dialogue.active === null) {
+        const graph = dialogue.availableAt(nearbyLocation.id)
+        if (graph !== null) {
+          dialogueView.show(dialogue.start(graph.id))
+          event.preventDefault()
+        }
+      }
       return
     }
     if (event.code === 'KeyE') {
@@ -302,7 +347,7 @@ function bootstrap(): void {
     SIM_STEP_SECONDS,
     (step) => {
       if (player !== null) {
-        player.update(step, panel.isOpen ? ZERO_INPUT : input.sample(), basis)
+        player.update(step, panel.isOpen || dialogueView.isOpen ? ZERO_INPUT : input.sample(), basis)
         updateTriggers()
         followPlayer()
         refreshNearby()
@@ -349,6 +394,7 @@ function bootstrap(): void {
       bus,
       input,
       sim,
+      dialogue,
       getDistrict: () => district,
       loadDistrict,
       auditSeeds: (seeds: readonly number[] = AUDIT_SEEDS) => auditSeeds(seeds),
