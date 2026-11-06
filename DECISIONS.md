@@ -286,5 +286,54 @@ content, then gets recorded here. Every dependency records what it replaced.
 - **Verified with real key events in the browser:** the hint offered `[T] Talk to Kudo` beside
   `[E]`, `T` opened the thread, a numbered choice moved to the next node, the panel blocked
   movement entirely (0.000 m over 40 steps) until `Esc` closed it, a mid-thread save restored on
-  the same node, the signal thread appeared only after the clock advanced, and the ending line
+  the same node, the  signal thread appeared only after the clock advanced, and the ending line
   remained on screen until the second `Space`. 33 unit tests pass, including the word floor.
+
+## M7 — Ambient LLM layer
+
+- **The static table is the layer; the network is the extra.** `barks.json` carries thirty
+  authored lines, eight speakers, four times of day and four moods. The pool is filled from that
+  file before the first frame, so a blocked endpoint, a bad key or an unplugged cable leaves the
+  street exactly as authored rather than silent. The LLM layer can add lines; it can never take
+  any away.
+- **No key can reach the browser, and a static deploy has no proxy.** A browser-held key is a
+  published key, and the M9 build is plain files, so live barks run through the separate loopback
+  process in `scripts/bark-proxy.mjs`. It uses only `fetch`, is never bundled, and is optional:
+  the cost is one command (`npm run bark-proxy`) before live lines appear in development; the
+  gain is that the deployed build has no credential to leak and still plays in full.
+- **The client owns every cap, and counts attempts rather than successes.** One load batch per
+  district (sent by the picker), refills only when the pool is below ten and at least five cycles
+  have passed since the last batch, eight batches per session, one request in flight, a four-
+  second abort, and a cache keyed by mood, time and speaker sample — all derived from the seed and
+  cycle, so the same district asks the same prompt and a reload is free. A failed request spends
+  budget, because the ceiling is about calls made, not lines received.
+- **Defence is in the parser, not in hope.** The reply may be `{ "barks": [...] }` or a bare
+  array; every entry must name a speaker the prompt asked for, fit an 8-180 character window,
+  collapse whitespace, avoid digits and mechanical vocabulary, and not repeat a line already in
+  the batch. Everything else is dropped, and an empty result is an ordinary failure value. The
+  same `sanitizeBarkText` holds `barks.json` to the rule, so the authored file cannot smuggle
+  mechanics either — a bark that says "cred" is rejected in content just as hard as in a reply.
+- **Ambient is asynchronous by construction.** `onDistrictLoad` and `onCycleAdvanced` await only
+  themselves; the game loop calls `update(step)` and never awaits the network. The only
+  main-thread work a reply causes is cleaning the batch and prepending it to the pool, which
+  measured under a millisecond for the five-line test batch. It is not a full frame-time study.
+- **Barks are overheard, not spoken by an NPC.** The district has no visible pedestrians, so a
+  line appears in the lower-left as a fragment with a speaker label, fades after 6.5 seconds, and
+  is suppressed indoors, during dialogue and while a slot panel is open. It is one DOM node and
+  costs no draw calls; the text only changes when a bark changes.
+- **`src/ui/AmbientView.ts`, `scripts/bark-proxy.mjs` and `src/narrative/Ambient.ts` are
+  additions to the §3 tree.** `Ambient.ts` and `LLMClient.ts` are the two named files; the view
+  follows the same DOM rule as the rest of the UI, and the proxy is development-only code that
+  never enters the build. No SDK was added: the proxy speaks the Messages API with one `fetch`,
+  the client speaks to the proxy with another, and the bundle cost is zero.
+- **Tests became awaitable.** M7 has to assert on promises (timeouts, in-flight refusal,
+  malformed bodies), so the harness now accepts a test that returns a promise and the runner
+  awaits each file in order. The simulation tests stay synchronous; a timing bug cannot make
+  them pass.
+- **Verified with the endpoint both up and down.** With the fake proxy running, a district load
+  returned five lines, the pool went from thirty to thirty-five, one forced bark showed a
+  network line in the DOM, and draining the pool to nine plus advancing a cycle produced one
+  refill (two requests, ten lines delivered, merge measured at 0 ms). Then the proxy was killed,
+  the page reloaded, and the same page reported one failed request (`Failed to fetch`), no lines
+  delivered, a pool of thirty, and a forced bark from `barks.json` in the DOM — with no frame
+  budget metric flagged at any point.

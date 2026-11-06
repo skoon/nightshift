@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "archetypes": [
+    "courier",
+    "noodle-cook",
+    "off-shift clerk",
+    "vent-diver",
+    "ad-tech",
+    "bouncer",
+    "medic",
+    "scavenger"
+  ],
+  "times": ["late evening", "deep night", "the small hours", "false dawn"],
+  "moods": [
+    "cold rain on hot vents",
+    "sodium haze over wet asphalt",
+    "a billboard sky gone magenta",
+    "steam and diesel behind the market"
+  ],
+  "fallbacks": [
+    { "archetype": "courier", "text": "Move, move. The lift on Ninth only waits if you are already inside it." },
+    { "archetype": "courier", "text": "Package says fragile. Everything down here says fragile." },
+    { "archetype": "noodle-cook", "text": "Broth has been on since the rain started. That is not a complaint." },
+    { "archetype": "noodle-cook", "text": "You want the red oil. Everyone says they want the red oil. Nobody wants the red oil." },
+    { "archetype": "off-shift clerk", "text": "The tower lights stay on all night. Nobody is in there. That is the whole point." },
+    { "archetype": "off-shift clerk", "text": "I get off at six and the adverts still know my name by seven." },
+    { "archetype": "vent-diver", "text": "Something breathes down there. Probably the building. Probably." },
+    { "archetype": "vent-diver", "text": "Do not stand over the grate when the pressure drops. That is all I am saying." },
+    { "archetype": "ad-tech", "text": "The new sign reads your face, and then it reads your face again." },
+    { "archetype": "ad-tech", "text": "They measure attention in tenths of a second now. I measure my shift in cigarettes." },
+    { "archetype": "bouncer", "text": "No, the queue is not moving. The queue is a lifestyle." },
+    { "archetype": "bouncer", "text": "Rain is free. Standing under the awning is not." },
+    { "archetype": "medic", "text": "You are bleeding on the pavement. That is not a diagnosis, it is an observation." },
+    { "archetype": "medic", "text": "Clinic is shut. Has been shut for two years. The light is just cheaper than a sign." },
+    { "archetype": "scavenger", "text": "Found a whole mattress. Springs intact. It is a good night." },
+    { "archetype": "scavenger", "text": "Half these crates are empty. The other half are full of someone else's plans." },
+    { "archetype": "courier", "text": "The rain gets in the seams. I keep the top bag for things that cannot take it." },
+    { "archetype": "noodle-cook", "text": "Sit if you are sitting. The stools are bolted down, do not steal one." },
+    { "archetype": "off-shift clerk", "text": "Human resources is a room with no windows and a very good coffee machine." },
+    { "archetype": "ad-tech", "text": "Half the billboards are dead pixels. Somebody still gets paid for them." },
+    { "archetype": "vent-diver", "text": "Union says two crews. Union has been one crew since spring." },
+    { "archetype": "bouncer", "text": "If the door opens for you, it is not because I like your coat." },
+    { "archetype": "medic", "text": "Nosebleed? Sit forward. No, forward. The other forward." },
+    { "archetype": "scavenger", "text": "The good dumpster is behind the pharmacy. Use the narrow alley, not the lit one." },
+    { "archetype": "courier", "text": "Every address down here is a loading bay with a story attached." },
+    { "archetype": "noodle-cook", "text": "Last bowl goes to whoever is still standing. Rules are rules." },
+    { "archetype": "off-shift clerk", "text": "I take the long way home now. The short way goes through an advertisement." },
+    { "archetype": "bouncer", "text": "Everybody is somebody's regular. Even the guy who just stands there." },
+    { "archetype": "ad-tech", "text": "Weather is sponsored tonight. Rain with a logo in it." },
+    { "archetype": "vent-diver", "text": "Listen. Hear that? That is the building settling. Or counting." }
+  ]
+}

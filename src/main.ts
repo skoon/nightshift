@@ -10,6 +10,7 @@
 import { Color } from 'three'
 import balanceJson from './content/balance.json'
 import slotsJson from './content/district-01/slots.json'
+import barksJson from './content/district-01/barks.json'
 import drivesJson from './content/drives.json'
 import { EventBus, type GameEvents } from './core/EventBus'
 import { Input, type MoveInput } from './core/Input'
@@ -22,10 +23,14 @@ import { PerfHUD } from './debug/PerfHUD'
 import { StressTest } from './debug/StressTest'
 import { Renderer } from './render/Renderer'
 import { totalTextureBytes } from './render/TextureRegistry'
+import { Ambient, parseBarkContent } from './narrative/Ambient'
 import { DialogueDirector } from './narrative/DialogueGraph'
 import { parseDialogueFile } from './narrative/DialogueSchema'
+import { LLMClient } from './narrative/LLMClient'
+import { Random } from './sim/Random'
 import { Simulation } from './sim/Simulation'
 import type { LocationDefinition } from './sim/Slots'
+import { AmbientView } from './ui/AmbientView'
 import { DialogueView } from './ui/DialogueView'
 import { CycleView } from './ui/CycleView'
 import { HUD } from './ui/HUD'
@@ -72,6 +77,12 @@ function seedFromUrl(params: URLSearchParams): number {
   if (raw === null) return DEFAULT_SEED
   const parsed = Number.parseInt(raw, 10)
   return Number.isFinite(parsed) ? parsed : DEFAULT_SEED
+}
+
+/** Empty or absent env means same-origin; a static host simply 404s and falls back. */
+function barkEndpoint(): string {
+  const configured: unknown = import.meta.env.VITE_BARK_ENDPOINT
+  return typeof configured === 'string' && configured.trim().length > 0 ? configured.trim() : '/api/barks'
 }
 
 function bootstrap(): void {
@@ -131,6 +142,16 @@ function bootstrap(): void {
     new Set(sim.locations.map((location) => location.id)),
   )
   const dialogueView = new DialogueView(dialogue)
+
+  // The pool is filled from barks.json before the first frame, so ambient
+  // chatter exists whether or not the optional proxy ever answers.
+  const ambientView = new AmbientView()
+  const ambient = new Ambient({
+    client: new LLMClient({ endpoint: barkEndpoint() }),
+    content: parseBarkContent(barksJson),
+    random: new Random(DEFAULT_SEED ^ 0x5bd1e995),
+    onBark: (bark) => ambientView.show(bark),
+  })
 
   let nearbyLocation: LocationDefinition | null = null
   let talkGraphId: string | null = null
@@ -275,6 +296,7 @@ function bootstrap(): void {
         `${generated.lamps.length} lamps, ${generated.repairs} repairs`,
     )
     refreshNearby()
+    void ambient.onDistrictLoad(seed, sim.cycle.index)
     return generated
   }
 
@@ -335,7 +357,9 @@ function bootstrap(): void {
     }
     if (event.code === 'Space') {
       if (sim.cycle.phase === 'active' || sim.cycle.phase === 'ready') {
-        cycleView.showUpkeep(sim.endCycle())
+        const upkeep = sim.endCycle()
+        cycleView.showUpkeep(upkeep)
+        void ambient.onCycleAdvanced(upkeep.cycle)
         event.preventDefault()
       }
     }
@@ -348,6 +372,8 @@ function bootstrap(): void {
     (step) => {
       if (player !== null) {
         player.update(step, panel.isOpen || dialogueView.isOpen ? ZERO_INPUT : input.sample(), basis)
+        ambient.setPaused(panel.isOpen || dialogueView.isOpen || activeInterior !== null)
+        ambient.update(step)
         updateTriggers()
         followPlayer()
         refreshNearby()
@@ -395,6 +421,7 @@ function bootstrap(): void {
       input,
       sim,
       dialogue,
+      ambient,
       getDistrict: () => district,
       loadDistrict,
       auditSeeds: (seeds: readonly number[] = AUDIT_SEEDS) => auditSeeds(seeds),

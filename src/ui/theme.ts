@@ -68,6 +68,30 @@ export const UI_STYLE = `
 #ns-message.positive { border-left-color: #2ee6d6; }
 #ns-message.neutral { border-left-color: #ffb347; }
 #ns-message.negative { border-left-color: #c14b7a; color: #c14b7a; }
+#ns-bark {
+  position: fixed;
+  left: 10px; bottom: 34px;
+  z-index: 14;
+  max-width: min(340px, 58vw);
+  padding-left: 8px;
+  border-left: 1px solid #2a3746;
+  font: 10px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  letter-spacing: 0.05em;
+  opacity: 0;
+  transition: opacity 420ms linear;
+  pointer-events: none;
+  user-select: none;
+}
+#ns-bark.visible { opacity: 1; }
+#ns-bark .who {
+  display: block;
+  margin-bottom: 2px;
+  color: #5a6f85;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#ns-bark .line { color: #b9cbd8; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); }
 #ns-panel {
   position: fixed;
   left: 50%; top: 50%; transform: translate(-50%, -50%);
