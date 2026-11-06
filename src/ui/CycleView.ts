@@ -51,7 +51,7 @@ export class CycleView {
   }
 
   showRoll(cycle: number, poolSize: number): void {
-    this.show(`Cycle ${cycle} opens \u00b7 ${poolSize} dice`, 'neutral')
+    this.show(`Cycle ${cycle}/${this.sim.maxCycles} opens \u00b7 ${poolSize} dice`, 'neutral')
   }
 
   showOutcome(resolution: SlotResolution): void {
@@ -89,16 +89,19 @@ export class CycleView {
     }, MESSAGE_MS)
   }
 
-  private refresh(): void {
+  refresh(): void {
     const snapshot = this.sim.snapshot
     const phase = snapshot.phase
 
-    if (phase === 'ended' && snapshot.ended) {
+    if (snapshot.ended) {
       this.hint.textContent = 'Run over \u00b7 reload to start again'
       return
     }
     if (phase === 'idle' || phase === 'ended') {
-      this.hint.textContent = `[R] Roll for cycle ${snapshot.cycle + 1}`
+      this.hint.textContent =
+        snapshot.cycle >= this.sim.maxCycles
+          ? 'The shift is over \u00b7 reload to start again'
+          : `[R] Roll for cycle ${snapshot.cycle + 1}/${this.sim.maxCycles}`
       return
     }
     if (phase === 'ready') {

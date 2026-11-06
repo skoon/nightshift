@@ -54,6 +54,11 @@ export class Drives {
     return this.completed.has(id)
   }
 
+  /** Clears completion marks so a restored run can re-derive them from clocks. */
+  reset(): void {
+    this.completed.clear()
+  }
+
   /** Emits `drive:completed` for drives that finished since the last call. */
   evaluate(): readonly string[] {
     const newlyCompleted: string[] = []

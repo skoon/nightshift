@@ -70,6 +70,32 @@ export class Clocks {
     return [...this.definitions.keys()].map((id) => this.view(id))
   }
 
+  /**
+   * Replaces every clock from a save. Only `clock:changed` fires: restoring a
+   * full clock is not the same narrative event as filling it during play.
+   */
+  restore(values: Readonly<Record<string, number>>): void {
+    for (const id of Object.keys(values)) {
+      if (!this.definitions.has(id)) fail(`cannot restore unknown clock "${id}"`)
+    }
+    for (const definition of this.definitions.values()) {
+      const next = values[definition.id]
+      if (next === undefined) fail(`save is missing clock "${definition.id}"`)
+      if (!Number.isInteger(next) || next < 0 || next > definition.segments) {
+        fail(`cannot restore clock "${definition.id}" to ${next}; it holds 0..${definition.segments}`)
+      }
+      const current = this.value(definition.id)
+      if (next === current) continue
+      this.values.set(definition.id, next)
+      this.bus.emit('clock:changed', {
+        id: definition.id,
+        value: next,
+        segments: definition.segments,
+        delta: next - current,
+      })
+    }
+  }
+
   advance(id: string, amount = 1): number {
     return this.shift(id, amount)
   }

@@ -353,3 +353,49 @@ content, then gets recorded here. Every dependency records what it replaced.
   calls and triangles were identical with rain on and off, and the frame budget logged no
   violation. The audio was not listened to (the tab was hidden and the key synthetic), and the
   rain/grade were not visually reviewed; 43 tests pass, typecheck and build are green.
+
+## M9 — Balance, saves and shipping
+
+- **The shift is 24 cycles, and that number is authored in `balance.json`.** `run.maxCycles`
+  stops `Cycle.begin` beyond the limit; the UI prints `cycle n/24` and the end card takes over
+  when the last cycle closes. A full scripted shift (24 cycles, five dice, a meal whenever
+  Energy drops to 3) finishes at 100 Condition, 1 Energy, 122 Cred, with *Clear the vent debt*
+  and *Earn Kudo's trust* complete and *Find the signal* one segment short. That is enough
+  pressure to make the last cycles a choice, not a formality; the earlier 20-cycle soak
+  survives with the same shape.
+- **One save slot, versioned, parsed field by field.** `src/core/SaveGame.ts` writes
+  `nightshift.save.v1` with seed, resources, every clock, calendar phase, pool size, unspent
+  dice, dialogue memory and player position/plot. A bad version, unknown phase, d20 die,
+  missing clock or malformed player is rejected by name; `readSave` catches that and returns
+  null so a corrupted entry cannot half-load a run. F6 saves, F9 loads, and the title offers
+  Continue only when a readable save exists.
+- **Restore does not replay the past.** `Resources.restore` reports the change, `Clocks.restore`
+  emits `clock:changed` without a second `clock:filled`, `Cycle.restore` only sets the calendar,
+  and `DicePool.restore` puts back the exact unspent dice. Drive completion is cleared and
+  re-derived from the restored clocks, so a finished thread cannot be silently lost. Dialogue
+  uses the existing M6 restore path, which deliberately does not re-pay node entry effects.
+- **Saving is blocked while a panel or conversation is open**, because both hold UI state that
+  the save does not model; the title/end card is also a wall. Interiors are saved as absolute
+  coordinates plus the plot id, and reloaded by entering the plot first and then teleporting,
+  so a save made at Kudo's counter returns to Kudo's counter rather than the street spawn.
+- **There are three endings.** Condition reaching zero stops play immediately (the run:ended
+  event and the resource listener both converge on one guarded card), completing every drive
+  closes the shift early, and the 24th upkeep closes it by calendar. All three show cycle,
+  Cred and threads closed; Enter reloads the page, which is the only new-run path and keeps
+  no simulation state alive.
+- **The title is a shell over the live district, not a separate scene.** The first frame behind
+  the text is already the rendered game; Enter starts, C restores, and the same overlay becomes
+  the ending card. The loop blocks movement, ambient chatter and triggers while it is open, but
+  keeps rendering so the backdrop breathes.
+- **The static ship is `dist/` from `npm run build`.** It is 672 kB on disk and the single JS
+  chunk is 182,643 bytes gzipped, far under the 3 MB budget. Served by `vite preview` on port
+  5181, the page reached `loadEventEnd` in 482 ms locally with no debug handle in the bundle;
+  the title rendered, Enter started the run and the hint showed cycle 1/24. This is a local
+  static-server check, not a 20 Mbps network or a hosting deployment.
+- **The frame budget is clean once shaders are warm.** The static build logged four warmup
+  frames above 33.3 ms (82.3, 50.0, 83.4 and 33.4 ms) while the first scene compiled. A 160-frame
+  sample after 30 discarded frames measured 16.68 ms mean, 16.8 ms p95 and 17.2 ms max, with
+  zero frames over budget. The browser was the packaged Chromium on this machine, not an Intel
+  Iris Xe, and no external playtesters were available; the 30-minute human session, integrated-
+  GPU frame rate and visual title/end layout remain unverified. 47 tests pass (four save/load
+  tests, the scripted run now the full 24 cycles), typecheck and build are green.

@@ -10,7 +10,7 @@ function makeRun(start: ResourceState) {
   const bus = new EventBus<GameEvents>()
   const resources = new Resources(bus, start, { condition: 100, energy: 5, cred: 999 })
   const pool = new DicePool(6, TEST_BANDS)
-  const cycle = new Cycle(bus, resources, pool, { energy: 1, conditionIfStarved: 1 }, TEST_POOL)
+  const cycle = new Cycle(bus, resources, pool, { energy: 1, conditionIfStarved: 1 }, TEST_POOL, 24)
   const ended: UpkeepSummary[] = []
   bus.on('cycle:end', ({ upkeep }) => ended.push(upkeep))
   return { bus, resources, pool, cycle, ended }

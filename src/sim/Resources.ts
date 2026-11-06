@@ -75,6 +75,23 @@ export class Resources {
     return this.current.condition <= 0
   }
 
+  /** Replaces all three values from a save. The change is reported like any other. */
+  restore(state: ResourceState): ResourceChange {
+    for (const [key, value] of Object.entries(state)) {
+      if (!Number.isInteger(value)) fail(`cannot restore resources.${key}: ${String(value)} is not a whole number`)
+    }
+    const before = this.current
+    const after = this.clamped(state)
+    this.current = after
+    const applied: ResourceState = {
+      condition: after.condition - before.condition,
+      energy: after.energy - before.energy,
+      cred: after.cred - before.cred,
+    }
+    this.bus.emit('resources:changed', { reason: 'restore', before, after, applied })
+    return { before, after, applied }
+  }
+
   apply(delta: ResourceDelta, reason: string): ResourceChange {
     const before = this.current
     const after = this.clamped({

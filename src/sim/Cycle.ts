@@ -40,6 +40,7 @@ export class Cycle {
     private readonly pool: DicePool,
     private readonly upkeep: UpkeepConfig,
     private readonly poolConfig: PoolConfig,
+    private readonly maxCycles: number,
   ) {}
 
   get index(): number {
@@ -57,6 +58,9 @@ export class Cycle {
   begin(): { readonly cycle: number; readonly poolSize: number } {
     if (this.currentPhase === 'ready' || this.currentPhase === 'active') {
       fail(`cycle ${this.currentIndex} is still open; end it before starting another`)
+    }
+    if (this.currentIndex >= this.maxCycles) {
+      fail(`the shift ends after ${this.maxCycles} cycles; there is no next one`)
     }
     if (this.resources.isDead) fail('the run is over; there are no further cycles')
 
@@ -93,6 +97,22 @@ export class Cycle {
     })
     if (this.pool.remaining === 0) this.bus.emit('cycle:exhausted', { cycle: this.currentIndex })
     return spent
+  }
+
+  /** Restores the calendar and pool size. Dice themselves live in the pool. */
+  restore(index: number, phase: CyclePhase, poolSize: number): void {
+    if (!Number.isInteger(index) || index < 0 || index > this.maxCycles) {
+      fail(`cannot restore cycle ${index}; the shift runs 0..${this.maxCycles}`)
+    }
+    if (!['idle', 'ready', 'active', 'ended'].includes(phase)) {
+      fail(`cannot restore unknown cycle phase "${String(phase)}"`)
+    }
+    if (!Number.isInteger(poolSize) || poolSize < 0 || poolSize > this.poolConfig.max) {
+      fail(`cannot restore pool size ${poolSize}; it runs 0..${this.poolConfig.max}`)
+    }
+    this.currentIndex = index
+    this.currentPhase = phase
+    this.currentPoolSize = poolSize
   }
 
   end(): UpkeepSummary {

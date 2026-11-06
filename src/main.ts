@@ -18,6 +18,7 @@ import { AudioDirector } from './audio/AudioDirector'
 import { EventBus, type GameEvents } from './core/EventBus'
 import { Input, type MoveInput } from './core/Input'
 import { Loop } from './core/Loop'
+import { readSave, writeSave, type SaveData } from './core/SaveGame'
 import { BenchScene } from './debug/BenchScene'
 import { auditDistrict, auditSeeds } from './debug/DistrictAudit'
 import { installDebugHandle } from './debug/DebugHandle'
@@ -38,6 +39,7 @@ import { DialogueView } from './ui/DialogueView'
 import { CycleView } from './ui/CycleView'
 import { HUD } from './ui/HUD'
 import { SlotPanel } from './ui/SlotPanel'
+import { TitleView } from './ui/TitleView'
 import type { District, Plot } from './world/Block'
 import { generateDistrict } from './world/DistrictGen'
 import { DistrictView } from './world/DistrictView'
@@ -109,6 +111,7 @@ function bootstrap(): void {
   ).flatMap(([path, module]) => parseDialogueFile(module.default, path).graphs)
 
   let district: District | null = null
+  let districtSeed = DEFAULT_SEED
   let player: Player | null = null
   let activeInterior: InteriorScene | null = null
   let outside: OutsideRef | null = null
@@ -153,6 +156,13 @@ function bootstrap(): void {
     random: new Random(DEFAULT_SEED ^ 0x5bd1e995),
     onBark: (bark) => ambientView.show(bark),
   })
+
+  // Read once for the title, which decides whether to offer Continue. The save
+  // itself is re-read on F9 or C so a stale title never overwrites a new run.
+  const storedSave = readSave()
+  const titleView = new TitleView(storedSave !== null, storedSave?.simulation.cycle.index ?? null)
+  let started = false
+  let ended = false
 
   let nearbyLocation: LocationDefinition | null = null
   let talkGraphId: string | null = null
@@ -277,6 +287,7 @@ function bootstrap(): void {
     view.setLights(generated.lamps, DISTRICT_LIGHT)
 
     district = generated
+    districtSeed = seed
     activeInterior = null
     outside = null
     doorArmed = false
@@ -305,11 +316,102 @@ function bootstrap(): void {
     return generated
   }
 
+  const buildSave = (): SaveData | null => {
+    if (district === null || player === null) return null
+    const snapshot = sim.snapshot
+    const clocks: Record<string, number> = {}
+    for (const clock of snapshot.clocks) clocks[clock.id] = clock.value
+    return {
+      version: 1,
+      seed: districtSeed,
+      savedAt: Date.now(),
+      simulation: {
+        resources: snapshot.resources,
+        clocks,
+        cycle: {
+          index: snapshot.cycle,
+          phase: snapshot.phase,
+          poolSize: snapshot.poolSize,
+          dice: [...snapshot.dice],
+        },
+      },
+      dialogue: dialogue.save(),
+      player: {
+        x: player.x,
+        z: player.z,
+        plot: activeInterior === null ? null : activeInterior.plot,
+      },
+    }
+  }
+
+  const applySave = (save: SaveData): void => {
+    const loaded = loadDistrict(save.seed)
+    sim.restore(save.simulation)
+    dialogue.restore(save.dialogue)
+
+    if (player !== null) {
+      const plot =
+        save.player.plot === null
+          ? undefined
+          : loaded.plots.find((entry) => entry.id === save.player.plot)
+      if (plot !== undefined) enterInterior(plot)
+      // If the saved interior no longer exists, keep the spawn rather than
+      // dropping the player at coordinates that belong to another scene.
+      if (save.player.plot === null || plot !== undefined) {
+        player.teleport(save.player.x, save.player.z)
+      }
+      followPlayer()
+      renderer.rig.snap()
+      refreshNearby()
+    }
+
+    if (dialogue.active !== null) dialogueView.show(dialogue.active)
+    cycleView.refresh()
+  }
+
+  const beginRun = (save: SaveData | null): void => {
+    started = true
+    if (save !== null) applySave(save)
+    if (!ended) titleView.hide()
+    cycleView.showNote(save === null ? 'Shift started \u00b7 F6 saves' : `Loaded cycle ${save.simulation.cycle.index}`)
+  }
+
+  const endRun = (heading: string, detail: string): void => {
+    if (ended) return
+    ended = true
+    panel.close()
+    dialogueView.dismiss()
+    ambient.setPaused(true)
+    const drives = sim.drives.list()
+    titleView.showEnd(heading, detail, {
+      cycle: sim.cycle.index,
+      cred: sim.resources.cred,
+      drives: drives.filter((drive) => drive.complete).length,
+      total: drives.length,
+    })
+  }
+
+  bus.on('run:ended', ({ cycle }) => {
+    if (started) endRun('SHIFT OVER', `Condition spent on cycle ${cycle}.`)
+  })
+  bus.on('resources:changed', ({ after }) => {
+    if (started && after.condition <= 0) endRun('SHIFT OVER', 'Condition spent before the shift could close.')
+  })
+  bus.on('drive:completed', () => {
+    if (!started) return
+    const drives = sim.drives.list()
+    if (drives.length > 0 && drives.every((drive) => drive.complete)) {
+      endRun('SHIFT COMPLETE', 'Every thread in the district is closed. The night can end here.')
+    }
+  })
+
   if (params.has('bench')) {
     const bench = new BenchScene(renderer.scene, renderer.sprites, renderer.buildings, renderer.lights)
     bench.build({ buildings: BENCH_BUILDINGS, sprites: BENCH_SPRITES })
     renderer.rig.setTarget(0, 2, 6)
     renderer.rig.snap()
+    titleView.hide()
+    started = true
     console.info(`[NIGHTSHIFT] M1 bench: ${BENCH_BUILDINGS} boxes, ${BENCH_SPRITES} sprites`)
   } else {
     loadDistrict(seedFromUrl(params))
@@ -326,6 +428,18 @@ function bootstrap(): void {
     // Browsers only allow audio after a gesture; the first key press is it.
     audio.unlock()
     if (event.repeat) return
+    if (titleView.isOpen) {
+      const action = titleView.handleKey(event.code)
+      if (action === 'start') {
+        beginRun(null)
+      } else if (action === 'continue') {
+        const save = readSave()
+        if (save === null) cycleView.showNote('No readable save')
+        else beginRun(save)
+      }
+      event.preventDefault()
+      return
+    }
     if (event.code === 'KeyM') {
       const muted = audio.toggleMute()
       cycleView.showNote(muted ? 'Sound off' : 'Sound on')
@@ -342,6 +456,28 @@ function bootstrap(): void {
       panel.handleKey(event.code)
       audio.ui('tick')
       event.preventDefault()
+      return
+    }
+    if (event.code === 'F6') {
+      event.preventDefault()
+      if (ended || dialogueView.isOpen || panel.isOpen) return
+      const save = buildSave()
+      if (save === null) {
+        cycleView.showNote('Nothing to save yet')
+        return
+      }
+      cycleView.showNote(writeSave(save) ? `Saved cycle ${sim.cycle.index}` : 'Could not save')
+      return
+    }
+    if (event.code === 'F9') {
+      event.preventDefault()
+      const save = readSave()
+      if (save === null) {
+        cycleView.showNote('No readable save')
+        return
+      }
+      beginRun(save)
+      cycleView.showNote(`Loaded cycle ${save.simulation.cycle.index}`)
       return
     }
     if (event.code === 'KeyT') {
@@ -377,6 +513,9 @@ function bootstrap(): void {
         const upkeep = sim.endCycle()
         cycleView.showUpkeep(upkeep)
         audio.ui('confirm')
+        if (!upkeep.dead && upkeep.cycle >= sim.maxCycles) {
+          endRun('SHIFT COMPLETE', `The shift closes after ${sim.maxCycles} cycles.`)
+        }
         event.preventDefault()
       }
     }
@@ -388,10 +527,11 @@ function bootstrap(): void {
     SIM_STEP_SECONDS,
     (step) => {
       if (player !== null) {
-        player.update(step, panel.isOpen || dialogueView.isOpen ? ZERO_INPUT : input.sample(), basis)
-        ambient.setPaused(panel.isOpen || dialogueView.isOpen || activeInterior !== null)
+        const blocked = titleView.isOpen || ended || panel.isOpen || dialogueView.isOpen
+        player.update(step, blocked ? ZERO_INPUT : input.sample(), basis)
+        ambient.setPaused(blocked || activeInterior !== null)
         ambient.update(step)
-        updateTriggers()
+        if (!blocked) updateTriggers()
         followPlayer()
         refreshNearby()
       }
@@ -443,6 +583,7 @@ function bootstrap(): void {
       ambient,
       atmosphere,
       audio,
+      title: titleView,
       getDistrict: () => district,
       loadDistrict,
       auditSeeds: (seeds: readonly number[] = AUDIT_SEEDS) => auditSeeds(seeds),

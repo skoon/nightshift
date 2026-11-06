@@ -43,11 +43,23 @@ export interface BalanceConfig {
   readonly start: ResourceState
   readonly limits: ResourceLimits
   readonly upkeep: UpkeepConfig
+  readonly run: { readonly maxCycles: number }
 }
 
 export interface DrivesContent {
   readonly clocks: readonly ClockDefinition[]
   readonly drives: readonly DriveDefinition[]
+}
+
+export interface SimulationState {
+  readonly resources: ResourceState
+  readonly clocks: Readonly<Record<string, number>>
+  readonly cycle: {
+    readonly index: number
+    readonly phase: CyclePhase
+    readonly poolSize: number
+    readonly dice: readonly number[]
+  }
 }
 
 export interface SimulationSnapshot {
@@ -74,6 +86,11 @@ export function parseBalance(raw: unknown): BalanceConfig {
   const root = asRecord(raw, 'balance')
   const version = asNumber(root.version, 'balance.version', { integer: true, min: 1 })
   if (version !== 1) fail(`balance.version ${version} is not supported (expected 1)`)
+
+  const runRaw = asRecord(root.run, 'balance.run')
+  const run = {
+    maxCycles: asNumber(runRaw.maxCycles, 'balance.run.maxCycles', { integer: true, min: 1, max: 99 }),
+  }
 
   const dice = asRecord(root.dice, 'balance.dice')
   const sides = asNumber(dice.sides, 'balance.dice.sides', { integer: true, min: 2, max: 20 })
@@ -129,7 +146,7 @@ export function parseBalance(raw: unknown): BalanceConfig {
     }),
   }
 
-  return { dice: diceConfig, start, limits, upkeep }
+  return { dice: diceConfig, start, limits, upkeep, run }
 }
 
 export function parseDrivesContent(raw: unknown): DrivesContent {
@@ -255,6 +272,7 @@ export class Simulation {
   readonly locations: readonly LocationDefinition[]
   readonly pool: DicePool
   readonly cycle: Cycle
+  readonly maxCycles: number
   private readonly random: Random
 
   constructor(
@@ -270,7 +288,8 @@ export class Simulation {
     this.slots = new Slots(bus, this.resources, this.clocks, slotsContent)
     this.locations = slotsContent.locations
     this.pool = new DicePool(balance.dice.sides, balance.dice.bands)
-    this.cycle = new Cycle(bus, this.resources, this.pool, balance.upkeep, balance.dice.pool)
+    this.maxCycles = balance.run.maxCycles
+    this.cycle = new Cycle(bus, this.resources, this.pool, balance.upkeep, balance.dice.pool, this.maxCycles)
     this.random = new Random(seed)
 
     // One subscription keeps drive progress live without the HUD polling.
@@ -294,6 +313,16 @@ export class Simulation {
       parseSlotsContent(rawSlots),
       seed,
     )
+  }
+
+  /** Replaces resources, clocks, calendar and dice from a save. */
+  restore(state: SimulationState): void {
+    this.resources.restore(state.resources)
+    this.drives.reset()
+    this.clocks.restore(state.clocks)
+    this.cycle.restore(state.cycle.index, state.cycle.phase, state.cycle.poolSize)
+    this.pool.restore(state.cycle.dice)
+    this.drives.evaluate()
   }
 
   beginCycle(): { readonly cycle: number; readonly poolSize: number } {

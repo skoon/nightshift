@@ -17,6 +17,7 @@ import type { Ambient } from '../narrative/Ambient'
 import type { DialogueDirector } from '../narrative/DialogueGraph'
 import type { Atmosphere } from '../render/Atmosphere'
 import type { Renderer } from '../render/Renderer'
+import type { TitleView } from '../ui/TitleView'
 import type { Simulation } from '../sim/Simulation'
 import type { District } from '../world/Block'
 import type { InteriorScene } from '../world/Interior'
@@ -35,6 +36,7 @@ export interface DebugHandles {
   ambient: Ambient
   atmosphere: Atmosphere
   audio: AudioDirector
+  title: TitleView
   /** Null in bench mode, where no district was generated. */
   getDistrict: () => District | null
   loadDistrict: (seed: number) => District

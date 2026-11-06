@@ -56,6 +56,11 @@ export class DialogueView {
     return !this.root.hidden
   }
 
+  /** Closes any open conversation without routing a key through it. */
+  dismiss(): void {
+    if (this.session !== null) this.close()
+  }
+
   show(session: DialogueSession): void {
     this.session = session
     this.ended = false

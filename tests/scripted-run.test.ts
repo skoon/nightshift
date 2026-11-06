@@ -1,5 +1,5 @@
 /**
- * The M4 acceptance run: twenty cycles, driven exactly the way the game will
+ * The M4 acceptance run: a full shift, driven exactly the way the game will
  * drive it, against the shipped content.
  *
  * The slot logic here stands in for M5's slot data — the harness assigns a band
@@ -15,7 +15,7 @@ import type { RiskTier } from '../src/sim/DicePool'
 import { Simulation } from '../src/sim/Simulation'
 import { assert, assertEqual, test } from './harness'
 
-const CYCLES = 20
+const CYCLES = 24
 /** A meal must beat upkeep, or eating is a treadmill the player can never leave. */
 const FOOD_COST = 3
 const FOOD_ENERGY = 2
@@ -115,7 +115,7 @@ test('shipped content parses into a playable start state', () => {
   assertEqual(sim.cycle.poolSize, 5, 'full Condition buys the maximum pool')
 })
 
-test('twenty scripted cycles run to completion without starving the run', () => {
+test('a full twenty-four-cycle shift runs without starving the run', () => {
   const { sim, trace, completed, counts } = run(7)
 
   console.log('         cycle  resources                    clocks')
@@ -124,12 +124,12 @@ test('twenty scripted cycles run to completion without starving the run', () => 
   assertEqual(counts.begin, CYCLES, 'every cycle opened')
   assertEqual(counts.end, CYCLES, 'every cycle closed')
   assertEqual(counts.spent >= CYCLES * 2, true, `dice were spent every cycle (${counts.spent})`)
-  assertEqual(sim.ended, false, 'the run survived twenty cycles')
+  assertEqual(sim.ended, false, 'the run survived the full shift')
   assert(completed.length >= 1, `at least one drive completed (got ${completed.length})`)
   assertEqual(trace.length, CYCLES, 'a trace line per cycle')
 })
 
-test('the same seed reproduces the same twenty cycles exactly', () => {
+test('the same seed reproduces the same shift exactly', () => {
   const first = run(7).sim.snapshot
   const again = run(7).sim.snapshot
   const other = run(8).sim.snapshot

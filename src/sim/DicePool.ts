@@ -119,6 +119,18 @@ export class DicePool {
     this.values = []
   }
 
+  /** Restores the unspent dice from a save, in their original order. */
+  restore(values: readonly number[]): void {
+    const next: number[] = []
+    for (const [index, value] of values.entries()) {
+      if (!Number.isInteger(value) || value < 1 || value > this.sides) {
+        fail(`cannot restore die ${index}: ${String(value)} is not a 1..${this.sides} value`)
+      }
+      next.push(value)
+    }
+    this.values = next
+  }
+
   private randomValue(random: RandomSource): number {
     return 1 + Math.floor(random.next() * this.sides)
   }

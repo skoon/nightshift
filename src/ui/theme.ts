@@ -143,6 +143,43 @@ export const UI_STYLE = `
 #ns-dialogue .row .key { color: #5a6f85; width: 12px; }
 #ns-dialogue .row.locked { color: #3d4f63; }
 #ns-dialogue .foot { margin-top: 6px; color: #5a6f85; letter-spacing: 0.06em; }
+#ns-title {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(11, 30, 38, 0.72), rgba(3, 6, 9, 0.95) 72%),
+    repeating-linear-gradient(0deg, rgba(46, 230, 214, 0.025) 0 1px, transparent 1px 3px);
+  font: 10px/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color: #e8f1f5;
+  user-select: none;
+}
+#ns-title[hidden] { display: none; }
+#ns-title .card {
+  width: min(560px, 94vw);
+  padding: 26px 30px 20px;
+  background: linear-gradient(180deg, rgba(11, 20, 27, 0.96), rgba(5, 8, 12, 0.98));
+  border: 1px solid #2ee6d6;
+  box-shadow: 0 0 0 1px #0f2f3a, 0 30px 80px rgba(0, 0, 0, 0.75), 0 0 36px rgba(46, 230, 214, 0.12);
+}
+#ns-title .eyebrow { color: #2ee6d6; font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; }
+#ns-title h1 {
+  margin: 10px 0 0;
+  font-size: clamp(34px, 7vw, 56px);
+  line-height: 0.95;
+  letter-spacing: 0.12em;
+  color: #ffe3a3;
+  text-shadow: 0 0 18px rgba(255, 179, 71, 0.3), 0 2px 0 #6d3a12;
+}
+#ns-title .rule { width: 64px; height: 1px; background: #ffb347; margin: 16px 0 14px; }
+#ns-title .body { max-width: 48ch; color: #b9cbd8; font-size: 12px; line-height: 1.65; }
+#ns-title .prompt { margin-top: 18px; color: #8df9ff; font-size: 11px; white-space: pre-line; }
+#ns-title .stats { margin-top: 10px; color: #ffb347; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+#ns-title .controls { margin-top: 20px; padding-top: 10px; border-top: 1px solid #1b2430; color: #5a6f85; font-size: 9px; }
+#ns-title.end h1 { color: #c14b7a; text-shadow: 0 0 18px rgba(193, 75, 122, 0.4), 0 2px 0 #3d1224; }
 `
 
 export function installUiStyle(): void {
