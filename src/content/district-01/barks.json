@@ -10,13 +10,6 @@
     "medic",
     "scavenger"
   ],
-  "times": ["late evening", "deep night", "the small hours", "false dawn"],
-  "moods": [
-    "cold rain on hot vents",
-    "sodium haze over wet asphalt",
-    "a billboard sky gone magenta",
-    "steam and diesel behind the market"
-  ],
   "fallbacks": [
     { "archetype": "courier", "text": "Move, move. The lift on Ninth only waits if you are already inside it." },
     { "archetype": "courier", "text": "Package says fragile. Everything down here says fragile." },

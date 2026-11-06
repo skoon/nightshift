@@ -72,7 +72,7 @@ try {
   for (const file of binary) {
     await server.ssrLoadModule(`/tests/${file}`)
   }
-  failures = await harness.runRegistered()
+  failures = harness.runRegistered()
 } finally {
   await server.close()
 }

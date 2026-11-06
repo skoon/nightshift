@@ -8,8 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/run-tests.mjs",
-    "bark-proxy": "node --env-file-if-exists=.env scripts/bark-proxy.mjs"
+    "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
     "three": "^0.180.0"

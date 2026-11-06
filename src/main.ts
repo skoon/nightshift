@@ -26,7 +26,6 @@ import { totalTextureBytes } from './render/TextureRegistry'
 import { Ambient, parseBarkContent } from './narrative/Ambient'
 import { DialogueDirector } from './narrative/DialogueGraph'
 import { parseDialogueFile } from './narrative/DialogueSchema'
-import { LLMClient } from './narrative/LLMClient'
 import { Random } from './sim/Random'
 import { Simulation } from './sim/Simulation'
 import type { LocationDefinition } from './sim/Slots'
@@ -79,11 +78,6 @@ function seedFromUrl(params: URLSearchParams): number {
   return Number.isFinite(parsed) ? parsed : DEFAULT_SEED
 }
 
-/** Empty or absent env means same-origin; a static host simply 404s and falls back. */
-function barkEndpoint(): string {
-  const configured: unknown = import.meta.env.VITE_BARK_ENDPOINT
-  return typeof configured === 'string' && configured.trim().length > 0 ? configured.trim() : '/api/barks'
-}
 
 function bootstrap(): void {
   const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')
@@ -147,7 +141,6 @@ function bootstrap(): void {
   // chatter exists whether or not the optional proxy ever answers.
   const ambientView = new AmbientView()
   const ambient = new Ambient({
-    client: new LLMClient({ endpoint: barkEndpoint() }),
     content: parseBarkContent(barksJson),
     random: new Random(DEFAULT_SEED ^ 0x5bd1e995),
     onBark: (bark) => ambientView.show(bark),
@@ -296,7 +289,7 @@ function bootstrap(): void {
         `${generated.lamps.length} lamps, ${generated.repairs} repairs`,
     )
     refreshNearby()
-    void ambient.onDistrictLoad(seed, sim.cycle.index)
+    ambient.onDistrictLoad()
     return generated
   }
 
@@ -359,7 +352,6 @@ function bootstrap(): void {
       if (sim.cycle.phase === 'active' || sim.cycle.phase === 'ready') {
         const upkeep = sim.endCycle()
         cycleView.showUpkeep(upkeep)
-        void ambient.onCycleAdvanced(upkeep.cycle)
         event.preventDefault()
       }
     }

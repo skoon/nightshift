@@ -6,7 +6,7 @@
  * touches the DOM when a bark actually changes.
  */
 
-import type { BarkLine } from '../narrative/LLMClient'
+import type { BarkLine } from '../narrative/Ambient'
 import { installUiStyle } from './theme'
 
 const VISIBLE_MS = 6500

@@ -2,13 +2,12 @@
  * Minimal test harness.
  *
  * No dependency and no globals: the runner loads every `*.test.ts` through
- * Vite's SSR pipeline, then calls `runRegistered()`. Most tests are synchronous
- * on purpose — the simulation is turn-based, so there is nothing to await — but
- * the M7 bark transport is asynchronous by definition, so a test may return a
- * promise and the runner awaits it in order.
+ * Vite's SSR pipeline, then calls `runRegistered()`. Tests are synchronous on
+ * purpose — the simulation is turn-based, so there is nothing to await, and a
+ * synchronous suite cannot pass by timing out.
  */
 
-type TestFn = () => void | Promise<void>
+type TestFn = () => void
 
 interface RegisteredTest {
   readonly name: string
@@ -46,12 +45,12 @@ export function assertThrows(fn: () => void, pattern: string, message: string): 
 }
 
 /** Runs every registered test, prints a report, returns the failure count. */
-export async function runRegistered(): Promise<number> {
+export function runRegistered(): number {
   let passed = 0
   const failures: string[] = []
   for (const { name, fn } of registry) {
     try {
-      await fn()
+      fn()
       passed += 1
       console.log(`  ok   ${name}`)
     } catch (error) {
