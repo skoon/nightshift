@@ -543,6 +543,9 @@ function bootstrap(): void {
         renderer.sprites.setPosition(player.instanceIndex, player.x, floor + player.bob, player.z)
         renderer.sprites.setSprite(player.instanceIndex, player.spriteId, player.facing.flip)
         renderer.sprites.commit()
+        renderer.buildings.setFocus(player.x, floor + player.bob + 1.0, player.z)
+      } else {
+        renderer.buildings.clearFocus()
       }
 
       atmosphere.update(frameMs / 1000)

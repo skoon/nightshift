@@ -78,6 +78,7 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
 
   uniform vec3 uGrade;
   uniform float uLift;
+  uniform float uSaturation;
   uniform float uRain;
   uniform float uBloomStrength;
   uniform float uVignette;
@@ -124,8 +125,11 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
     scene = mix(scene, uFogColor, fogAmount);
 
     // grade: a per-phase multiply and a small lift, so the darkest phase does
-    // not crush into the fog floor
+    // not crush into the fog floor. A touch of saturation keeps the ad neon
+    // from turning to grey through the fog.
     scene = scene * uGrade + vec3(uLift);
+    float luma = dot(scene, vec3(0.2126, 0.7152, 0.0722));
+    scene = mix(vec3(luma), scene, uSaturation);
 
     // 2b. rain, three parallax layers of short streaks in screen space
     if (uRain > 0.001) {
@@ -185,6 +189,7 @@ export interface PostSettings {
   grain: number
   grade: Color
   lift: number
+  saturation: number
   rain: number
 }
 
@@ -199,7 +204,8 @@ export const DEFAULT_POST: PostSettings = {
   aberration: 0.0018,
   grain: 0.045,
   grade: new Color(1.0, 0.98, 0.95),
-  lift: 0,
+  lift: 0.01,
+  saturation: 1.12,
   rain: 0,
 }
 
@@ -275,6 +281,7 @@ export class PostFX {
         uFogOrigin: { value: 98 },
         uGrade: { value: this.settings.grade },
         uLift: { value: this.settings.lift },
+        uSaturation: { value: this.settings.saturation },
         uRain: { value: this.settings.rain },
         uBloomStrength: { value: this.settings.bloomStrength },
         uVignette: { value: this.settings.vignette },
@@ -333,6 +340,7 @@ export class PostFX {
     composite.uFogOrigin!.value = rig.cameraDistance + this.settings.fogStart
     composite.uGrade!.value = this.settings.grade
     composite.uLift!.value = this.settings.lift
+    composite.uSaturation!.value = this.settings.saturation
     composite.uRain!.value = this.settings.rain
     composite.uBloomStrength!.value = this.settings.bloomStrength
     composite.uVignette!.value = this.settings.vignette

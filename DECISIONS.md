@@ -399,3 +399,32 @@ content, then gets recorded here. Every dependency records what it replaced.
   Iris Xe, and no external playtesters were available; the 30-minute human session, integrated-
   GPU frame rate and visual title/end layout remain unverified. 47 tests pass (four save/load
   tests, the scripted run now the full 24 cycles), typecheck and build are green.
+
+## Fit and finish
+
+- **Occluders are cut away in the building shader, not faded.** A screen-space circle of
+  radius 0.2 (in half-height NDC) is discarded around the player's torso, but only for
+  fragments at least 0.35 m closer to the camera than the player. The cut is a hard `discard`
+  rather than blending, so the district stays one opaque building draw call with normal depth
+  writes and nothing to sort against sprites or fog. The focus is refreshed from the player
+  every frame and the same test runs in the emissive pass, so a window cannot glow over the
+  character. At 24 sampled walkable points with a building over the centre pixel, the player
+  was recovered 24/24; calls stayed at 9 and triangles at 3,822. The edge was not visually
+  reviewed, and the sample is not an exhaustive proof of every walkable cell.
+- **The windows are ad-lit per block.** The facade glow color is a stable hash of the block id
+  (58% sodium, 16% ad white, 14% magenta, 12% cyan) carried as an extra instance attribute,
+  so a block's windows keep their colour across rebuilds at no extra draw cost. Facade signs
+  become denser (82% of walls, 1-2 panels) and larger, with screens on 34% of tall walls and
+  holo-ad columns on 26% of tall roofs. Props rose from 384 to 538, 264 of them emissive, all
+  still inside the two sprite draw calls.
+- **The palette is lifted through existing stages.** Ambient is now `0.62/0.68/0.82`; fog is
+  brighter and thinner; bloom runs `0.95-1.25`; a `1.12` saturation step follows the grade;
+  the asphalt base, speckles and reflection streaks were raised. In the late-evening phase a
+  full-frame probe measured mean luminance `0.1366 -> 0.1594` (+16.8%) and crushed-black pixels
+  `3.20% -> 1.99%`. This is a lighting/probe comparison, not a screenshot review; "reads at a
+  glance" still needs human eyes.
+- **The static bundle still fits.** `dist/` is 676 kB and the JS is 183,532 bytes gzipped; the
+  rebuilt static page loaded in 306 ms locally with no debug handle and no console exceptions.
+  Draw calls and triangles are unchanged from M9, and a manual 40-frame render averaged 1.43 ms
+  with the new geometry and cutaway. The browser tab was hidden during the rAF check, so this
+  is a render-cost measurement, not a second sustained-FPS run.

@@ -28,7 +28,7 @@ export class Lighting {
     uLightPos: { value: Array.from({ length: MAX_LIGHTS }, () => new Vector3()) },
     uLightColor: { value: Array.from({ length: MAX_LIGHTS }, () => new Color(0, 0, 0)) },
     uLightRange: { value: new Array<number>(MAX_LIGHTS).fill(1) },
-    uAmbient: { value: new Color(0.52, 0.57, 0.68) },
+    uAmbient: { value: new Color(0.62, 0.68, 0.82) },
   }
 
   private readonly lights: LightSpec[] = []

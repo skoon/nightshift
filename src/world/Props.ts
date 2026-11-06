@@ -24,10 +24,11 @@ export interface PropContext {
 }
 
 const NEON_TINTS: ReadonlyArray<readonly [number, number, number]> = [
-  [1.0, 0.72, 0.36],
-  [0.55, 1.0, 0.95],
-  [1.0, 0.5, 0.75],
-  [1.0, 0.95, 0.85],
+  [1.0, 0.78, 0.42],
+  [0.35, 1.0, 0.94],
+  [1.0, 0.34, 0.68],
+  [0.92, 1.0, 1.0],
+  [1.0, 0.58, 0.3],
 ]
 
 const SIGN_SPRITES: readonly SpriteId[] = ['sign-noodle', 'sign-clinic', 'holo-ad', 'banner', 'vending']
@@ -65,8 +66,8 @@ export function scatterProps(context: PropContext): Prop[] {
 
     for (const side of sides) {
       // Signs climb the facade; a short plot only gets low ones.
-      if (block.height >= 6 && random() < 0.62) {
-        const signCount = 1 + (random() < 0.35 ? 1 : 0)
+      if (block.height >= 6 && random() < 0.82) {
+        const signCount = 1 + (random() < 0.5 ? 1 : 0)
         for (let index = 0; index < signCount; index += 1) {
           const sprite = pick(SIGN_SPRITES)
           if (sprite === undefined) continue
@@ -79,12 +80,31 @@ export function scatterProps(context: PropContext): Prop[] {
             x: side.x + alongX * along + side.nx * 0.42,
             y: 3.0 + random() * (maxY - 3.0),
             z: side.z + alongZ * along + side.nz * 0.42,
-            scale: 0.65 + random() * 0.55,
+            scale: 0.8 + random() * 0.8,
             flip: random() > 0.5,
             tint: neon(),
             emissive: 1,
           })
         }
+      }
+
+      // Advertising takes over the larger facades: a screen two metres wide
+      // does more for the dystopia than another poster-sized decal.
+      if (block.height >= 8 && random() < 0.34) {
+        const along = (random() - 0.5) * Math.max(0, side.span - 3)
+        const alongX = side.nz !== 0 ? 1 : 0
+        const alongZ = side.nx !== 0 ? 1 : 0
+        const maxY = Math.max(4.6, block.height - 1.8)
+        props.push({
+          sprite: random() < 0.65 ? 'holo-ad' : 'banner',
+          x: side.x + alongX * along + side.nx * 0.55,
+          y: 4.2 + random() * Math.max(0.5, maxY - 4.2),
+          z: side.z + alongZ * along + side.nz * 0.55,
+          scale: 1.35 + random() * 0.7,
+          flip: random() > 0.5,
+          tint: neon(),
+          emissive: 1,
+        })
       }
 
       if (random() < 0.38) {
@@ -105,6 +125,33 @@ export function scatterProps(context: PropContext): Prop[] {
           })
         }
       }
+    }
+
+    // Rooftop ad columns put the advertising above the roofline, where it
+    // silhouettes instead of competing with the street lamps.
+    if (block.height >= 10 && random() < 0.26) {
+      const x = block.x + (random() - 0.5) * block.width * 0.5
+      const z = block.z + (random() - 0.5) * block.depth * 0.5
+      props.push({
+        sprite: 'antenna',
+        x,
+        y: block.height,
+        z,
+        scale: 0.9,
+        flip: false,
+        tint: [0.8, 0.88, 0.95],
+        emissive: 0,
+      })
+      props.push({
+        sprite: 'holo-ad',
+        x,
+        y: block.height + 1.2,
+        z,
+        scale: 1.45 + random() * 0.75,
+        flip: random() > 0.5,
+        tint: neon(),
+        emissive: 1,
+      })
     }
 
     if (random() < 0.42) {

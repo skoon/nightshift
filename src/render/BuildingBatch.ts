@@ -21,8 +21,9 @@ import {
   RepeatWrapping,
   ShaderMaterial,
   type Texture,
+  Vector3,
 } from 'three'
-import { LAYER_EMISSIVE, LAYER_LIT } from './Screen'
+import { LAYER_EMISSIVE, LAYER_LIT, RENDER_HEIGHT, RENDER_WIDTH } from './Screen'
 import { PALETTE } from '../content/art/palette'
 import { registerTexture } from './TextureRegistry'
 
@@ -34,12 +35,19 @@ const VERTEX_SHADER = /* glsl */ `
   attribute vec3 iOffset;
   attribute vec3 iScale;
   attribute vec3 iTint;
+  attribute vec3 iGlow;
 
   uniform float uUvScale;
+  uniform vec3 uFocus;
 
   varying vec2 vUv;
   varying vec3 vTint;
+  varying vec3 vGlow;
   varying float vUpness;
+  varying vec2 vScreen;
+  varying vec2 vFocusScreen;
+  varying float vViewDepth;
+  varying float vFocusDepth;
 
   void main() {
     vec3 world = iOffset + position * iScale;
@@ -56,8 +64,45 @@ const VERTEX_SHADER = /* glsl */ `
 
     vUv = faceUv * uUvScale;
     vTint = iTint;
+    vGlow = iGlow;
 
-    gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+    vec4 viewPosition = viewMatrix * vec4(world, 1.0);
+    vec4 clip = projectionMatrix * viewPosition;
+    vScreen = clip.xy / clip.w;
+    vViewDepth = -viewPosition.z;
+
+    vec4 focusView = viewMatrix * vec4(uFocus, 1.0);
+    vec4 focusClip = projectionMatrix * focusView;
+    vFocusScreen = focusClip.xy / focusClip.w;
+    vFocusDepth = -focusView.z;
+
+    gl_Position = clip;
+  }
+`
+
+/**
+ * A screen-space circular cutaway around the player.
+ *
+ * Only geometry closer to the camera than the player is eligible, so a wall
+ * behind the character never dissolves. The cut is a binary discard rather
+ * than blending: no sort order, no transparent pass, and depth-write stays on
+ * for every fragment that survives. The radius is in screen-half-height units
+ * and is corrected for the 16:9 target.
+ */
+const OCCLUSION_FRAGMENT = /* glsl */ `
+  uniform float uFocusActive;
+  uniform float uAspect;
+
+  varying vec2 vScreen;
+  varying vec2 vFocusScreen;
+  varying float vViewDepth;
+  varying float vFocusDepth;
+
+  void cutOccluder() {
+    if (uFocusActive < 0.5) return;
+    if (vViewDepth > vFocusDepth - 0.35) return;
+    vec2 delta = (vScreen - vFocusScreen) * vec2(uAspect, 1.0);
+    if (length(delta) < 0.2) discard;
   }
 `
 
@@ -68,27 +113,32 @@ const ALBEDO_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vTint;
   varying float vUpness;
+  ${OCCLUSION_FRAGMENT}
 
   void main() {
+    cutOccluder();
     vec3 texel = texture2D(uAlbedo, vUv).rgb;
     vec3 base = texel * vTint;
-    vec3 color = base * (uAmbient + mix(vec3(0.10), vec3(0.30), vUpness));
+    vec3 color = base * (uAmbient + mix(vec3(0.16), vec3(0.36), vUpness));
     gl_FragColor = vec4(color, 1.0);
   }
 `
 
 const GLOW_FRAGMENT = /* glsl */ `
   uniform sampler2D uGlow;
-  uniform vec3 uWindowColor;
 
   varying vec2 vUv;
   varying vec3 vTint;
+  varying vec3 vGlow;
   varying float vUpness;
+  ${OCCLUSION_FRAGMENT}
 
   void main() {
+    cutOccluder();
     float mask = texture2D(uGlow, vUv).r;
     if (vUpness > 0.5) mask *= 0.0;
-    gl_FragColor = vec4(uWindowColor * vTint * mask * 1.6, 1.0);
+    vec3 facade = mix(vec3(1.0), vTint, 0.2);
+    gl_FragColor = vec4(vGlow * facade * mask * 1.9, 1.0);
   }
 `
 
@@ -159,6 +209,8 @@ function buildFacadeTextures(): { albedo: CanvasTexture; glow: CanvasTexture } {
   return { albedo: makeTexture(albedo), glow: makeTexture(glow) }
 }
 
+const DEFAULT_GLOW = new Color(1.0, 0.72, 0.36)
+
 export interface BuildingBox {
   readonly x: number
   readonly z: number
@@ -166,6 +218,8 @@ export interface BuildingBox {
   readonly depth: number
   readonly height: number
   readonly tint: Color
+  /** Window-light colour; defaults to sodium amber. */
+  readonly glow?: Color
 }
 
 export class BuildingBatch {
@@ -175,7 +229,11 @@ export class BuildingBatch {
   private readonly offsets = new Float32Array(MAX_BOXES * 3)
   private readonly scales = new Float32Array(MAX_BOXES * 3)
   private readonly tints = new Float32Array(MAX_BOXES * 3)
+  private readonly glows = new Float32Array(MAX_BOXES * 3)
   private readonly attributes: InstancedBufferAttribute[] = []
+  private readonly focus = new Vector3(0, -1000, 0)
+  private readonly focusActive = { value: 0 }
+  private readonly aspect = { value: RENDER_WIDTH / RENDER_HEIGHT }
   private count = 0
 
   constructor(uAmbient: { value: Color }) {
@@ -194,16 +252,25 @@ export class BuildingBatch {
     const iOffset = new InstancedBufferAttribute(this.offsets, 3)
     const iScale = new InstancedBufferAttribute(this.scales, 3)
     const iTint = new InstancedBufferAttribute(this.tints, 3)
-    for (const attribute of [iOffset, iScale, iTint]) {
+    const iGlow = new InstancedBufferAttribute(this.glows, 3)
+    for (const attribute of [iOffset, iScale, iTint, iGlow]) {
       attribute.setUsage(DynamicDrawUsage)
       this.attributes.push(attribute)
     }
     this.geometry.setAttribute('iOffset', iOffset)
     this.geometry.setAttribute('iScale', iScale)
     this.geometry.setAttribute('iTint', iTint)
+    this.geometry.setAttribute('iGlow', iGlow)
+
+    const occlusion = {
+      uFocus: { value: this.focus },
+      uFocusActive: this.focusActive,
+      uAspect: this.aspect,
+    }
 
     const litMaterial = new ShaderMaterial({
       uniforms: {
+        ...occlusion,
         uAlbedo: { value: albedo as Texture },
         uAmbient,
         uUvScale: { value: 1 / TILE_METRES },
@@ -216,8 +283,8 @@ export class BuildingBatch {
 
     const glowMaterial = new ShaderMaterial({
       uniforms: {
+        ...occlusion,
         uGlow: { value: glow as Texture },
-        uWindowColor: { value: new Color(1.0, 0.72, 0.36) },
         uUvScale: { value: 1 / TILE_METRES },
       },
       vertexShader: VERTEX_SHADER,
@@ -239,6 +306,16 @@ export class BuildingBatch {
     return this.count
   }
 
+  /** Points the cutaway at the player's torso. Coordinates are world space. */
+  setFocus(x: number, y: number, z: number): void {
+    this.focus.set(x, y, z)
+    this.focusActive.value = 1
+  }
+
+  clearFocus(): void {
+    this.focusActive.value = 0
+  }
+
   begin(): void {
     this.count = 0
   }
@@ -255,6 +332,10 @@ export class BuildingBatch {
     this.tints[index * 3 + 0] = box.tint.r
     this.tints[index * 3 + 1] = box.tint.g
     this.tints[index * 3 + 2] = box.tint.b
+    const glow = box.glow ?? DEFAULT_GLOW
+    this.glows[index * 3 + 0] = glow.r
+    this.glows[index * 3 + 1] = glow.g
+    this.glows[index * 3 + 2] = glow.b
     this.count += 1
   }
 

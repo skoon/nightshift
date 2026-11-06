@@ -28,6 +28,18 @@ import type { Lighting } from '../render/Lighting'
 import type { SpriteBatch } from '../render/SpriteBatch'
 import { registerTexture } from '../render/TextureRegistry'
 
+const DEFAULT_WINDOW_GLOW = new Color(1.0, 0.72, 0.36)
+
+/** A stable per-block window colour: sodium mostly, with advertising accents. */
+function windowGlowFor(block: Block): Color {
+  const hash = Math.imul(block.id + 1, 2654435761) >>> 0
+  const roll = ((hash >>> 8) % 1000) / 1000
+  if (roll < 0.16) return new Color(0.85, 0.96, 1.0)
+  if (roll < 0.3) return new Color(1.0, 0.34, 0.7)
+  if (roll < 0.42) return new Color(0.3, 1.0, 0.92)
+  return DEFAULT_WINDOW_GLOW
+}
+
 export interface LightSource {
   readonly x: number
   readonly y: number
@@ -46,7 +58,7 @@ function bakeAsphaltTexture(): CanvasTexture {
   const ctx = canvas.getContext('2d')
   if (ctx === null) throw new Error('NIGHTSHIFT: asphalt texture bake failed')
 
-  ctx.fillStyle = '#0b1118'
+  ctx.fillStyle = '#101922'
   ctx.fillRect(0, 0, size, size)
 
   let seed = 7
@@ -59,14 +71,14 @@ function bakeAsphaltTexture(): CanvasTexture {
     const x = Math.floor(random() * size)
     const y = Math.floor(random() * size)
     const value = random()
-    ctx.fillStyle = value > 0.84 ? '#18242d' : value > 0.42 ? '#0f161d' : '#070c11'
+    ctx.fillStyle = value > 0.84 ? '#26343e' : value > 0.42 ? '#18222c' : '#0b1219'
     ctx.fillRect(x, y, 1 + Math.floor(random() * 2), 1)
   }
 
   for (let index = 0; index < 18; index += 1) {
     const x = Math.floor(random() * size)
     const y = Math.floor(random() * size)
-    ctx.fillStyle = 'rgba(58, 104, 118, 0.18)'
+    ctx.fillStyle = random() > 0.65 ? 'rgba(120, 46, 84, 0.16)' : 'rgba(58, 104, 118, 0.22)'
     ctx.fillRect(x, y, 2 + Math.floor(random() * 10), 1 + Math.floor(random() * 2))
   }
 
@@ -147,6 +159,7 @@ export class DistrictView {
       depth: block.depth,
       height: block.height,
       tint: new Color(block.tint[0], block.tint[1], block.tint[2]),
+      glow: windowGlowFor(block),
     })
   }
 
