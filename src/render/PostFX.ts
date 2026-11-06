@@ -77,6 +77,8 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
   uniform float uFogOrigin;
 
   uniform vec3 uGrade;
+  uniform float uLift;
+  uniform float uRain;
   uniform float uBloomStrength;
   uniform float uVignette;
   uniform float uAberration;
@@ -121,8 +123,28 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
     float fogAmount = clamp(1.0 - exp(-uFogDensity * heightFactor * fogDistance), 0.0, 1.0);
     scene = mix(scene, uFogColor, fogAmount);
 
-    // grade
-    scene *= uGrade;
+    // grade: a per-phase multiply and a small lift, so the darkest phase does
+    // not crush into the fog floor
+    scene = scene * uGrade + vec3(uLift);
+
+    // 2b. rain, three parallax layers of short streaks in screen space
+    if (uRain > 0.001) {
+      float rain = 0.0;
+      for (int i = 0; i < 3; i++) {
+        float layer = float(i);
+        vec2 grid = vec2(64.0 + layer * 34.0, 9.0 + layer * 5.0);
+        vec2 q = uv * grid;
+        q.y -= uTime * (2.0 + layer * 1.2);
+        q.x += q.y * 0.08 + uTime * 0.3;
+        vec2 cell = floor(q);
+        vec2 f = fract(q) - 0.5;
+        float rnd = hash(cell + layer * 31.0);
+        float drop = step(0.70, rnd);
+        float body = smoothstep(0.10, 0.0, abs(f.x)) * smoothstep(0.16, 0.0, abs(f.y));
+        rain += drop * body * (0.6 - layer * 0.12);
+      }
+      scene += vec3(0.26, 0.38, 0.48) * rain * uRain;
+    }
 
     // 3. vignette
     float vignette = 1.0 - smoothstep(0.30, 0.95, length(centered) * 1.35);
@@ -152,16 +174,18 @@ const BLIT_FRAGMENT = /* glsl */ `
 `
 
 export interface PostSettings {
-  readonly fogColor: Color
-  readonly fogDensity: number
-  readonly fogHeightFalloff: number
-  readonly fogBaseHeight: number
-  readonly fogStart: number
-  readonly bloomStrength: number
-  readonly vignette: number
-  readonly aberration: number
-  readonly grain: number
-  readonly grade: Color
+  fogColor: Color
+  fogDensity: number
+  fogHeightFalloff: number
+  fogBaseHeight: number
+  fogStart: number
+  bloomStrength: number
+  vignette: number
+  aberration: number
+  grain: number
+  grade: Color
+  lift: number
+  rain: number
 }
 
 export const DEFAULT_POST: PostSettings = {
@@ -175,6 +199,8 @@ export const DEFAULT_POST: PostSettings = {
   aberration: 0.0018,
   grain: 0.045,
   grade: new Color(1.0, 0.98, 0.95),
+  lift: 0,
+  rain: 0,
 }
 
 function makeTarget(width: number, height: number, smooth: boolean, withDepth = false): WebGLRenderTarget {
@@ -248,6 +274,8 @@ export class PostFX {
         uFogBaseHeight: { value: this.settings.fogBaseHeight },
         uFogOrigin: { value: 98 },
         uGrade: { value: this.settings.grade },
+        uLift: { value: this.settings.lift },
+        uRain: { value: this.settings.rain },
         uBloomStrength: { value: this.settings.bloomStrength },
         uVignette: { value: this.settings.vignette },
         uAberration: { value: this.settings.aberration },
@@ -304,6 +332,8 @@ export class PostFX {
     composite.uFogBaseHeight!.value = this.settings.fogBaseHeight
     composite.uFogOrigin!.value = rig.cameraDistance + this.settings.fogStart
     composite.uGrade!.value = this.settings.grade
+    composite.uLift!.value = this.settings.lift
+    composite.uRain!.value = this.settings.rain
     composite.uBloomStrength!.value = this.settings.bloomStrength
     composite.uVignette!.value = this.settings.vignette
     composite.uAberration!.value = this.settings.aberration

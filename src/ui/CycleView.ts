@@ -64,6 +64,11 @@ export class CycleView {
     this.show(parts.join(' \u00b7 '), resolution.band)
   }
 
+  /** A one-line system note, e.g. the sound toggle. */
+  showNote(text: string): void {
+    this.show(text, 'neutral')
+  }
+
   showUpkeep(summary: UpkeepSummary): void {
     if (summary.dead) {
       this.show(`Cycle ${summary.cycle} ends \u00b7 Condition spent \u00b7 the run is over`, 'negative')

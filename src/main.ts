@@ -8,10 +8,13 @@
  */
 
 import { Color } from 'three'
+import audioJson from './content/audio.json'
+import atmosphereJson from './content/atmosphere.json'
 import balanceJson from './content/balance.json'
 import slotsJson from './content/district-01/slots.json'
 import barksJson from './content/district-01/barks.json'
 import drivesJson from './content/drives.json'
+import { AudioDirector } from './audio/AudioDirector'
 import { EventBus, type GameEvents } from './core/EventBus'
 import { Input, type MoveInput } from './core/Input'
 import { Loop } from './core/Loop'
@@ -21,6 +24,7 @@ import { installDebugHandle } from './debug/DebugHandle'
 import { DEFAULT_LIMITS, FrameBudget, type FrameMetrics } from './debug/FrameBudget'
 import { PerfHUD } from './debug/PerfHUD'
 import { StressTest } from './debug/StressTest'
+import { Atmosphere, parseAtmosphere } from './render/Atmosphere'
 import { Renderer } from './render/Renderer'
 import { totalTextureBytes } from './render/TextureRegistry'
 import { Ambient, parseBarkContent } from './narrative/Ambient'
@@ -119,6 +123,10 @@ function bootstrap(): void {
     rightZ: renderer.rig.right.z,
   }
 
+  const atmosphere = new Atmosphere(parseAtmosphere(atmosphereJson), renderer)
+  const audio = new AudioDirector(audioJson)
+  bus.on('cycle:begin', ({ cycle }) => atmosphere.setPhase(cycle % atmosphere.phaseCount))
+
   const cycleView = new CycleView(sim)
   const panel = new SlotPanel(sim, (slotId, dieIndex) => {
     const slot = sim.slots.get(slotId)
@@ -204,6 +212,8 @@ function bootstrap(): void {
     player.setScene(interior.nav, interior.originX, interior.originZ)
     player.teleport(interior.originX + interior.entry.x, interior.originZ + interior.entry.z)
     view.setLights(interior.lights, INTERIOR_LIGHT, interior.originX, interior.originZ)
+    atmosphere.setSheltered(true)
+    audio.setSheltered(true)
     followPlayer()
     renderer.rig.snap()
     doorArmed = false
@@ -219,6 +229,8 @@ function bootstrap(): void {
     player.setScene(outside.grid, outside.offsetX, outside.offsetZ)
     player.teleport(outside.x, outside.z)
     view.setLights(district.lamps, DISTRICT_LIGHT)
+    atmosphere.setSheltered(false)
+    audio.setSheltered(false)
     followPlayer()
     renderer.rig.snap()
     outside = null
@@ -311,14 +323,24 @@ function bootstrap(): void {
   })
 
   window.addEventListener('keydown', (event) => {
+    // Browsers only allow audio after a gesture; the first key press is it.
+    audio.unlock()
     if (event.repeat) return
+    if (event.code === 'KeyM') {
+      const muted = audio.toggleMute()
+      cycleView.showNote(muted ? 'Sound off' : 'Sound on')
+      event.preventDefault()
+      return
+    }
     if (dialogueView.isOpen) {
       dialogueView.handleKey(event.code)
+      audio.ui('tick')
       event.preventDefault()
       return
     }
     if (panel.isOpen) {
       panel.handleKey(event.code)
+      audio.ui('tick')
       event.preventDefault()
       return
     }
@@ -327,6 +349,7 @@ function bootstrap(): void {
         const graph = dialogue.availableAt(nearbyLocation.id)
         if (graph !== null) {
           dialogueView.show(dialogue.start(graph.id))
+          audio.ui('tick')
           event.preventDefault()
         }
       }
@@ -335,6 +358,7 @@ function bootstrap(): void {
     if (event.code === 'KeyE') {
       if (nearbyLocation !== null && sim.cycle.phase === 'active') {
         panel.open(nearbyLocation)
+        audio.ui('tick')
         event.preventDefault()
       }
       return
@@ -352,6 +376,7 @@ function bootstrap(): void {
       if (sim.cycle.phase === 'active' || sim.cycle.phase === 'ready') {
         const upkeep = sim.endCycle()
         cycleView.showUpkeep(upkeep)
+        audio.ui('confirm')
         event.preventDefault()
       }
     }
@@ -380,6 +405,7 @@ function bootstrap(): void {
         renderer.sprites.commit()
       }
 
+      atmosphere.update(frameMs / 1000)
       renderer.render(frameMs / 1000)
 
       const { render } = renderer.info
@@ -400,6 +426,7 @@ function bootstrap(): void {
   window.addEventListener('beforeunload', () => {
     loop.stop()
     input.dispose()
+    audio.dispose()
   })
 
   if (import.meta.env.DEV) {
@@ -414,6 +441,8 @@ function bootstrap(): void {
       sim,
       dialogue,
       ambient,
+      atmosphere,
+      audio,
       getDistrict: () => district,
       loadDistrict,
       auditSeeds: (seeds: readonly number[] = AUDIT_SEEDS) => auditSeeds(seeds),

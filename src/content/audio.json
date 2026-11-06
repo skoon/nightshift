@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "master": 0.8,
+  "rain": 0.22,
+  "hum": 0.1,
+  "tick": 0.25,
+  "confirm": 0.35,
+  "deny": 0.3
+}

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "phases": [
+    {
+      "id": "late-evening",
+      "label": "Late evening",
+      "fog": [0.055, 0.105, 0.13],
+      "fogDensity": 0.052,
+      "bloom": 0.9,
+      "grade": [1.02, 0.99, 0.96],
+      "lift": 0.008,
+      "rain": 0.45,
+      "clear": [0.018, 0.032, 0.046]
+    },
+    {
+      "id": "deep-night",
+      "label": "Deep night",
+      "fog": [0.04, 0.09, 0.125],
+      "fogDensity": 0.058,
+      "bloom": 1.0,
+      "grade": [0.97, 1.0, 1.04],
+      "lift": 0.006,
+      "rain": 0.65,
+      "clear": [0.014, 0.026, 0.042]
+    },
+    {
+      "id": "small-hours",
+      "label": "The small hours",
+      "fog": [0.05, 0.075, 0.135],
+      "fogDensity": 0.064,
+      "bloom": 1.12,
+      "grade": [0.95, 1.0, 1.07],
+      "lift": 0.005,
+      "rain": 0.8,
+      "clear": [0.012, 0.02, 0.04]
+    },
+    {
+      "id": "false-dawn",
+      "label": "False dawn",
+      "fog": [0.095, 0.105, 0.14],
+      "fogDensity": 0.05,
+      "bloom": 0.82,
+      "grade": [1.05, 1.02, 0.99],
+      "lift": 0.012,
+      "rain": 0.28,
+      "clear": [0.025, 0.03, 0.045]
+    }
+  ]
+}

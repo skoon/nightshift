@@ -43,7 +43,8 @@ export class Renderer {
   private readonly canvas: HTMLCanvasElement
   private readonly sceneTarget: WebGLRenderTarget
   private readonly sceneDepthTexture: DepthTexture
-  private readonly clearColor = new Color(0x05080c)
+  /** Mutable so the atmosphere can shift the clear colour with the phase. */
+  readonly clearColor = new Color(0x05080c)
   private elapsed = 0
   private canvasAspect = 16 / 9
 

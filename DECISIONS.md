@@ -315,3 +315,41 @@ content, then gets recorded here. Every dependency records what it replaced.
   `forceBark` emitted a line from the table, and the corner node showed the speaker and the
   quoted line with the `visible` class; the dev server logs no bark request. 37 unit tests pass;
   typecheck and build are green.
+
+## M8 — Atmosphere and audio
+
+- **Rain is a post-process uniform, not particles.** Three parallax layers of short diagonal
+  streaks are shaded into the existing 480x270 composite pass, so weather adds no geometry, no
+  draw calls and no texture memory. Measured in the browser: nine draw calls with rain at 0.45
+  and nine with the uniform forced to zero, 3,206 triangles either way. The cost is one branch
+  per pixel, and the effect can be tuned per phase instead of per emitter.
+- **Time of day is four authored phases, eased over half a second.** `atmosphere.json` holds fog
+  colour and density, bloom, a grade multiply, a small lift and rain per phase; the cycle index
+  chooses one and every channel converges with an exponential ease. The lift is deliberately
+  small — this is colour grading, not the brightness fit-and-finish pass, which remains open.
+- **Rain stops indoors, the grade does not.** Entering a plot fades the rain uniform to zero and
+  the rain bed to a whisper; the night's colour stays outside the window. Exiting restores both,
+  so weather never falls through a ceiling that does not exist.
+- **All audio is synthesised, so there are no audio assets.** `src/audio/synth.ts` generates a
+  2.6 s crossfaded noise loop, a four-second mains hum and three short UI tones as mono 16-bit
+  WAV at 22.05 kHz; `AudioDirector` hands the data URIs to Howler. This keeps the repository
+  asset-free and the mix deterministic, at the cost of a few milliseconds of generation.
+- **Sound cannot block the first frame, and cannot start before a gesture.** WAV generation is
+  scheduled 250 ms after load; Howls are constructed on the first key press, which is also when
+  the browser permits audio. The verified load path showed `ready: false` immediately after
+  reload and `ready: true` once the timer ran, with the frame budget untouched.
+- **`howler@2.2.4` is the one new runtime dependency, chosen by the brief.** It replaces hand-
+  rolled Web Audio scheduling and brings its own HTML5/Web Audio fallback, at roughly 35 kB
+  minified (~9 kB gzipped) in the bundle and no asset cost. `@types/howler` is dev-only.
+- **Levels live in `audio.json`, keys make the sounds.** Rain and hum beds fade in after unlock;
+  `M` mutes and shows a one-line note. Panel and dialogue keys tick, ending a cycle confirms.
+  Every level parses strictly, so a bad mix fails at startup with a path-named error.
+- **`src/render/Atmosphere.ts`, `src/audio/*` and the two content files are additions to the §3
+  tree.** `PostFX` gained only two uniforms and mutable settings; `Renderer.clearColor` became
+  public so the phase can shift it. No new draw calls, no new textures, no weather geometry.
+- **Verified in the browser, not by ear.** Reload started in `late-evening` (fog `#0e1b21`, bloom
+  0.9, rain 0.45); a cycle opened `deep-night` (fog `#0a1720`, bloom 0.997, rain 0.645); sheltering
+  drove rain to 0.003 and restoring brought it back; `M` muted and displayed "Sound off". Draw
+  calls and triangles were identical with rain on and off, and the frame budget logged no
+  violation. The audio was not listened to (the tab was hidden and the key synthetic), and the
+  rain/grade were not visually reviewed; 43 tests pass, typecheck and build are green.
