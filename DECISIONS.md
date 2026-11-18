@@ -138,7 +138,7 @@ content, then gets recorded here. Every dependency records what it replaced.
   and controller teleport, not a scene rebuild: no visibility toggling, no second set of
   batches, and draw calls are identical indoors. Fog is measured from the focus plane, so
   a room at the focus has no fog and the district behind it is outside the ortho frustum.
-- **Interiors have no ceiling.** The camera looks down at 35 degrees into a 2.6 m room; a
+- **Interiors have no ceiling.** The camera looks down at 50 degrees into a 2.6 m room; a
   ceiling would only occlude the play space.
 - **`interiors.json` is validated strictly at load, with the failing field named.** The
   file carries a `version` and every number, colour, sprite id and plot reference is
@@ -397,34 +397,43 @@ content, then gets recorded here. Every dependency records what it replaced.
   sample after 30 discarded frames measured 16.68 ms mean, 16.8 ms p95 and 17.2 ms max, with
   zero frames over budget. The browser was the packaged Chromium on this machine, not an Intel
   Iris Xe, and no external playtesters were available; the 30-minute human session, integrated-
-  GPU frame rate and visual title/end layout remain unverified. 47 tests pass (four save/load
-  tests, the scripted run now the full 24 cycles), typecheck and build are green.
+  GPU frame rate remained unverified at that point; the title/end layout was later reviewed in the
+  fit-and-finish pass. 47 tests pass (four save/load tests, the scripted run now the full 24
+  cycles), typecheck and build are green.
 
 ## Fit and finish
 
-- **Occluders are cut away in the building shader, not faded.** A screen-space circle of
-  radius 0.2 (in half-height NDC) is discarded around the player's torso, but only for
-  fragments at least 0.35 m closer to the camera than the player. The cut is a hard `discard`
-  rather than blending, so the district stays one opaque building draw call with normal depth
-  writes and nothing to sort against sprites or fog. The focus is refreshed from the player
-  every frame and the same test runs in the emissive pass, so a window cannot glow over the
-  character. At 24 sampled walkable points with a building over the centre pixel, the player
-  was recovered 24/24; calls stayed at 9 and triangles at 3,822. The edge was not visually
-  reviewed, and the sample is not an exhaustive proof of every walkable cell.
+- **Occluders are cut away in the building shader, not faded, and the view is higher.** The
+  camera moved from 35° to 50° so the isometric frame actually shows the gaps between blocks.
+  Buildings discard a screen-space circle around the player's torso: a fully clear core to
+  0.29 in half-height NDC, a per-pixel stochastic dissolve to 0.315, and an eligibility guard
+  of 0.35 m in front of the player. It remains discard-only, so the district keeps one opaque
+  building draw call with normal depth writes and no sprite/fog sorting. The focus follows the
+  player every frame and the emissive pass shares the cut. A final sweep of 204 walkable
+  positions around block faces found 152 occluded centres and recovered all 152 exactly against
+  a player-only reference; 0 ambiguous. Calls are 11 and triangles 4,754.
+- **The city was made legible before the palette was judged.** Roofs use solid concrete and
+  panel seams rather than the facade window texture, windows are larger and less dense, and
+  every footprint has a kerb strip. Merged lane paint (dashed centre lines) and brighter
+  asphalt make the cutaway reveal a street rather than a void. Spawn is on the nearest crossing
+  instead of an alley. Facade signs clear the wall by 0.85-1.15 m and respect wall/roof margins
+  so they render whole instead of as triangular slivers. Props are 534, 261 emissive, still in
+  the two sprite calls.
 - **The windows are ad-lit per block.** The facade glow color is a stable hash of the block id
   (58% sodium, 16% ad white, 14% magenta, 12% cyan) carried as an extra instance attribute,
   so a block's windows keep their colour across rebuilds at no extra draw cost. Facade signs
-  become denser (82% of walls, 1-2 panels) and larger, with screens on 34% of tall walls and
-  holo-ad columns on 26% of tall roofs. Props rose from 384 to 538, 264 of them emissive, all
-  still inside the two sprite draw calls.
+  are denser (82% of walls, 1-2 panels) and larger, with screens on 34% of tall walls and
+  holo-ad columns on 26% of tall roofs.
 - **The palette is lifted through existing stages.** Ambient is now `0.62/0.68/0.82`; fog is
   brighter and thinner; bloom runs `0.95-1.25`; a `1.12` saturation step follows the grade;
-  the asphalt base, speckles and reflection streaks were raised. In the late-evening phase a
-  full-frame probe measured mean luminance `0.1366 -> 0.1594` (+16.8%) and crushed-black pixels
-  `3.20% -> 1.99%`. This is a lighting/probe comparison, not a screenshot review; "reads at a
-  glance" still needs human eyes.
-- **The static bundle still fits.** `dist/` is 676 kB and the JS is 183,532 bytes gzipped; the
-  rebuilt static page loaded in 306 ms locally with no debug handle and no console exceptions.
-  Draw calls and triangles are unchanged from M9, and a manual 40-frame render averaged 1.43 ms
-  with the new geometry and cutaway. The browser tab was hidden during the rAF check, so this
-  is a render-cost measurement, not a second sustained-FPS run.
+  the asphalt base, speckles and reflection streaks were raised. The late-evening probe measured
+  mean luminance `0.1366 -> 0.1594` (+16.8%) and crushed-black pixels `3.20% -> 1.99%` before
+  the street-surface pass, so those are conservative. The final title, crossing, cutaway and
+  ending were screenshot-reviewed at 1280x720; the title body no longer strands a word, and the
+  HUD is hidden while the bookend cards are open.
+- **Build and review limits.** `dist/` is 676 kB and the JS is 184,482 bytes gzipped; typecheck,
+  47/47 tests and the production build are green. A warm 60-frame manual render averaged 0.58 ms
+  with `gl.finish` at 11 draws / 4,754 triangles. The browser tab was hidden, so this is local
+  render cost, not sustained FPS, and the screenshots came from the dev server rather than the
+  static preview. The cutaway is still a deliberate circular window, not an omnidirectional
+  transparency solution.

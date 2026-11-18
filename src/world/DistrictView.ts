@@ -2,15 +2,17 @@
  * Pushes the world into the render batches.
  *
  * This is the only module that knows both the world model and the renderer, and
- * it is the whole reason a generated district costs 5 draw calls: every block
- * goes into one instanced batch and every prop into another. Interiors are built
- * at their own origins in the same batches, so travelling indoors costs nothing
- * in draw calls.
+ * it keeps the district scene at seven draw calls: building lit/emissive, sprite
+ * lit/emissive, ground, kerbs and lane paint. Every block goes into one instanced
+ * batch and every prop into another. Interiors are built at their own origins in
+ * the same batches, so travelling indoors costs nothing in draw calls.
  */
 
 import {
+  BufferGeometry,
   CanvasTexture,
   Color,
+  Float32BufferAttribute,
   Mesh,
   MeshBasicMaterial,
   NearestFilter,
@@ -58,7 +60,7 @@ function bakeAsphaltTexture(): CanvasTexture {
   const ctx = canvas.getContext('2d')
   if (ctx === null) throw new Error('NIGHTSHIFT: asphalt texture bake failed')
 
-  ctx.fillStyle = '#101922'
+  ctx.fillStyle = '#1e2b37'
   ctx.fillRect(0, 0, size, size)
 
   let seed = 7
@@ -71,14 +73,14 @@ function bakeAsphaltTexture(): CanvasTexture {
     const x = Math.floor(random() * size)
     const y = Math.floor(random() * size)
     const value = random()
-    ctx.fillStyle = value > 0.84 ? '#26343e' : value > 0.42 ? '#18222c' : '#0b1219'
+    ctx.fillStyle = value > 0.84 ? '#35434f' : value > 0.42 ? '#202c37' : '#0e1820'
     ctx.fillRect(x, y, 1 + Math.floor(random() * 2), 1)
   }
 
-  for (let index = 0; index < 18; index += 1) {
+  for (let index = 0; index < 24; index += 1) {
     const x = Math.floor(random() * size)
     const y = Math.floor(random() * size)
-    ctx.fillStyle = random() > 0.65 ? 'rgba(120, 46, 84, 0.16)' : 'rgba(58, 104, 118, 0.22)'
+    ctx.fillStyle = random() > 0.65 ? 'rgba(138, 52, 92, 0.24)' : 'rgba(74, 124, 138, 0.3)'
     ctx.fillRect(x, y, 2 + Math.floor(random() * 10), 1 + Math.floor(random() * 2))
   }
 
@@ -97,6 +99,10 @@ function bakeAsphaltTexture(): CanvasTexture {
 export class DistrictView {
   private ground: Mesh | null = null
   private groundMaterial: MeshBasicMaterial | null = null
+  private sidewalks: Mesh | null = null
+  private sidewalkMaterial: MeshBasicMaterial | null = null
+  private roadPaint: Mesh | null = null
+  private roadPaintMaterial: MeshBasicMaterial | null = null
 
   constructor(
     private readonly scene: Scene,
@@ -107,6 +113,8 @@ export class DistrictView {
 
   build(district: District, interiors: readonly InteriorScene[] = []): void {
     this.buildGround(district.size)
+    this.buildSidewalks(district.blocks)
+    this.buildRoadPaint(district)
 
     this.buildings.begin()
     for (const block of district.blocks) this.addBlock(block)
@@ -211,7 +219,7 @@ export class DistrictView {
     if (this.ground === null) {
       this.groundMaterial = new MeshBasicMaterial({
         map: bakeAsphaltTexture(),
-        color: new Color(0.85, 0.92, 1.0),
+        color: new Color(1.2, 1.24, 1.28),
       })
       const material = this.groundMaterial
       const map = material.map
@@ -227,6 +235,86 @@ export class DistrictView {
     this.ground.geometry = new PlaneGeometry(size * 2.2, size * 2.2, 1, 1)
   }
 
+  /**
+   * A light kerb strip around every footprint. Sidewalks are the one thing that
+   * tells the eye where a street is when the foreground facade is cut away;
+   * asphalt alone reads as a black hole. One merged mesh keeps this at a single
+   * draw call.
+   */
+  private buildSidewalks(blocks: readonly Block[]): void {
+    const width = 0.78
+    const positions: number[] = []
+    const indices: number[] = []
+    const quad = (x0: number, z0: number, x1: number, z1: number): void => {
+      const base = positions.length / 3
+      positions.push(x0, 0.012, z0, x1, 0.012, z0, x1, 0.012, z1, x0, 0.012, z1)
+      // Wound so the normal points up; the camera looks down at these strips.
+      indices.push(base, base + 2, base + 1, base, base + 3, base + 2)
+    }
+
+    for (const block of blocks) {
+      const halfWidth = block.width / 2
+      const halfDepth = block.depth / 2
+      quad(block.x - halfWidth - width, block.z - halfDepth - width, block.x + halfWidth + width, block.z - halfDepth)
+      quad(block.x - halfWidth - width, block.z + halfDepth, block.x + halfWidth + width, block.z + halfDepth + width)
+      quad(block.x - halfWidth - width, block.z - halfDepth, block.x - halfWidth, block.z + halfDepth)
+      quad(block.x + halfWidth, block.z - halfDepth, block.x + halfWidth + width, block.z + halfDepth)
+    }
+
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+    geometry.setIndex(indices)
+
+    if (this.sidewalks === null) {
+      this.sidewalkMaterial = new MeshBasicMaterial({ color: new Color(0.34, 0.39, 0.46) })
+      this.sidewalks = new Mesh(geometry, this.sidewalkMaterial)
+      this.sidewalks.frustumCulled = false
+      this.scene.add(this.sidewalks)
+      return
+    }
+    this.sidewalks.geometry.dispose()
+    this.sidewalks.geometry = geometry
+  }
+
+  /** Dashed centre lines make a cutaway patch read as a street, not a void. */
+  private buildRoadPaint(district: District): void {
+    const width = 0.11
+    const dash = 1.7
+    const stride = 4.2
+    const positions: number[] = []
+    const indices: number[] = []
+    const quad = (x0: number, z0: number, x1: number, z1: number): void => {
+      const base = positions.length / 3
+      positions.push(x0, 0.018, z0, x1, 0.018, z0, x1, 0.018, z1, x0, 0.018, z1)
+      indices.push(base, base + 2, base + 1, base, base + 3, base + 2)
+    }
+
+    const limit = district.size / 2 - 1
+    for (const street of district.streets) {
+      for (let along = -limit; along <= limit; along += stride) {
+        if (street.axis === 'z') {
+          quad(street.centre - width / 2, along - dash / 2, street.centre + width / 2, along + dash / 2)
+        } else {
+          quad(along - dash / 2, street.centre - width / 2, along + dash / 2, street.centre + width / 2)
+        }
+      }
+    }
+
+    const geometry = new BufferGeometry()
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+    geometry.setIndex(indices)
+
+    if (this.roadPaint === null) {
+      this.roadPaintMaterial = new MeshBasicMaterial({ color: new Color(0.46, 0.54, 0.58) })
+      this.roadPaint = new Mesh(geometry, this.roadPaintMaterial)
+      this.roadPaint.frustumCulled = false
+      this.scene.add(this.roadPaint)
+      return
+    }
+    this.roadPaint.geometry.dispose()
+    this.roadPaint.geometry = geometry
+  }
+
   dispose(): void {
     if (this.ground !== null) {
       this.scene.remove(this.ground)
@@ -237,6 +325,24 @@ export class DistrictView {
       this.groundMaterial.map?.dispose()
       this.groundMaterial.dispose()
       this.groundMaterial = null
+    }
+    if (this.sidewalks !== null) {
+      this.scene.remove(this.sidewalks)
+      this.sidewalks.geometry.dispose()
+      this.sidewalks = null
+    }
+    if (this.sidewalkMaterial !== null) {
+      this.sidewalkMaterial.dispose()
+      this.sidewalkMaterial = null
+    }
+    if (this.roadPaint !== null) {
+      this.scene.remove(this.roadPaint)
+      this.roadPaint.geometry.dispose()
+      this.roadPaint = null
+    }
+    if (this.roadPaintMaterial !== null) {
+      this.roadPaintMaterial.dispose()
+      this.roadPaintMaterial = null
     }
   }
 }

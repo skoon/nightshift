@@ -45,6 +45,7 @@ export class TitleView {
       </div>
     `
     document.body.append(this.root)
+    document.body.classList.add('title-open')
 
     this.heading = mustElement(this.root, '[data-heading]')
     this.body = mustElement(this.root, '[data-body]')
@@ -82,6 +83,7 @@ export class TitleView {
   showEnd(heading: string, detail: string, stats: EndStats): void {
     this.ending = true
     this.root.hidden = false
+    document.body.classList.add('title-open')
     this.root.classList.add('end')
     this.heading.textContent = heading
     this.body.textContent = detail
@@ -92,5 +94,6 @@ export class TitleView {
 
   hide(): void {
     this.root.hidden = true
+    document.body.classList.remove('title-open')
   }
 }

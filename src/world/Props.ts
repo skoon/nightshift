@@ -71,15 +71,22 @@ export function scatterProps(context: PropContext): Prop[] {
         for (let index = 0; index < signCount; index += 1) {
           const sprite = pick(SIGN_SPRITES)
           if (sprite === undefined) continue
-          const along = (random() - 0.5) * Math.max(0, side.span - 2)
+          // Keep the whole billboard inside the wall span; a panel that runs
+          // past a corner gets sliced by the perpendicular wall and appears as
+          // a floating triangle.
+          const along = (random() - 0.5) * Math.max(0, side.span - 2.4)
           const alongX = side.nz !== 0 ? 1 : 0
           const alongZ = side.nx !== 0 ? 1 : 0
-          const maxY = Math.max(3.2, block.height - 1.6)
+          // Leave room for the whole panel below the roof; a sign whose top
+          // pokes over the parapet reads as a triangle from the fixed camera.
+          const maxY = Math.max(3.2, block.height - 2.8)
           props.push({
             sprite,
-            x: side.x + alongX * along + side.nx * 0.42,
+            // Billboards face the camera, not the wall. Clear the wall by enough
+            // that the quad cannot slice through it at the fixed 45-degree yaw.
+            x: side.x + alongX * along + side.nx * 0.85,
             y: 3.0 + random() * (maxY - 3.0),
-            z: side.z + alongZ * along + side.nz * 0.42,
+            z: side.z + alongZ * along + side.nz * 0.85,
             scale: 0.8 + random() * 0.8,
             flip: random() > 0.5,
             tint: neon(),
@@ -90,16 +97,16 @@ export function scatterProps(context: PropContext): Prop[] {
 
       // Advertising takes over the larger facades: a screen two metres wide
       // does more for the dystopia than another poster-sized decal.
-      if (block.height >= 8 && random() < 0.34) {
-        const along = (random() - 0.5) * Math.max(0, side.span - 3)
+      if (block.height >= 8 && side.span >= 3.6 && random() < 0.34) {
+        const along = (random() - 0.5) * Math.max(0, side.span - 3.2)
         const alongX = side.nz !== 0 ? 1 : 0
         const alongZ = side.nx !== 0 ? 1 : 0
-        const maxY = Math.max(4.6, block.height - 1.8)
+        const maxY = Math.max(4.6, block.height - 3.8)
         props.push({
           sprite: random() < 0.65 ? 'holo-ad' : 'banner',
-          x: side.x + alongX * along + side.nx * 0.55,
+          x: side.x + alongX * along + side.nx * 1.15,
           y: 4.2 + random() * Math.max(0.5, maxY - 4.2),
-          z: side.z + alongZ * along + side.nz * 0.55,
+          z: side.z + alongZ * along + side.nz * 1.15,
           scale: 1.35 + random() * 0.7,
           flip: random() > 0.5,
           tint: neon(),
@@ -115,9 +122,9 @@ export function scatterProps(context: PropContext): Prop[] {
           const alongZ = side.nx !== 0 ? 1 : 0
           props.push({
             sprite,
-            x: side.x + alongX * along + side.nx * 0.3,
+            x: side.x + alongX * along + side.nx * 0.55,
             y: 2.4 + random() * Math.min(4.5, Math.max(0.5, block.height - 3)),
-            z: side.z + alongZ * along + side.nz * 0.3,
+            z: side.z + alongZ * along + side.nz * 0.55,
             scale: 0.8 + random() * 0.45,
             flip: false,
             tint: [0.85, 0.92, 1.0],
@@ -178,9 +185,9 @@ export function scatterProps(context: PropContext): Prop[] {
       const alongZ = side.nx !== 0 ? 1 : 0
       props.push({
         sprite,
-        x: side.x + alongX * along + side.nx * 0.75,
+        x: side.x + alongX * along + side.nx * 0.95,
         y: 0,
-        z: side.z + alongZ * along + side.nz * 0.75,
+        z: side.z + alongZ * along + side.nz * 0.95,
         scale: 0.85 + random() * 0.35,
         flip: random() > 0.5,
         tint: [1.0, 0.95, 0.88],

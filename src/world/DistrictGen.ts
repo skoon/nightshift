@@ -286,8 +286,17 @@ export function generateDistrict(seed: number): District {
     })
   }
 
+  // Start on the nearest crossing rather than in the nearest alley. The fixed
+  // camera looks along the block diagonal, so an alley spawn puts a facade
+  // between the player and the lens on the first frame; a crossing puts the
+  // road, kerbs and lane paint through the cutaway immediately.
+  const crossing = intersections
+    .filter((point) => nav.isWalkableWorld(point.x, point.z))
+    .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]
   const spawnCell =
-    nav.nearestWalkable(nav.colOf(0), nav.rowOf(0), 80) ?? { col: 0, row: 0 }
+    crossing === undefined
+      ? nav.nearestWalkable(nav.colOf(0), nav.rowOf(0), 80) ?? { col: 0, row: 0 }
+      : { col: nav.colOf(crossing.x), row: nav.rowOf(crossing.z) }
   const spawn = { x: nav.xOf(spawnCell.col), z: nav.zOf(spawnCell.row) }
 
   // Connectivity repair. A jittered grid should always be connected — every lot

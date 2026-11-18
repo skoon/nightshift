@@ -1,16 +1,19 @@
 /**
  * Fixed-angle orthographic camera rig.
  *
- * 35 degrees of pitch and 45 of yaw, never rotated by the player, so sprites
- * only ever need authoring for one viewing angle. The camera follows a focus
- * point with a small dead zone and exponential smoothing, which keeps the
- * district readable without making the player feel seasick.
+ * 50 degrees of pitch and 45 of yaw, never rotated by the player, so sprites
+ * only ever need authoring for one viewing angle. The extra pitch compared to
+ * a street-level camera exposes the ground between blocks; without it the
+ * 20-36 m facades fill the frame and the street reads as an unbroken wall.
+ * The camera follows a focus point with a small dead zone and exponential
+ * smoothing, which keeps the district readable without making the player feel
+ * seasick.
  */
 
 import { MathUtils, OrthographicCamera, Vector3 } from 'three'
 import { VIEW_HEIGHT_METERS } from './Screen'
 
-export const CAMERA_PITCH_DEGREES = 35
+export const CAMERA_PITCH_DEGREES = 50
 export const CAMERA_YAW_DEGREES = 45
 
 const CAMERA_DISTANCE = 90

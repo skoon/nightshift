@@ -81,13 +81,14 @@ const VERTEX_SHADER = /* glsl */ `
 `
 
 /**
- * A screen-space circular cutaway around the player.
+ * A soft screen-space cutaway around the player.
  *
  * Only geometry closer to the camera than the player is eligible, so a wall
- * behind the character never dissolves. The cut is a binary discard rather
- * than blending: no sort order, no transparent pass, and depth-write stays on
- * for every fragment that survives. The radius is in screen-half-height units
- * and is corrected for the 16:9 target.
+ * behind the character never dissolves. The centre is fully discarded and the
+ * rim is a per-pixel stochastic dissolve, which softens the edge without
+ * blending or a second pass: no sort order, no transparent material, and
+ * depth-write stays on for every surviving fragment. The radius is in
+ * screen-half-height units and is corrected for the 16:9 target.
  */
 const OCCLUSION_FRAGMENT = /* glsl */ `
   uniform float uFocusActive;
@@ -98,11 +99,18 @@ const OCCLUSION_FRAGMENT = /* glsl */ `
   varying float vViewDepth;
   varying float vFocusDepth;
 
+  float dither(vec2 p) {
+    return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+  }
+
   void cutOccluder() {
     if (uFocusActive < 0.5) return;
     if (vViewDepth > vFocusDepth - 0.35) return;
     vec2 delta = (vScreen - vFocusScreen) * vec2(uAspect, 1.0);
-    if (length(delta) < 0.2) discard;
+    float distance = length(delta);
+    if (distance < 0.29) discard;
+    float edge = 1.0 - smoothstep(0.29, 0.315, distance);
+    if (edge > dither(gl_FragCoord.xy)) discard;
   }
 `
 
@@ -119,6 +127,13 @@ const ALBEDO_FRAGMENT = /* glsl */ `
     cutOccluder();
     vec3 texel = texture2D(uAlbedo, vUv).rgb;
     vec3 base = texel * vTint;
+    if (vUpness > 0.5) {
+      // Roofs are solid concrete with panel seams, not another wall of windows.
+      // The repeated facade texture is what made the whole district read as one
+      // continuous grid from above.
+      float seam = max(step(0.94, fract(vUv.x)), step(0.94, fract(vUv.y)));
+      base = vTint * (0.16 + seam * 0.05);
+    }
     vec3 color = base * (uAmbient + mix(vec3(0.16), vec3(0.36), vUpness));
     gl_FragColor = vec4(color, 1.0);
   }
@@ -189,19 +204,28 @@ function buildFacadeTextures(): { albedo: CanvasTexture; glow: CanvasTexture } {
     albedoCtx.fillRect(x, y, 2, 1)
   }
 
-  // Two window rows per tile, four columns, some lit.
-  for (let row = 0; row < 2; row += 1) {
-    for (let column = 0; column < 4; column += 1) {
-      const x = 3 + column * 8
-      const y = 5 + row * 14
-      albedoCtx.fillStyle = PALETTE[1] ?? '#0f1620'
-      albedoCtx.fillRect(x, y, 5, 7)
-      albedoCtx.fillStyle = PALETTE[0] ?? '#05080c'
-      albedoCtx.fillRect(x + 1, y + 1, 3, 5)
+  // One storey per 16 px: a floor slab, two concrete piers, and two larger
+  // windows. The previous four-window grid repeated at every 0.8 m and read as
+  // chainmail from the isometric camera; fewer windows leave room for the
+  // facade's structure and the ad dressing.
+  albedoCtx.fillStyle = PALETTE[3] ?? '#2a3746'
+  for (let y = 0; y < size; y += 16) albedoCtx.fillRect(0, y, size, 2)
+  for (let x = 0; x < size; x += 16) albedoCtx.fillRect(x, 0, 3, size)
 
-      if ((row + column * 3) % 4 !== 0) {
+  for (let row = 0; row < 2; row += 1) {
+    for (let column = 0; column < 2; column += 1) {
+      const x = 5 + column * 16
+      const y = 5 + row * 15
+      albedoCtx.fillStyle = PALETTE[1] ?? '#0f1620'
+      albedoCtx.fillRect(x - 1, y - 1, 10, 10)
+      albedoCtx.fillStyle = PALETTE[0] ?? '#05080c'
+      albedoCtx.fillRect(x, y, 8, 8)
+      albedoCtx.fillStyle = PALETTE[6] ?? '#0f2f3a'
+      albedoCtx.fillRect(x + 1, y + 1, 6, 6)
+
+      if ((row + column) % 3 !== 0) {
         glowCtx.fillStyle = '#ffffff'
-        glowCtx.fillRect(x + 1, y + 1, 3, 5)
+        glowCtx.fillRect(x + 1, y + 1, 6, 6)
       }
     }
   }

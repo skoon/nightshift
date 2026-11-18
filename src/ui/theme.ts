@@ -158,6 +158,11 @@ export const UI_STYLE = `
   user-select: none;
 }
 #ns-title[hidden] { display: none; }
+body.title-open #ns-hud,
+body.title-open #ns-hint,
+body.title-open #ns-message,
+body.title-open #ns-bark,
+body.title-open #perf-hud { opacity: 0; }
 #ns-title .card {
   width: min(560px, 94vw);
   padding: 26px 30px 20px;
@@ -175,7 +180,7 @@ export const UI_STYLE = `
   text-shadow: 0 0 18px rgba(255, 179, 71, 0.3), 0 2px 0 #6d3a12;
 }
 #ns-title .rule { width: 64px; height: 1px; background: #ffb347; margin: 16px 0 14px; }
-#ns-title .body { max-width: 48ch; color: #b9cbd8; font-size: 12px; line-height: 1.65; }
+#ns-title .body { max-width: 56ch; color: #b9cbd8; font-size: 12px; line-height: 1.65; }
 #ns-title .prompt { margin-top: 18px; color: #8df9ff; font-size: 11px; white-space: pre-line; }
 #ns-title .stats { margin-top: 10px; color: #ffb347; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
 #ns-title .controls { margin-top: 20px; padding-top: 10px; border-top: 1px solid #1b2430; color: #5a6f85; font-size: 9px; }
