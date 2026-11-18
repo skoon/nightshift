@@ -282,7 +282,8 @@ function bootstrap(): void {
   }
 
   const loadDistrict = (seed: number): District => {
-    const generated = generateDistrict(seed)
+    // The props are dressed for the fixed lens, so the scatter gets its angle.
+    const generated = generateDistrict(seed, renderer.rig.forward)
     view.build(generated, interiors)
     view.setLights(generated.lamps, DISTRICT_LIGHT)
 
@@ -298,7 +299,11 @@ function bootstrap(): void {
     view.setLights(generated.lamps, DISTRICT_LIGHT)
     // Appended after the district props: beginning the batch again here would
     // discard every prop the view just added.
-    const instance = renderer.sprites.add('player-s-idle', controller.x, 0, controller.z, { emissive: 0.5 })
+    // The player is the focus of the cutaway, never a casualty of it.
+    const instance = renderer.sprites.add('player-s-idle', controller.x, 0, controller.z, {
+      emissive: 0.5,
+      cuttable: false,
+    })
     renderer.sprites.end()
     controller.attachSprite(instance)
     player = controller
@@ -543,9 +548,9 @@ function bootstrap(): void {
         renderer.sprites.setPosition(player.instanceIndex, player.x, floor + player.bob, player.z)
         renderer.sprites.setSprite(player.instanceIndex, player.spriteId, player.facing.flip)
         renderer.sprites.commit()
-        renderer.buildings.setFocus(player.x, floor + player.bob + 1.0, player.z)
+        renderer.setFocus(player.x, floor + player.bob + 1.0, player.z)
       } else {
-        renderer.buildings.clearFocus()
+        renderer.clearFocus()
       }
 
       atmosphere.update(frameMs / 1000)

@@ -21,10 +21,10 @@ import {
   RepeatWrapping,
   ShaderMaterial,
   type Texture,
-  Vector3,
 } from 'three'
-import { LAYER_EMISSIVE, LAYER_LIT, RENDER_HEIGHT, RENDER_WIDTH } from './Screen'
+import { LAYER_EMISSIVE, LAYER_LIT } from './Screen'
 import { PALETTE } from '../content/art/palette'
+import { CUTAWAY_FRAGMENT, CUTAWAY_VARYINGS, CUT_BUILDING_GUARD, createCutaway } from './Cutaway'
 import { registerTexture } from './TextureRegistry'
 
 const MAX_BOXES = 512
@@ -44,10 +44,7 @@ const VERTEX_SHADER = /* glsl */ `
   varying vec3 vTint;
   varying vec3 vGlow;
   varying float vUpness;
-  varying vec2 vScreen;
-  varying vec2 vFocusScreen;
-  varying float vViewDepth;
-  varying float vFocusDepth;
+  ${CUTAWAY_VARYINGS}
 
   void main() {
     vec3 world = iOffset + position * iScale;
@@ -80,40 +77,6 @@ const VERTEX_SHADER = /* glsl */ `
   }
 `
 
-/**
- * A soft screen-space cutaway around the player.
- *
- * Only geometry closer to the camera than the player is eligible, so a wall
- * behind the character never dissolves. The centre is fully discarded and the
- * rim is a per-pixel stochastic dissolve, which softens the edge without
- * blending or a second pass: no sort order, no transparent material, and
- * depth-write stays on for every surviving fragment. The radius is in
- * screen-half-height units and is corrected for the 16:9 target.
- */
-const OCCLUSION_FRAGMENT = /* glsl */ `
-  uniform float uFocusActive;
-  uniform float uAspect;
-
-  varying vec2 vScreen;
-  varying vec2 vFocusScreen;
-  varying float vViewDepth;
-  varying float vFocusDepth;
-
-  float dither(vec2 p) {
-    return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
-  }
-
-  void cutOccluder() {
-    if (uFocusActive < 0.5) return;
-    if (vViewDepth > vFocusDepth - 0.35) return;
-    vec2 delta = (vScreen - vFocusScreen) * vec2(uAspect, 1.0);
-    float distance = length(delta);
-    if (distance < 0.29) discard;
-    float edge = 1.0 - smoothstep(0.29, 0.315, distance);
-    if (edge > dither(gl_FragCoord.xy)) discard;
-  }
-`
-
 const ALBEDO_FRAGMENT = /* glsl */ `
   uniform sampler2D uAlbedo;
   uniform vec3 uAmbient;
@@ -121,7 +84,7 @@ const ALBEDO_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vTint;
   varying float vUpness;
-  ${OCCLUSION_FRAGMENT}
+  ${CUTAWAY_FRAGMENT}
 
   void main() {
     cutOccluder();
@@ -146,7 +109,7 @@ const GLOW_FRAGMENT = /* glsl */ `
   varying vec3 vTint;
   varying vec3 vGlow;
   varying float vUpness;
-  ${OCCLUSION_FRAGMENT}
+  ${CUTAWAY_FRAGMENT}
 
   void main() {
     cutOccluder();
@@ -255,9 +218,7 @@ export class BuildingBatch {
   private readonly tints = new Float32Array(MAX_BOXES * 3)
   private readonly glows = new Float32Array(MAX_BOXES * 3)
   private readonly attributes: InstancedBufferAttribute[] = []
-  private readonly focus = new Vector3(0, -1000, 0)
-  private readonly focusActive = { value: 0 }
-  private readonly aspect = { value: RENDER_WIDTH / RENDER_HEIGHT }
+  private readonly cutaway = createCutaway(CUT_BUILDING_GUARD)
   private count = 0
 
   constructor(uAmbient: { value: Color }) {
@@ -286,15 +247,9 @@ export class BuildingBatch {
     this.geometry.setAttribute('iTint', iTint)
     this.geometry.setAttribute('iGlow', iGlow)
 
-    const occlusion = {
-      uFocus: { value: this.focus },
-      uFocusActive: this.focusActive,
-      uAspect: this.aspect,
-    }
-
     const litMaterial = new ShaderMaterial({
       uniforms: {
-        ...occlusion,
+        ...this.cutaway,
         uAlbedo: { value: albedo as Texture },
         uAmbient,
         uUvScale: { value: 1 / TILE_METRES },
@@ -307,7 +262,7 @@ export class BuildingBatch {
 
     const glowMaterial = new ShaderMaterial({
       uniforms: {
-        ...occlusion,
+        ...this.cutaway,
         uGlow: { value: glow as Texture },
         uUvScale: { value: 1 / TILE_METRES },
       },
@@ -332,12 +287,12 @@ export class BuildingBatch {
 
   /** Points the cutaway at the player's torso. Coordinates are world space. */
   setFocus(x: number, y: number, z: number): void {
-    this.focus.set(x, y, z)
-    this.focusActive.value = 1
+    this.cutaway.uFocus.value.set(x, y, z)
+    this.cutaway.uFocusActive.value = 1
   }
 
   clearFocus(): void {
-    this.focusActive.value = 0
+    this.cutaway.uFocusActive.value = 0
   }
 
   begin(): void {

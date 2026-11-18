@@ -409,21 +409,36 @@ content, then gets recorded here. Every dependency records what it replaced.
   0.29 in half-height NDC, a per-pixel stochastic dissolve to 0.315, and an eligibility guard
   of 0.35 m in front of the player. It remains discard-only, so the district keeps one opaque
   building draw call with normal depth writes and no sprite/fog sorting. The focus follows the
-  player every frame and the emissive pass shares the cut. A final sweep of 204 walkable
-  positions around block faces found 152 occluded centres and recovered all 152 exactly against
-  a player-only reference; 0 ambiguous. Calls are 11 and triangles 4,754.
+  player every frame and the emissive pass shares the cut. **Sprites run the same cut** from
+  `render/Cutaway.ts`: a sign, cable or crate between the lens and the character dissolves like
+  a facade, with a tighter guard (0 m, because the player is exempt from its own cutaway via a
+  per-instance flag) so even a panel at the character's own depth cannot hide them. Verified
+  with a four-render sweep of 737 walkable positions: with every prop hidden, the player was
+  the only thing the cut uncovered at all 737 (0 hidden behind geometry); with props restored,
+  the player's silhouette survived at every position except four where 5-8 of ~140 pixels
+  shifted, and those are a street lamp's bloom washing over the character, not a prop in front.
+  Calls are 11 and triangles 4,106.
 - **The city was made legible before the palette was judged.** Roofs use solid concrete and
   panel seams rather than the facade window texture, windows are larger and less dense, and
   every footprint has a kerb strip. Merged lane paint (dashed centre lines) and brighter
   asphalt make the cutaway reveal a street rather than a void. Spawn is on the nearest crossing
-  instead of an alley. Facade signs clear the wall by 0.85-1.15 m and respect wall/roof margins
-  so they render whole instead of as triangular slivers. Props are 534, 261 emissive, still in
-  the two sprite calls.
+  instead of an alley. Props are 372, still inside the two sprite calls.
 - **The windows are ad-lit per block.** The facade glow color is a stable hash of the block id
   (58% sodium, 16% ad white, 14% magenta, 12% cyan) carried as an extra instance attribute,
   so a block's windows keep their colour across rebuilds at no extra draw cost. Facade signs
-  are denser (82% of walls, 1-2 panels) and larger, with screens on 34% of tall walls and
+  are dense (95% of camera-facing walls, 1-3 panels), with screens on 50% of tall walls and
   holo-ad columns on 26% of tall roofs.
+- **Wall dressing is mounted flat on the wall, for one lens, and has to be whole.** A sign is a
+  wall-aligned panel, not a camera-facing billboard: it carries its wall's tangent, up and
+  normal as per-instance attributes, so it can never lean, float off the facade, or be sliced
+  by the roofline behind it. Panels go only on the two walls that face the fixed camera, and
+  only where a 3x3 sample grid of sightlines to the lens is completely clear, tested at scatter
+  time against the block list (orthographic, so one ray direction is the whole test). A panel
+  that fails is not drawn at all: a bright half-sign reads as a bug, an empty wall does not.
+  Panels sit 0.34 m off the wall, which is depth resolution rather than z-fighting — at this
+  camera distance the depth buffer cannot separate a panel from its own wall at 9 cm and the
+  wall wins. Ground clutter and wall units are panels too; aerials, rooftop ads and cables stay
+  billboards, where being above the roofline means nothing can slice them.
 - **The palette is lifted through existing stages.** Ambient is now `0.62/0.68/0.82`; fog is
   brighter and thinner; bloom runs `0.95-1.25`; a `1.12` saturation step follows the grade;
   the asphalt base, speckles and reflection streaks were raised. The late-evening probe measured
@@ -431,9 +446,9 @@ content, then gets recorded here. Every dependency records what it replaced.
   the street-surface pass, so those are conservative. The final title, crossing, cutaway and
   ending were screenshot-reviewed at 1280x720; the title body no longer strands a word, and the
   HUD is hidden while the bookend cards are open.
-- **Build and review limits.** `dist/` is 676 kB and the JS is 184,482 bytes gzipped; typecheck,
+- **Build and review limits.** `dist/` is 680 kB and the JS is 185,615 bytes gzipped; typecheck,
   47/47 tests and the production build are green. A warm 60-frame manual render averaged 0.58 ms
-  with `gl.finish` at 11 draws / 4,754 triangles. The browser tab was hidden, so this is local
+  with `gl.finish` at 11 draws / 4,106 triangles. The browser tab was hidden, so this is local
   render cost, not sustained FPS, and the screenshots came from the dev server rather than the
   static preview. The cutaway is still a deliberate circular window, not an omnidirectional
   transparency solution.

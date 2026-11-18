@@ -5,9 +5,15 @@
  * share that geometry — a lit one on LAYER_LIT and an emissive-only one on
  * LAYER_EMISSIVE — so the whole cast costs two draw calls including bloom.
  *
- * Billboards rotate on Y only (facing the camera's fixed yaw), and they write
- * depth with alpha-test cutout instead of blending, so they intersect buildings
- * correctly and need no sort.
+ * Two orientations share the batch: camera-facing billboards (characters,
+ * aerials, cables) and wall-mounted panels (signs, screens, vents, ground
+ * clutter). A panel carries its wall's basis, so it sits flush instead of
+ * hovering off the facade and being sliced by the roofline behind it. Every
+ * sprite writes depth with alpha-test cutout instead of blending, so they
+ * intersect buildings correctly and need no sort.
+ *
+ * Sprites also take part in the player cutaway: a sign between the lens and the
+ * character dissolves the same way a facade does, instead of covering them.
  *
  * Deliberate deviation from the brief: `InstancedBufferGeometry` rather than
  * `InstancedMesh`, because InstancedMesh carries a 16-float matrix per instance
@@ -28,6 +34,7 @@ import {
   Vector3,
 } from 'three'
 import type { Atlas, UvRect } from './Atlas'
+import { CUTAWAY_FRAGMENT, CUTAWAY_VARYINGS, CUT_PROP_GUARD, createCutaway } from './Cutaway'
 import { LAYER_EMISSIVE, LAYER_LIT, PIXELS_PER_METER } from './Screen'
 
 const MAX_SPRITES = 4096
@@ -39,33 +46,51 @@ const VERTEX_SHADER = /* glsl */ `
   attribute vec3 iTint;
   attribute float iEmissive;
   attribute float iFlip;
+  attribute vec3 iRight;
+  attribute vec3 iUp;
+  attribute vec3 iNormal;
+  attribute float iCutable;
 
-  uniform vec3 uRight;
-  uniform vec3 uUp;
+  uniform vec3 uFocus;
 
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vTint;
+  varying vec3 vNormal;
   varying float vEmissive;
+  varying float vCutable;
+  ${CUTAWAY_VARYINGS}
 
   void main() {
     float u = iUv.x + iUv.z * (position.x * iFlip + 0.5);
     float v = iUv.y + iUv.w * (1.0 - position.y);
     vUv = vec2(u, v);
 
-    vec3 world = iPos + uRight * (position.x * iSize.x) + uUp * (position.y * iSize.y);
+    // Panels carry their wall's basis; billboards carry the lens's.
+    vec3 world = iPos + iRight * (position.x * iSize.x) + iUp * (position.y * iSize.y);
     vWorld = world;
     vTint = iTint;
+    vNormal = iNormal;
     vEmissive = iEmissive;
+    vCutable = iCutable;
 
-    gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+    vec4 viewPosition = viewMatrix * vec4(world, 1.0);
+    vec4 clip = projectionMatrix * viewPosition;
+    vScreen = clip.xy / clip.w;
+    vViewDepth = -viewPosition.z;
+
+    vec4 focusView = viewMatrix * vec4(uFocus, 1.0);
+    vec4 focusClip = projectionMatrix * focusView;
+    vFocusScreen = focusClip.xy / focusClip.w;
+    vFocusDepth = -focusView.z;
+
+    gl_Position = clip;
   }
 `
 
 const LIT_FRAGMENT = /* glsl */ `
   uniform sampler2D uAtlas;
   uniform vec3 uAmbient;
-  uniform vec3 uBillboardNormal;
   uniform int uLightCount;
   uniform vec3 uLightPos[8];
   uniform vec3 uLightColor[8];
@@ -75,9 +100,13 @@ const LIT_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vTint;
+  varying vec3 vNormal;
   varying float vEmissive;
+  varying float vCutable;
+  ${CUTAWAY_FRAGMENT}
 
   void main() {
+    if (vCutable > 0.5) cutOccluder();
     vec4 texel = texture2D(uAtlas, vUv);
     if (texel.a < 0.5) discard;
 
@@ -88,7 +117,7 @@ const LIT_FRAGMENT = /* glsl */ `
       float distance = length(delta);
       float attenuation = clamp(1.0 - distance / uLightRange[i], 0.0, 1.0);
       attenuation *= attenuation;
-      float lambert = max(dot(uBillboardNormal, delta / max(distance, 0.001)), 0.0);
+      float lambert = max(dot(vNormal, delta / max(distance, 0.001)), 0.0);
       light += uLightColor[i] * attenuation * (0.3 + 0.7 * lambert);
     }
 
@@ -106,8 +135,11 @@ const GLOW_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vTint;
   varying float vEmissive;
+  varying float vCutable;
+  ${CUTAWAY_FRAGMENT}
 
   void main() {
+    if (vCutable > 0.5) cutOccluder();
     vec4 texel = texture2D(uAtlas, vUv);
     if (texel.a < 0.5) discard;
 
@@ -116,11 +148,26 @@ const GLOW_FRAGMENT = /* glsl */ `
   }
 `
 
+interface Axis {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+}
+
 export interface SpriteAddOptions {
   readonly scale?: number
   readonly flip?: boolean
   readonly tint?: Color
   readonly emissive?: number
+  /**
+   * Mounts the sprite flat on a wall instead of turning it to face the camera.
+   * `nx`/`nz` is the wall's outward normal (pointing into the street); the
+   * sprite's own up stays world-up, so a sign cannot lean or float off the
+   * facade it advertises.
+   */
+  readonly panel?: { readonly nx: number; readonly nz: number }
+  /** Exempts the sprite from the player cutaway. Only the player uses it. */
+  readonly cuttable?: boolean
 }
 
 export class SpriteBatch {
@@ -131,10 +178,15 @@ export class SpriteBatch {
   private readonly uvRects = new Float32Array(MAX_SPRITES * 4)
   private readonly sizes = new Float32Array(MAX_SPRITES * 2)
   private readonly tints = new Float32Array(MAX_SPRITES * 3)
+  private readonly rights = new Float32Array(MAX_SPRITES * 3)
+  private readonly ups = new Float32Array(MAX_SPRITES * 3)
+  private readonly normals = new Float32Array(MAX_SPRITES * 3)
+  private readonly cutables = new Float32Array(MAX_SPRITES)
   private readonly emissives = new Float32Array(MAX_SPRITES)
   private readonly flips = new Float32Array(MAX_SPRITES)
   private readonly scales = new Float32Array(MAX_SPRITES)
   private readonly attributes: InstancedBufferAttribute[] = []
+  private readonly cutaway = createCutaway(CUT_PROP_GUARD)
   private count = 0
 
   constructor(
@@ -146,9 +198,9 @@ export class SpriteBatch {
       uLightColor: { value: Color[] }
       uLightRange: { value: number[] }
     },
-    billboardRight: Vector3,
-    billboardUp: Vector3,
-    billboardNormal: Vector3,
+    private readonly billboardRight: Vector3,
+    private readonly billboardUp: Vector3,
+    private readonly billboardNormal: Vector3,
   ) {
     const base = new PlaneGeometry(1, 1, 1, 1)
     base.translate(0, 0.5, 0)
@@ -165,7 +217,11 @@ export class SpriteBatch {
     const iTint = new InstancedBufferAttribute(this.tints, 3)
     const iEmissive = new InstancedBufferAttribute(this.emissives, 1)
     const iFlip = new InstancedBufferAttribute(this.flips, 1)
-    for (const attribute of [iPos, iUv, iSize, iTint, iEmissive, iFlip]) {
+    const iRight = new InstancedBufferAttribute(this.rights, 3)
+    const iUp = new InstancedBufferAttribute(this.ups, 3)
+    const iNormal = new InstancedBufferAttribute(this.normals, 3)
+    const iCutable = new InstancedBufferAttribute(this.cutables, 1)
+    for (const attribute of [iPos, iUv, iSize, iTint, iEmissive, iFlip, iRight, iUp, iNormal, iCutable]) {
       attribute.setUsage(DynamicDrawUsage)
       this.attributes.push(attribute)
     }
@@ -176,14 +232,16 @@ export class SpriteBatch {
     this.geometry.setAttribute('iTint', iTint)
     this.geometry.setAttribute('iEmissive', iEmissive)
     this.geometry.setAttribute('iFlip', iFlip)
+    this.geometry.setAttribute('iRight', iRight)
+    this.geometry.setAttribute('iUp', iUp)
+    this.geometry.setAttribute('iNormal', iNormal)
+    this.geometry.setAttribute('iCutable', iCutable)
 
     const common = {
+      ...this.cutaway,
       uAtlas: { value: this.atlas.texture as Texture },
       uGlowMask: { value: this.atlas.glowMask as Texture },
-      uRight: { value: billboardRight },
-      uUp: { value: billboardUp },
       uEmissiveBoost: { value: 1.5 },
-      uBillboardNormal: { value: billboardNormal },
       uAmbient: lightUniforms.uAmbient,
       uLightCount: lightUniforms.uLightCount,
       uLightPos: lightUniforms.uLightPos,
@@ -202,10 +260,9 @@ export class SpriteBatch {
 
     const glowMaterial = new ShaderMaterial({
       uniforms: {
+        ...this.cutaway,
         uAtlas: common.uAtlas,
         uGlowMask: common.uGlowMask,
-        uRight: common.uRight,
-        uUp: common.uUp,
       },
       vertexShader: VERTEX_SHADER,
       fragmentShader: GLOW_FRAGMENT,
@@ -262,8 +319,44 @@ export class SpriteBatch {
     this.flips[index] = options.flip === true ? -1 : 1
     this.scales[index] = scale
 
+    const panel = options.panel
+    if (panel === undefined) {
+      this.writeBasis(index, this.billboardRight, this.billboardUp, this.billboardNormal)
+    } else {
+      // Tangent across the wall, world up, and the wall's outward normal.
+      this.writeBasis(
+        index,
+        { x: -panel.nz, y: 0, z: panel.nx },
+        { x: 0, y: 1, z: 0 },
+        { x: panel.nx, y: 0, z: panel.nz },
+      )
+    }
+    this.cutables[index] = options.cuttable === false ? 0 : 1
+
     this.count += 1
     return index
+  }
+
+  private writeBasis(index: number, right: Axis, up: Axis, normal: Axis): void {
+    this.rights[index * 3 + 0] = right.x
+    this.rights[index * 3 + 1] = right.y
+    this.rights[index * 3 + 2] = right.z
+    this.ups[index * 3 + 0] = up.x
+    this.ups[index * 3 + 1] = up.y
+    this.ups[index * 3 + 2] = up.z
+    this.normals[index * 3 + 0] = normal.x
+    this.normals[index * 3 + 1] = normal.y
+    this.normals[index * 3 + 2] = normal.z
+  }
+
+  /** The cutaway disc follows the player's torso; sprites in front dissolve. */
+  setFocus(x: number, y: number, z: number): void {
+    this.cutaway.uFocus.value.set(x, y, z)
+    this.cutaway.uFocusActive.value = 1
+  }
+
+  clearFocus(): void {
+    this.cutaway.uFocusActive.value = 0
   }
 
   /**

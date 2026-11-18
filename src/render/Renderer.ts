@@ -103,6 +103,20 @@ export class Renderer {
     return this.lights.count
   }
 
+  /**
+   * Points the cutaway at the player. Both batches take part, so a sign in
+   * front of the character dissolves exactly like the facade behind it.
+   */
+  setFocus(x: number, y: number, z: number): void {
+    this.buildings.setFocus(x, y, z)
+    this.sprites.setFocus(x, y, z)
+  }
+
+  clearFocus(): void {
+    this.buildings.clearFocus()
+    this.sprites.clearFocus()
+  }
+
   resize(): void {
     const width = this.canvas.clientWidth || window.innerWidth
     const height = this.canvas.clientHeight || window.innerHeight

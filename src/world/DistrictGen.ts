@@ -14,7 +14,7 @@
 import type { Block, BlockKind, District, Footprint, Plot, Street, StreetLamp } from './Block'
 import { CELL_METRES, NavGrid } from './NavGrid'
 import { PLAYER_RADIUS } from './Player'
-import { scatterProps } from './Props'
+import { fixedView, scatterProps, type ViewDirection } from './Props'
 
 const DISTRICT_SIZE = 112
 const PERIMETER_STREET = 5.5
@@ -128,7 +128,12 @@ function subdivideLot(lot: Lot, requested: number, random: () => number): Footpr
   return footprints
 }
 
-export function generateDistrict(seed: number): District {
+/**
+ * `view` is the camera forward vector. The props are dressed for that one
+ * angle (flush panels on the walls it can see), so callers with a live rig pass
+ * it in; anything else gets the fixed rig's angle rather than no dressing.
+ */
+export function generateDistrict(seed: number, view: ViewDirection = fixedView()): District {
   const mixed = mixSeed(seed)
   const random = mulberry32(mixed)
   const propRandom = mulberry32(mixSeed(mixed ^ 0x9e3779b9))
@@ -320,6 +325,7 @@ export function generateDistrict(seed: number): District {
     blocks,
     streets,
     random: propRandom,
+    view,
   })
 
   return {

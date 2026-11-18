@@ -44,6 +44,12 @@ export interface Prop {
   readonly flip: boolean
   readonly tint: readonly [number, number, number]
   readonly emissive: number
+  /**
+   * Outward wall normal (nx, nz) for wall-mounted dressing. Present means the
+   * sprite is mounted flat on that wall; absent means it is a camera-facing
+   * billboard standing free (aerials, rooftop ads, cables).
+   */
+  readonly facing?: readonly [number, number]
 }
 
 export interface StreetLamp {

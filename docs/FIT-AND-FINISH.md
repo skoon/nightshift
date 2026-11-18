@@ -40,15 +40,23 @@ over the character.
 
 The visual review also gave roofs solid concrete panel treatment instead of the facade window
 texture, enlarged and thinned the facade windows, added kerbs around every footprint, dashed
-road centre lines and brighter asphalt, and moved spawn to the nearest crossing. Facade signs
-now clear the wall by 0.85-1.15 m and stay inside wall/roof margins, so they render as whole
-panels instead of triangular slivers.
+road centre lines and brighter asphalt, and moved spawn to the nearest crossing.
 
-**Verified.** A sweep of 204 walkable positions around block faces found 152 whose centre
-pixel was covered by a building; at all 152 the cut centre matched the player-only reference
-exactly, with 0 ambiguous cases. The final scene costs 11 draw calls and 4,754 triangles.
-Screenshot review covered the title, the crossing, the cutaway at 2x, and the ending card; the
-close-up confirms a fine per-pixel rim rather than a hard or blocky edge.
+Sprites take part in the same cut, from one shared shader snippet, so a sign or a cable in
+front of the character dissolves like a facade instead of covering them. Wall signage became
+wall-aligned panels rather than camera-facing billboards: each panel carries its wall's basis
+and sits 0.34 m proud of the facade, and it is only placed where a 3x3 grid of sightlines to
+the lens is clear. A panel that would be sliced is not drawn at all, so the triangular
+slivers are gone rather than hidden.
+
+**Verified.** A four-render sweep of 737 walkable positions checks the player's own pixels
+against a props-hidden reference and a player-hidden reference. With every prop and sign
+hidden, the player was visible at all 737 positions (0 cases where a building still covered
+them); with props restored, the player's silhouette survived everywhere except four positions
+where 5-8 of ~140 pixels shifted, traced to a street lamp's bloom over the character. The
+final scene costs 11 draw calls and 4,106 triangles. Screenshot review covered the crossing and
+the cutaway at 2x; the close-up confirms the player inside the cleared disc and whole sign
+panels on the facades around it.
 
 **Acceptance.** The player is visible at every walkable point in the district; draw calls
 stay within budget; no transparency sorting artefacts against sprites or fog.
@@ -85,9 +93,9 @@ speckles were lifted, with a few magenta reflection streaks.
 **Verified.** The late-evening lighting probe measured mean luminance `0.1366 -> 0.1594`
 (+16.8%) and crushed-black pixels `3.20% -> 1.99%`; that probe predates the street-surface
 pass, so it is a floor rather than a final maximum. The finished frame costs 11 draw calls and
-4,754 triangles, with 553 sprites / 534 props (261 emissive) and four window colours. The
-title, crossing, cutaway and ending were screenshot-reviewed at 1280x720; the text and whole
-sign panels are readable, and kerbs plus lane paint carry the street through the cutaway. A
+4,106 triangles, with 391 sprites / 372 props and four window colours. The title, crossing,
+cutaway and ending were screenshot-reviewed at 1280x720; the text and whole sign panels are
+readable, and kerbs plus lane paint carry the street through the cutaway. A
 warm 60-frame manual render averaged 0.58 ms with `gl.finish`; this is local render cost, not a
 sustained-FPS or integrated-GPU certification.
 

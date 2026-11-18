@@ -172,11 +172,16 @@ export class DistrictView {
   }
 
   private addProp(prop: Prop, originX: number, originZ: number, extraY: number): void {
+    // A prop that carries a wall normal is mounted flat on that wall; anything
+    // else turns to face the fixed camera.
+    const panel =
+      prop.facing === undefined ? undefined : { nx: prop.facing[0], nz: prop.facing[1] }
     this.sprites.add(prop.sprite, prop.x + originX, prop.y + extraY, prop.z + originZ, {
       scale: prop.scale,
       flip: prop.flip,
       tint: new Color(prop.tint[0], prop.tint[1], prop.tint[2]),
       emissive: prop.emissive,
+      ...(panel === undefined ? {} : { panel }),
     })
   }
 
