@@ -376,6 +376,28 @@ const SCENERY_SPRITES = [
     ],
   },
   {
+    // Work marker: an amber wedge pointing down at a job's doorway. Doorways
+    // sit on the far side of their plots, so it floats over the roofline where
+    // the fixed lens can see it; up close the cutaway opens the facade under it.
+    // Deliberately broad and stemless: a thin pin in street colours read as a
+    // lamp, and cyan is already the colour of people and ad panels. Bloom is set
+    // on the instance (main.ts), because that is the only emissive anything reads.
+    id: 'job-marker',
+    rows: [
+      '11111111111',
+      '1bbbbbbbbb1',
+      '1baaaaaaab1',
+      '1aaaaaaaaa1',
+      '.1aaaaaaa1.',
+      '.1aaaaaaa1.',
+      '..1aaaaa1..',
+      '..1aaaaa1..',
+      '...1aaa1...',
+      '....1a1....',
+      '.....1.....',
+    ],
+  },
+  {
     id: 'trash',
     rows: [
       '..1111..',

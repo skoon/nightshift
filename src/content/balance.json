@@ -25,6 +25,11 @@
   "resources": {
     "start": { "condition": 100, "energy": 5, "cred": 8 },
     "max": { "condition": 100, "energy": 5, "cred": 999 },
-    "upkeep": { "energy": 1, "conditionIfStarved": 1 }
+    "upkeep": {
+      "energy": 1,
+      "conditionIfStarved": 1,
+      "conditionPerIdleDie": 1,
+      "conditionIfIdleCycle": 8
+    }
   }
 }

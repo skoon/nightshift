@@ -41,7 +41,6 @@ export class TitleView {
         <div class="body" data-body></div>
         <div class="prompt" data-prompt></div>
         <div class="stats" data-stats hidden></div>
-        <div class="controls">WASD move · E work · T talk · R roll · Space end cycle<br>F6 save · F9 load · M sound</div>
       </div>
     `
     document.body.append(this.root)

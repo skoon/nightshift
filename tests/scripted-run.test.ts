@@ -129,6 +129,23 @@ test('a full twenty-four-cycle shift runs without starving the run', () => {
   assertEqual(trace.length, CYCLES, 'a trace line per cycle')
 })
 
+test('rolling and ending without working the dice cannot finish the shift', () => {
+  const bus = new EventBus<GameEvents>()
+  const sim = Simulation.fromContent(bus, balanceJson, drivesJson, slotsJson, 7)
+
+  let cycles = 0
+  while (!sim.ended && cycles < CYCLES) {
+    sim.beginCycle()
+    sim.roll()
+    sim.endCycle()
+    cycles += 1
+  }
+
+  assert(sim.ended, 'idling spends Condition until the run ends')
+  assert(cycles < CYCLES, `the idle run should die before the last cycle (reached ${cycles})`)
+  assertEqual(sim.drives.list().filter((drive) => drive.complete).length, 0, 'idling closes no threads')
+})
+
 test('the same seed reproduces the same shift exactly', () => {
   const first = run(7).sim.snapshot
   const again = run(7).sim.snapshot

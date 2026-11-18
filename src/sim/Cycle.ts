@@ -17,6 +17,10 @@ import { fail } from './Validation'
 export interface UpkeepConfig {
   readonly energy: number
   readonly conditionIfStarved: number
+  /** Condition charged for each die the cycle's pool still held when it closed. */
+  readonly conditionPerIdleDie: number
+  /** Extra Condition for a cycle in which not a single die was worked. */
+  readonly conditionIfIdleCycle: number
 }
 
 export interface UpkeepSummary {
@@ -24,6 +28,12 @@ export interface UpkeepSummary {
   readonly energy: number
   readonly condition: number
   readonly starved: boolean
+  /** Dice actually spent on a slot. */
+  readonly workedDice: number
+  /** Dice that were rolled (or owed) and never worked. */
+  readonly idleDice: number
+  /** Condition charged by this upkeep, in total. */
+  readonly conditionCost: number
   readonly dead: boolean
 }
 
@@ -121,14 +131,22 @@ export class Cycle {
     }
 
     const before = this.resources.state
+    // Nothing worked is not free. A cycle keeps the pool it was given, so one
+    // closed before its roll owes all of it; one that worked nothing also pays
+    // the flat rate, because the pool shrinks with Condition and a per-die
+    // charge alone would shrink the bill along with an idle run.
+    const workedDice = this.currentPhase === 'ready' ? 0 : this.currentPoolSize - this.pool.remaining
+    const idleDice = this.currentPoolSize - workedDice
+
     const energy = Math.max(0, before.energy - this.upkeep.energy)
     // Spec literal: "Energy -1. If Energy is 0, Condition -1." Starvation bites
     // on the cycle you run dry, not the one after it.
     const starved = energy === 0
-    this.resources.apply(
-      { energy: energy - before.energy, condition: starved ? -this.upkeep.conditionIfStarved : 0 },
-      'upkeep',
-    )
+    const conditionCost =
+      idleDice * this.upkeep.conditionPerIdleDie +
+      (workedDice === 0 ? this.upkeep.conditionIfIdleCycle : 0) +
+      (starved ? this.upkeep.conditionIfStarved : 0)
+    this.resources.apply({ energy: energy - before.energy, condition: -conditionCost }, 'upkeep')
 
     const after = this.resources.state
     const dead = after.condition <= 0
@@ -140,6 +158,11 @@ export class Cycle {
       energy: after.energy,
       condition: after.condition,
       starved,
+      workedDice,
+      idleDice,
+      // Charged, not landed: Condition clamps at zero only on the cycle the run
+      // ends, and that cycle reports the run rather than the bill.
+      conditionCost,
       dead,
     }
     this.bus.emit('cycle:end', { cycle: this.currentIndex, upkeep: summary })

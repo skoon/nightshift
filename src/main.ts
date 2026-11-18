@@ -30,14 +30,17 @@ import { Renderer } from './render/Renderer'
 import { totalTextureBytes } from './render/TextureRegistry'
 import { Ambient, parseBarkContent } from './narrative/Ambient'
 import { DialogueDirector } from './narrative/DialogueGraph'
+import type { DialogueGraph } from './narrative/DialogueSchema'
 import { parseDialogueFile } from './narrative/DialogueSchema'
 import { Random } from './sim/Random'
 import { Simulation } from './sim/Simulation'
 import type { LocationDefinition } from './sim/Slots'
 import { AmbientView } from './ui/AmbientView'
+import { Briefing } from './ui/Briefing'
 import { DialogueView } from './ui/DialogueView'
 import { CycleView } from './ui/CycleView'
 import { HUD } from './ui/HUD'
+import { ObjectiveView, bearingArrow, type ObjectiveTone } from './ui/Objective'
 import { SlotPanel } from './ui/SlotPanel'
 import { TitleView } from './ui/TitleView'
 import type { District, Plot } from './world/Block'
@@ -63,6 +66,9 @@ const EXIT_CLEARANCE = 1.6
 const REARM_DISTANCE = 2.0
 /** Close enough to a location for its slots to open. Beyond the 1.15 m door trigger. */
 const NEAR_RADIUS = 2.6
+/** A job marker sits this far above the roof, and this far out from the wall. */
+const MARKER_LIFT = 0.35
+const MARKER_CLEARANCE = 0.3
 
 const ZERO_INPUT: MoveInput = { forward: 0, right: 0 }
 
@@ -137,6 +143,8 @@ function bootstrap(): void {
     cycleView.showOutcome(sim.resolveSlot(slotId, spent.band))
   })
   new HUD(sim)
+  const objective = new ObjectiveView()
+  const briefing = new Briefing()
 
   const dialogue = new DialogueDirector(
     bus,
@@ -165,8 +173,160 @@ function bootstrap(): void {
   let ended = false
 
   let nearbyLocation: LocationDefinition | null = null
-  let talkGraphId: string | null = null
+  let talkGraph: DialogueGraph | null = null
   const locationByPlot = new Map(sim.locations.map((location) => [location.plot, location]))
+
+  /** A location, the plot whose door leads to it, and the thread open there. */
+  interface GuideTarget {
+    readonly location: LocationDefinition
+    readonly plot: Plot
+    readonly thread: DialogueGraph | null
+  }
+
+  /** Nearest location by door distance, for the candidates the filter accepts. */
+  const nearestWhere = (accept: (target: GuideTarget) => boolean): GuideTarget | null => {
+    if (player === null || district === null) return null
+    let found: GuideTarget | null = null
+    let best = Number.POSITIVE_INFINITY
+    for (const location of sim.locations) {
+      const plot = district.plots.find((entry) => entry.id === location.plot)
+      if (plot === undefined) continue
+      const candidate = { location, plot, thread: dialogue.availableAt(location.id) }
+      if (!accept(candidate)) continue
+      const distance = Math.hypot(player.x - plot.door.x, player.z - plot.door.z)
+      if (distance >= best) continue
+      best = distance
+      found = candidate
+    }
+    return found
+  }
+
+  /**
+   * One instruction, and the door to walk to when it names one. A destination
+   * keeps its coordinates, so walking re-reads one bearing instead of
+   * re-scanning the district's doors.
+   */
+  interface Guide {
+    readonly label: string
+    readonly text: string
+    readonly tone: ObjectiveTone
+    readonly target: { readonly x: number; readonly z: number } | null
+  }
+
+  /** The expensive half: runs when state changed, not once per sim step. */
+  const computeGuide = (): Guide | null => {
+    if (!started || ended || titleView.isOpen || player === null || district === null) return null
+
+    const snapshot = sim.snapshot
+    const prompt = (label: string, text: string, tone: ObjectiveTone = 'neutral'): Guide => ({
+      label,
+      text,
+      tone,
+      target: null,
+    })
+
+    if (snapshot.phase === 'idle' || snapshot.phase === 'ended') {
+      const next = Math.min(snapshot.cycle + 1, sim.maxCycles)
+      return prompt('The shift', `[R] roll for cycle ${next}/${sim.maxCycles}`)
+    }
+    if (snapshot.phase === 'ready') return prompt('The shift', '[R] roll the dice')
+    if (snapshot.dice.length === 0) {
+      return prompt('Out of dice', '[Space] ends the shift', 'urgent')
+    }
+    if (nearbyLocation !== null) {
+      // The place is already the player's context; the bar owes them the keys.
+      return talkGraph === null
+        ? prompt('Work here', '[E] spend a die')
+        : prompt('Work here', `[E] spend a die \u00b7 [T] ${talkGraph.speaker}`, 'thread')
+    }
+
+    const thread = nearestWhere((target) => target.thread !== null)
+    if (thread !== null && thread.thread !== null) {
+      return {
+        label: 'A thread waits',
+        text: `[T] ${thread.thread.speaker} \u00b7 ${thread.location.name}`,
+        tone: 'thread',
+        target: thread.plot.door,
+      }
+    }
+
+    const job = nearestWhere(() => true)
+    if (job === null) return prompt(`${snapshot.dice.length} dice`, '[E] at a door')
+    return {
+      label: `${snapshot.dice.length} dice left`,
+      text: `[E] ${job.location.name}`,
+      tone: 'neutral',
+      target: job.plot.door,
+    }
+  }
+
+  let guide: Guide | null = null
+
+  /** The cheap half: one bearing for the chosen door. The view dedupes writes. */
+  const renderGuide = (): void => {
+    if (guide === null) {
+      objective.hide()
+      return
+    }
+    if (guide.target === null) {
+      objective.set(guide.label, guide.text, guide.tone)
+      return
+    }
+    if (player === null) return
+    const dx = guide.target.x - player.x
+    const dz = guide.target.z - player.z
+    const arrow = bearingArrow(dx, dz, basis.forwardX, basis.forwardZ, basis.rightX, basis.rightZ)
+    const metres = Math.max(1, Math.round(Math.hypot(dx, dz)))
+    objective.set(guide.label, `${guide.text} ${arrow} ${metres} m`, guide.tone)
+  }
+
+  /** Re-plans the destination. Every call site is a state change, never a step. */
+  const refreshGuide = (): void => {
+    guide = computeGuide()
+    renderGuide()
+  }
+
+  // Threads that have already been announced once, so a slot that unlocks a
+  // conversation says so exactly once instead of on every frame.
+  const announcedThreads = new Set<string>()
+  let threadTimer = 0
+  const scanThreads = (announce: boolean): void => {
+    const fresh: string[] = []
+    for (const location of sim.locations) {
+      const graph = dialogue.availableAt(location.id)
+      if (graph === null || announcedThreads.has(graph.id)) continue
+      announcedThreads.add(graph.id)
+      if (graph.id !== talkGraph?.id) fresh.push(`${graph.title} at ${location.name}`)
+    }
+    if (!announce || fresh.length === 0) return
+    // Deferred: the slot outcome or the upkeep line owns the message line for
+    // the moment, and an unlock notice would otherwise overwrite it.
+    window.clearTimeout(threadTimer)
+    threadTimer = window.setTimeout(() => {
+      cycleView.showNote(
+        fresh.length === 1
+          ? `New thread \u00b7 ${fresh[0] ?? ''} \u00b7 [T]`
+          : `${fresh.length} new threads \u00b7 the bar points at the nearest`,
+      )
+    }, 900)
+  }
+
+  // Every state change that can alter the next action re-plans the guide here;
+  // the per-step path only refreshes the distance to the target already chosen.
+  const GUIDE_EVENTS = [
+    'cycle:begin',
+    'cycle:end',
+    'dice:rolled',
+    'die:spent',
+    'dialogue:end',
+    'clock:changed',
+    'resources:changed',
+  ] as const
+  for (const key of GUIDE_EVENTS) bus.on(key, () => refreshGuide())
+
+  for (const key of ['cycle:begin', 'cycle:end', 'die:spent', 'slot:resolved', 'dialogue:end'] as const) {
+    bus.on(key, () => scanThreads(true))
+  }
 
   const refreshNearby = (): void => {
     if (player === null) return
@@ -185,19 +345,22 @@ function bootstrap(): void {
         }
       }
     }
+    let changed = false
     if (found?.id !== nearbyLocation?.id) {
       nearbyLocation = found
-      cycleView.setNearby(found === null ? null : found.name)
+      changed = true
     }
 
     // Re-checked every step, because a slot can unlock a thread while the
     // player is standing still in front of it.
     const talk = nearbyLocation === null ? null : dialogue.availableAt(nearbyLocation.id)
-    const talkId = talk === null ? null : talk.id
-    if (talkId !== talkGraphId) {
-      talkGraphId = talkId
-      cycleView.setTalk(talk === null ? null : talk.speaker)
+    if (talk?.id !== talkGraph?.id) {
+      talkGraph = talk
+      changed = true
     }
+
+    if (changed) refreshGuide()
+    else renderGuide()
   }
 
   const followPlayer = (): void => {
@@ -294,6 +457,25 @@ function bootstrap(): void {
     doorArmed = false
     exitArmed = false
 
+    // A doorway sits on the far face of its plot, so a marker at door height is
+    // behind the block from this lens. The marker rides clear above the roofline
+    // instead, stepped out of the wall along the door's normal, in the sprite
+    // batch the district already draws.
+    for (const location of sim.locations) {
+      const plot = generated.plots.find((entry) => entry.id === location.plot)
+      if (plot === undefined) continue
+      const block = generated.blocks.find((entry) => entry.id === plot.blockId)
+      if (block === undefined) continue
+      const { x, z, nx, nz } = plot.door
+      renderer.sprites.add(
+        'job-marker',
+        x + nx * MARKER_CLEARANCE,
+        block.height + MARKER_LIFT,
+        z + nz * MARKER_CLEARANCE,
+        { emissive: 0.55, scale: 1.9 },
+      )
+    }
+
     const controller = new Player(generated.nav)
     controller.teleport(generated.spawn.x, generated.spawn.z)
     view.setLights(generated.lamps, DISTRICT_LIGHT)
@@ -371,14 +553,19 @@ function bootstrap(): void {
     }
 
     if (dialogue.active !== null) dialogueView.show(dialogue.active)
-    cycleView.refresh()
+    refreshGuide()
   }
 
   const beginRun = (save: SaveData | null): void => {
     started = true
     if (save !== null) applySave(save)
     if (!ended) titleView.hide()
+    // Seed the known threads so the first shift does not announce the two
+    // conversations that were always there as if they had just opened.
+    scanThreads(false)
+    if (save === null) briefing.show()
     cycleView.showNote(save === null ? 'Shift started \u00b7 F6 saves' : `Loaded cycle ${save.simulation.cycle.index}`)
+    refreshGuide()
   }
 
   const endRun = (heading: string, detail: string): void => {
@@ -445,9 +632,19 @@ function bootstrap(): void {
       event.preventDefault()
       return
     }
+    if (briefing.isOpen) {
+      briefing.hide()
+      event.preventDefault()
+      return
+    }
     if (event.code === 'KeyM') {
       const muted = audio.toggleMute()
       cycleView.showNote(muted ? 'Sound off' : 'Sound on')
+      event.preventDefault()
+      return
+    }
+    if (event.code === 'KeyH') {
+      briefing.show()
       event.preventDefault()
       return
     }
@@ -486,31 +683,54 @@ function bootstrap(): void {
       return
     }
     if (event.code === 'KeyT') {
-      if (nearbyLocation !== null && dialogue.active === null) {
-        const graph = dialogue.availableAt(nearbyLocation.id)
-        if (graph !== null) {
-          dialogueView.show(dialogue.start(graph.id))
-          audio.ui('tick')
-          event.preventDefault()
-        }
+      if (talkGraph === null) {
+        cycleView.showNote(
+          nearbyLocation === null
+            ? 'Nobody to talk to here \u00b7 the bar points at a thread'
+            : `Nothing more at ${nearbyLocation.name} yet`,
+        )
+        event.preventDefault()
+        return
       }
+      dialogueView.show(dialogue.start(talkGraph.id))
+      audio.ui('tick')
+      event.preventDefault()
       return
     }
     if (event.code === 'KeyE') {
-      if (nearbyLocation !== null && sim.cycle.phase === 'active') {
-        panel.open(nearbyLocation)
-        audio.ui('tick')
+      if (nearbyLocation === null) {
+        cycleView.showNote('No job within reach \u00b7 the bar points at the nearest')
         event.preventDefault()
+        return
       }
+      if (sim.cycle.phase !== 'active') {
+        cycleView.showNote('Roll the shift first \u00b7 [R]')
+        event.preventDefault()
+        return
+      }
+      if (sim.pool.remaining === 0) {
+        cycleView.showNote('No dice left \u00b7 [Space] ends the shift')
+        event.preventDefault()
+        return
+      }
+      panel.open(nearbyLocation)
+      audio.ui('tick')
+      event.preventDefault()
       return
     }
     if (event.code === 'KeyR') {
-      if (sim.cycle.phase === 'idle' || sim.cycle.phase === 'ended') {
-        sim.beginCycle()
+      if (sim.cycle.phase === 'active') {
+        cycleView.showNote(
+          sim.pool.remaining === 0
+            ? 'Out of dice \u00b7 [Space] ends the shift'
+            : `${sim.pool.remaining} dice unspent \u00b7 [E] at a door`,
+        )
+      } else {
+        if (sim.cycle.phase !== 'ready') sim.beginCycle()
         sim.roll()
         cycleView.showRoll(sim.cycle.index, sim.cycle.poolSize)
-        event.preventDefault()
       }
+      event.preventDefault()
       return
     }
     if (event.code === 'Space') {
@@ -519,10 +739,20 @@ function bootstrap(): void {
         cycleView.showUpkeep(upkeep)
         audio.ui('confirm')
         if (!upkeep.dead && upkeep.cycle >= sim.maxCycles) {
-          endRun('SHIFT COMPLETE', `The shift closes after ${sim.maxCycles} cycles.`)
+          // Surviving to the last cycle is not the win: a thread has to close.
+          const drives = sim.drives.list()
+          const closed = drives.filter((drive) => drive.complete).length
+          endRun(
+            closed === 0 ? 'SHIFT OVER' : 'SHIFT COMPLETE',
+            closed === 0
+              ? `The shift closed after ${sim.maxCycles} cycles with all ${drives.length} threads still open.`
+              : `${closed}/${drives.length} threads closed in ${sim.maxCycles} cycles. The night can end here.`,
+          )
         }
-        event.preventDefault()
+      } else {
+        cycleView.showNote('Nothing to close \u00b7 [R] rolls the shift')
       }
+      event.preventDefault()
     }
   })
 
@@ -532,7 +762,7 @@ function bootstrap(): void {
     SIM_STEP_SECONDS,
     (step) => {
       if (player !== null) {
-        const blocked = titleView.isOpen || ended || panel.isOpen || dialogueView.isOpen
+        const blocked = titleView.isOpen || briefing.isOpen || ended || panel.isOpen || dialogueView.isOpen
         player.update(step, blocked ? ZERO_INPUT : input.sample(), basis)
         ambient.setPaused(blocked || activeInterior !== null)
         ambient.update(step)

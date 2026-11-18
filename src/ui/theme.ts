@@ -7,7 +7,7 @@
  */
 
 export const UI_STYLE = `
-#ns-hud, #ns-hint, #ns-message, #ns-panel {
+#ns-hud, #ns-message, #ns-panel, #ns-objective, #ns-briefing {
   font: 10px/1.55 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -38,21 +38,9 @@ export const UI_STYLE = `
 #ns-drives .drive { color: #5a6f85; }
 #ns-drives .drive.complete { color: #2ee6d6; }
 #ns-drives .track { color: #c9976a; margin-left: 6px; letter-spacing: 0.12em; }
-#ns-hint {
-  position: fixed;
-  left: 50%; bottom: 10px; transform: translateX(-50%);
-  z-index: 15;
-  padding: 3px 10px;
-  background: rgba(5, 8, 12, 0.72);
-  border: 1px solid rgba(46, 230, 214, 0.22);
-  color: #8df9ff;
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
-}
 #ns-message {
   position: fixed;
-  left: 50%; bottom: 34px; transform: translateX(-50%);
+  left: 50%; bottom: 14px; transform: translateX(-50%);
   z-index: 15;
   max-width: min(560px, 92vw);
   padding: 3px 10px;
@@ -68,6 +56,63 @@ export const UI_STYLE = `
 #ns-message.positive { border-left-color: #2ee6d6; }
 #ns-message.neutral { border-left-color: #ffb347; }
 #ns-message.negative { border-left-color: #c14b7a; color: #c14b7a; }
+#ns-objective {
+  position: fixed;
+  left: 50%; top: 30px; transform: translateX(-50%);
+  z-index: 15;
+  min-width: 200px;
+  max-width: min(460px, 90vw);
+  padding: 4px 12px 5px;
+  text-align: center;
+  background: rgba(5, 8, 12, 0.7);
+  border-top: 1px solid rgba(46, 230, 214, 0.28);
+  border-bottom: 1px solid rgba(46, 230, 214, 0.28);
+  pointer-events: none;
+  user-select: none;
+}
+#ns-objective[hidden] { display: none; }
+#ns-objective .lead {
+  display: block;
+  color: #5a6f85;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+@media (max-width: 900px) {
+  #ns-objective { top: 112px; max-width: 92vw; }
+}
+#ns-objective .main { color: #ffe3a3; }
+#ns-objective.thread .main { color: #2ee6d6; }
+#ns-objective.urgent .main { color: #c14b7a; }
+#ns-briefing {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(11, 30, 38, 0.7), rgba(3, 6, 9, 0.92) 74%);
+  user-select: none;
+}
+#ns-briefing[hidden] { display: none; }
+#ns-briefing .card {
+  width: min(520px, 94vw);
+  padding: 20px 24px 16px;
+  background: linear-gradient(180deg, rgba(11, 20, 27, 0.97), rgba(5, 8, 12, 0.98));
+  border: 1px solid #2ee6d6;
+  box-shadow: 0 0 0 1px #0f2f3a, 0 26px 70px rgba(0, 0, 0, 0.7);
+}
+#ns-briefing .eyebrow { color: #2ee6d6; font-size: 9px; letter-spacing: 0.2em; }
+#ns-briefing h2 {
+  margin: 6px 0 14px;
+  font-size: 20px;
+  letter-spacing: 0.1em;
+  color: #ffe3a3;
+  text-transform: uppercase;
+}
+#ns-briefing .steps { display: flex; flex-direction: column; gap: 7px; }
+#ns-briefing .step { display: flex; gap: 10px; color: #b9cbd8; line-height: 1.55; }
+#ns-briefing .step .key { flex: 0 0 54px; color: #8df9ff; }
+#ns-briefing .foot { margin-top: 16px; padding-top: 10px; border-top: 1px solid #1b2430; color: #5a6f85; }
 #ns-bark {
   position: fixed;
   left: 10px; bottom: 34px;
@@ -159,9 +204,9 @@ export const UI_STYLE = `
 }
 #ns-title[hidden] { display: none; }
 body.title-open #ns-hud,
-body.title-open #ns-hint,
 body.title-open #ns-message,
 body.title-open #ns-bark,
+body.title-open #ns-objective,
 body.title-open #perf-hud { opacity: 0; }
 #ns-title .card {
   width: min(560px, 94vw);
@@ -183,7 +228,6 @@ body.title-open #perf-hud { opacity: 0; }
 #ns-title .body { max-width: 56ch; color: #b9cbd8; font-size: 12px; line-height: 1.65; }
 #ns-title .prompt { margin-top: 18px; color: #8df9ff; font-size: 11px; white-space: pre-line; }
 #ns-title .stats { margin-top: 10px; color: #ffb347; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
-#ns-title .controls { margin-top: 20px; padding-top: 10px; border-top: 1px solid #1b2430; color: #5a6f85; font-size: 9px; }
 #ns-title.end h1 { color: #c14b7a; text-shadow: 0 0 18px rgba(193, 75, 122, 0.4), 0 2px 0 #3d1224; }
 `
 

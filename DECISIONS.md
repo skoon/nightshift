@@ -452,3 +452,48 @@ content, then gets recorded here. Every dependency records what it replaced.
   render cost, not sustained FPS, and the screenshots came from the dev server rather than the
   static preview. The cutaway is still a deliberate circular window, not an omnidirectional
   transparency solution.
+- **The loop announces itself.** The mechanics worked, but the district gave no sign of them: the
+  nearest job sat 20.7 m from spawn, a door is an unmarked point that needs a 2.6 m approach, and
+  every key that could not act returned silently, so wandering was the whole experience. A
+  directive bar now rebuilds the next action from state each step — roll, walk to the named door
+  with a camera-relative arrow and a metre count, spend a die, end the shift — and prefers the
+  nearest open thread over the nearest job so story is never something found by accident. A
+  first-shift card ([H] to recall) states the loop once, and a refused key answers with a line
+  instead of nothing. Threads that unlock mid-cycle are announced once, 900 ms after the outcome
+  line, so the notice cannot overwrite the slot text that earned it.
+- **The bar is event-driven, and there is only one of it.** Selecting a destination scanned all
+  twelve plots for a nearby job and every dialogue graph for an open thread on every sim step.
+  The choice now happens in `refreshGuide()`, which runs only on a state change (cycle begin/end,
+  roll, die spent, slot resolved, clock or resource change, dialogue move, run start/load) or when
+  a door or thread comes into reach; the per-step path is `renderGuide()`, which re-reads one
+  bearing for the already-chosen target and writes only when the arrow or the whole metre changes.
+  The old bottom hint was cut rather than maintained: it repeated the roll prompt, the work prompt
+  and the dice count that the bar and HUD already carried, so the cycle/status line now exists only
+  in the HUD and the message line reports consequences, not instructions. The bar also stopped
+  naming the location while the player is standing at it.
+- **A shift has to be worked.** Idling used to reach cycle 24 untouched, because nothing charged
+  for capacity that went unused. Upkeep now also takes Condition for every die the pool still held
+  (`conditionPerIdleDie`, 1) and a flat rate for a cycle in which nothing was worked
+  (`conditionIfIdleCycle`, 8); closed before its roll, a cycle owes the whole pool. Both are balance
+  JSON, not code. The flat rate is not redundant: the pool shrinks with Condition, so a per-die
+  charge alone lets an idle run coast on an ever-smaller bill — with it, a pure roll-and-end run
+  dies on cycle 9 of 24 (Condition 0) instead of coasting. Reaching the last cycle is also no
+  longer a win: the end card reads SHIFT COMPLETE only if at least one thread closed, otherwise
+  SHIFT OVER with every thread still open.
+- **A job door is marked above the roofline, not on the wall.** Every plot's doorway is carved into
+  its -z face, and the fixed lens looks along (-0.45, -0.45), so all twelve doors face away from the
+  camera: a marker at door height would be behind the building that owns it. A `job-marker` rides at
+  roof height + 0.35 m over the door's x/z, past the far roof edge, so it clears the silhouette and
+  still names the doorway you walk to. It is one more instance in the existing sprite batch, so the
+  district stays at 11 draw calls; the twelve quad billboards add 48 triangles across the lit and
+  glow passes (4,106 -> 4,154) and 12 of 403 sprite instances. The marker only exists outdoors:
+  interiors are built at x = 320, far outside the frustum.
+- **The marker was redrawn after looking at it.** The first pin (9x9 cyan neon with a thin stem,
+  scale 1.5, emissive 1.2) read as a street lamp in game: cyan is already the colour of people and
+  of the big ad panels, and the stem made it street furniture. It is now an 11x11 stemless amber
+  wedge at scale 1.9 (1.7 m tall, ~17 of the 270 internal lines) with emissive 0.55, because 1.2
+  bloomed out to a white blob and lost the hue. Amber is the colour the HUD already uses for its own
+  text, so the beacons group with the interface rather than with the advertising. Checked at 3 m,
+  7.5 m and 9 m from three doors: three beacons readable in one view, none mistakable for a sign.
+  Because the lens is orthographic the sprite is the same size on screen at every distance, so its
+  scale is a screen-size choice and not a distance one.

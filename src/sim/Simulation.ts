@@ -144,6 +144,16 @@ export function parseBalance(raw: unknown): BalanceConfig {
       min: 0,
       max: 5,
     }),
+    conditionPerIdleDie: asNumber(
+      upkeepRaw.conditionPerIdleDie,
+      'balance.resources.upkeep.conditionPerIdleDie',
+      { integer: true, min: 0, max: 5 },
+    ),
+    conditionIfIdleCycle: asNumber(
+      upkeepRaw.conditionIfIdleCycle,
+      'balance.resources.upkeep.conditionIfIdleCycle',
+      { integer: true, min: 0, max: 50 },
+    ),
   }
 
   return { dice: diceConfig, start, limits, upkeep, run }
