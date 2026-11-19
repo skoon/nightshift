@@ -24,7 +24,7 @@ import {
 } from 'three'
 import type { Block, District, Prop } from './Block'
 import type { InteriorScene } from './Interior'
-import { INTERIOR_WALLS } from './Interior'
+import { EXIT_MAT, INTERIOR_WALLS } from './Interior'
 import type { BuildingBatch } from '../render/BuildingBatch'
 import type { Lighting } from '../render/Lighting'
 import type { SpriteBatch } from '../render/SpriteBatch'
@@ -126,20 +126,36 @@ export class DistrictView {
     for (const prop of district.props) this.addProp(prop, 0, 0, 0)
     for (const interior of interiors) {
       for (const prop of interior.props) {
-        this.addProp(
+        const panel =
+          prop.facing === null ? undefined : { nx: prop.facing[0], nz: prop.facing[1] }
+        this.sprites.add(
+          prop.sprite,
+          interior.originX + prop.x,
+          interior.floorY + prop.y,
+          interior.originZ + prop.z,
           {
-            sprite: prop.sprite,
-            x: prop.x,
-            y: interior.floorY,
-            z: prop.z,
             scale: prop.scale,
-            flip: false,
-            tint: [1, 1, 1],
-            emissive: 0.1,
+            emissive: prop.emissive,
+            ...(panel === undefined ? {} : { panel }),
           },
-          interior.originX,
-          interior.originZ,
-          0,
+        )
+      }
+      // The people the location's work belongs to. They are billboards like the
+      // street crowd, so they turn to the lens; the counter in front of them is
+      // real depth and hides the half of them that should be hidden.
+      for (const person of interior.people) {
+        this.sprites.add(
+          person.sprite,
+          interior.originX + person.x,
+          interior.floorY,
+          interior.originZ + person.z,
+          {
+            scale: person.scale,
+            tint: new Color(person.tint[0], person.tint[1], person.tint[2]),
+            // Indoors the walls are lighter than the street, so the cast needs
+            // more of its own light than the district's pedestrians do.
+            emissive: 0.8,
+          },
         )
       }
     }
@@ -192,16 +208,19 @@ export class DistrictView {
   private addInteriorShell(interior: InteriorScene): void {
     const { thickness, height, floorThickness } = INTERIOR_WALLS
     const wall = new Color(interior.wallColor[0], interior.wallColor[1], interior.wallColor[2])
+    const floor = new Color(interior.floorColor[0], interior.floorColor[1], interior.floorColor[2])
     const halfWidth = interior.width / 2
     const halfDepth = interior.depth / 2
 
+    // Everything indoors is a plain volume: the facade texture belongs outside.
     this.buildings.add({
       x: interior.originX,
       z: interior.originZ,
       width: interior.width,
       depth: interior.depth,
       height: floorThickness,
-      tint: wall.clone().multiplyScalar(0.45),
+      tint: floor,
+      plain: true,
     })
 
     const shells: Array<{ x: number; z: number; width: number; depth: number }> = [
@@ -219,8 +238,79 @@ export class DistrictView {
         depth: shell.depth,
         height: height,
         tint: wall,
+        plain: true,
       })
     }
+
+    // A dark skirting where wall meets floor. It costs four boxes and is what
+    // makes the walls read as walls rather than as the edges of a hole.
+    const skirt = wall.clone().multiplyScalar(0.42)
+    const skirtHeight = 0.16
+    const skirtDepth = 0.07
+    const skirts: Array<{ x: number; z: number; width: number; depth: number }> = [
+      {
+        x: interior.originX,
+        z: interior.originZ - halfDepth + thickness + skirtDepth / 2,
+        width: interior.width - thickness * 2,
+        depth: skirtDepth,
+      },
+      {
+        x: interior.originX,
+        z: interior.originZ + halfDepth - thickness - skirtDepth / 2,
+        width: interior.width - thickness * 2,
+        depth: skirtDepth,
+      },
+      {
+        x: interior.originX - halfWidth + thickness + skirtDepth / 2,
+        z: interior.originZ,
+        width: skirtDepth,
+        depth: interior.depth - thickness * 2,
+      },
+      {
+        x: interior.originX + halfWidth - thickness - skirtDepth / 2,
+        z: interior.originZ,
+        width: skirtDepth,
+        depth: interior.depth - thickness * 2,
+      },
+    ]
+    for (const board of skirts) {
+      this.buildings.add({
+        x: board.x,
+        z: board.z,
+        width: board.width,
+        depth: board.depth,
+        height: skirtHeight,
+        tint: skirt,
+        baseY: interior.floorY,
+        plain: true,
+      })
+    }
+
+    for (const fixture of interior.fixtures) {
+      this.buildings.add({
+        x: interior.originX + fixture.x,
+        z: interior.originZ + fixture.z,
+        width: fixture.width,
+        depth: fixture.depth,
+        height: fixture.height,
+        tint: new Color(fixture.tint[0], fixture.tint[1], fixture.tint[2]),
+        baseY: interior.floorY + fixture.y,
+        plain: true,
+      })
+    }
+
+    // The way out is painted on the floor, so [L]'s pad is a thing you can see
+    // rather than a radius the bar happens to notice.
+    this.buildings.add({
+      x: interior.originX + interior.exit.x,
+      z: interior.originZ + interior.exit.z,
+      width: EXIT_MAT.width,
+      depth: EXIT_MAT.depth,
+      height: EXIT_MAT.height,
+      tint: new Color(0.62, 0.4, 0.16),
+      baseY: interior.floorY,
+      plain: true,
+    })
   }
 
   private buildGround(size: number): void {

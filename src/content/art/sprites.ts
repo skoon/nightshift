@@ -386,6 +386,73 @@ const SCENERY_SPRITES = [
     ],
   },
   {
+    // Interiors. The district is dressed for a lens 90 m away; a room is read at
+    // 8 m, so its dressing is furniture you walk around (fixtures, in the
+    // building batch) plus the small things that name the trade: a chalk menu, a
+    // hanging bulb, a stack of bowls, a counter that counts something.
+    id: 'menu-board',
+    rows: [
+      '1111111111',
+      '1222222221',
+      '122ee22ee1',
+      '12e22ee2e1',
+      '1222222221',
+      '12ee2ee2e1',
+      '122e2e2e21',
+      '1222222221',
+      '12ee22ee21',
+      '1222ee2221',
+      '1222222221',
+      '1111111111',
+    ],
+  },
+  {
+    id: 'lamp-cage',
+    rows: [
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '.11111.',
+      '.1aaa1.',
+      '.1bbb1.',
+      '.1aaa1.',
+      '.11111.',
+    ],
+  },
+  {
+    id: 'bowls',
+    rows: [
+      '..111111..',
+      '.1eeeeee1.',
+      '.1e2222e1.',
+      '..111111..',
+      '.1eeeeee1.',
+      '..111111..',
+    ],
+  },
+  {
+    id: 'counter-screen',
+    rows: [
+      '111111111',
+      '177777771',
+      '172272271',
+      '177777771',
+      '172772271',
+      '177777771',
+      '111111111',
+    ],
+  },
+  {
     id: 'trash',
     rows: [
       '..1111..',

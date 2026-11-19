@@ -170,14 +170,22 @@ const ALBEDO_FRAGMENT = /* glsl */ `
   ${CUTAWAY_FRAGMENT}
 
   void main() {
-    ${FACADE_SAMPLE}
     cutOccluder();
-    vec3 texel = texture2D(uAlbedo, atlasUv).rgb;
-    vec3 base = texel * vTint;
-    if (vUpness > 0.5) {
-      // Roofs are plain membrane, not another wall of windows. The seam grid the
-      // first pass drew read as graph paper from the isometric camera.
-      base = vTint * (0.17 + vStyle * 0.01);
+    vec3 base;
+    if (vStyle < 0.0) {
+      // Plain volumes: interior walls, floors and furniture. Tint only, because a
+      // room built out of the facade texture is a room with windows on the
+      // inside, and its sill strips light up along every wall.
+      base = vTint * mix(1.0, 0.86, vUpness);
+    } else {
+      ${FACADE_SAMPLE}
+      vec3 texel = texture2D(uAlbedo, atlasUv).rgb;
+      base = texel * vTint;
+      if (vUpness > 0.5) {
+        // Roofs are plain membrane, not another wall of windows. The seam grid the
+        // first pass drew read as graph paper from the isometric camera.
+        base = vTint * (0.17 + vStyle * 0.01);
+      }
     }
     vec3 color = base * (uAmbient + mix(vec3(0.16), vec3(0.36), vUpness));
     gl_FragColor = vec4(color, 1.0);
@@ -195,8 +203,12 @@ const GLOW_FRAGMENT = /* glsl */ `
   ${CUTAWAY_FRAGMENT}
 
   void main() {
-    ${FACADE_SAMPLE}
     cutOccluder();
+    if (vStyle < 0.0) {
+      gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+      return;
+    }
+    ${FACADE_SAMPLE}
     float mask = texture2D(uGlow, atlasUv).r;
     if (vUpness > 0.5) mask = 0.0;
     vec3 facade = mix(vec3(1.0), vTint, 0.2);
@@ -329,6 +341,13 @@ export interface BuildingBox {
   readonly tint: Color
   /** Window-light colour. */
   readonly glow?: Color
+  /** Bottom of the box in metres. Buildings sit on the ground at 0. */
+  readonly baseY?: number
+  /**
+   * A solid volume with no facade: interior walls, floors and furniture. It
+   * samples no window texture and lights nothing, so a counter is a counter.
+   */
+  readonly plain?: boolean
 }
 
 const NO_GLOW = new Color(1.0, 0.72, 0.36)
@@ -438,7 +457,7 @@ export class BuildingBatch {
     if (this.count >= MAX_BOXES) throw new Error(`NIGHTSHIFT: building batch overflow at ${MAX_BOXES}`)
     const index = this.count
     this.offsets[index * 3 + 0] = box.x
-    this.offsets[index * 3 + 1] = 0
+    this.offsets[index * 3 + 1] = box.baseY ?? 0
     this.offsets[index * 3 + 2] = box.z
     this.scales[index * 3 + 0] = box.width
     this.scales[index * 3 + 1] = box.height
@@ -452,7 +471,7 @@ export class BuildingBatch {
     this.glows[index * 3 + 2] = glow.b
 
     const hash = variantHash(box)
-    this.variants[index * 4 + 0] = hash % FACADE_STYLES
+    this.variants[index * 4 + 0] = box.plain === true ? -1 : hash % FACADE_STYLES
     this.variants[index * 4 + 1] = ((hash >>> 4) % 101) / 101
     this.variants[index * 4 + 2] = ((hash >>> 11) % 97) / 97
     this.variants[index * 4 + 3] = 0.85 + (((hash >>> 18) % 64) / 64) * 0.3

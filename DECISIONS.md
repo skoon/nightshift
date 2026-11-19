@@ -513,3 +513,42 @@ content, then gets recorded here. Every dependency records what it replaced.
   F6/F9 load mid-cycle reopens every door rather than saving a set the dice do not depend on.
   Bloom became a per-instance update for this; the authored `SpriteDef.emissive` that no code read
   is gone from both art files.
+
+## Interiors
+
+- **A room is authored data, not a rectangle.** `interiors.json` v2 carries `fixtures` (solid
+  furniture), `props` (billboards, optionally mounted flat on a wall), `people` (the faces the
+  location's work belongs to), a wall colour and a floor colour. The three interiors are a noodle
+  stand (counter, four stools, prep bench, stove, chalk menu, noodle sign, bowls, vending machine,
+  Kudo behind the counter), a vent clinic (two curtained beds, parts cabinet, work bench, sink,
+  waiting bench, trolley, the medic) and the Sleep Stack (booth with a counting screen, lockers,
+  six made cots). Interiors cost no extra draw call: the furniture rides the building batch and the
+  dressing the sprite batch, so a room is still 10 calls and 5,912 triangles.
+- **The building batch gained a plain mode.** `BuildingBox.plain` writes variant style `-1`; the
+  albedo shader then draws the tint alone and the glow pass draws nothing. Before this, interior
+  walls were built out of the facade texture — a room with windows on the inside, and the sill
+  strips lit along every wall. Plain is also what gives furniture a top face 14% lighter than its
+  sides, which is the whole reason a counter reads as a volume rather than a rectangle of colour.
+- **A counter is 0.86 m tall because of the camera.** At 50 degrees of pitch, anything standing
+  `d` metres behind a box of height `h` is hidden below `h + 1.19 d`. A 1 m counter therefore hid
+  Kudo completely at 0.6 m behind it, which is exactly the complaint that the people were not
+  there. Both counters came down to 0.86 m with the body 0.16-0.22 m behind its back edge; the
+  keeper's head and shoulders now clear the worktop, and the shoulders are cut by real depth
+  rather than by a sprite offset.
+- **Fixtures block the nav grid, and the loader refuses a room it has made unwalkable.** Furniture
+  is solid, so a counter is walked around instead of through. Because the blocking happens before
+  the body-radius erosion, both entry and exit are re-checked afterwards and the exit must be
+  reachable from the entry by flood fill; the first pass failed on all three rooms, because the old
+  exit pads sat in the erosion ring one cell inside the wall and had never been stood on by
+  anything but a teleport. Fixture boxes are also rejected if they poke through a wall or above the
+  ceiling, with the index named.
+- **The way out is painted on the floor.** A 1.5 x 0.9 m amber pad is built at each interior's
+  exit, so `[L]`'s radius is a thing on the floor instead of an invisible trigger. It is a plain box
+  3 cm tall, not a texture: one more instance in a batch that already exists.
+- **People are lit harder indoors.** The district's pedestrians rely on a dark street to read
+  against; a room's walls are two to three times lighter, so the interior cast carries emissive
+  0.8 instead of 0.45. Their sprites are the authored `npc-stocky` and `npc-tall`, which is what a
+  street crowd and a keeper can honestly share at this scale.
+- **New sprites: `menu-board`, `lamp-cage`, `bowls`, `counter-screen`.** A room is read at 8 m
+  rather than 90, so its dressing is small and specific; the hanging bulb carries its own cord out
+  of frame because interiors have no ceiling to hang it from.
