@@ -1,20 +1,23 @@
 /**
- * The district's 16-colour palette: sodium amber against wet cyan.
+ * The district's 16-colour palette: violet concrete against cyan and amber.
  *
  * Every sprite indexes this table by character, so the art is constrained to a
- * single cohesive ramp. Indices 7-c are the *neon set*: the atlas baker derives
- * the bloom mask from exactly those pixels, which is why a character's visor and
- * a takeaway sign glow while their jacket does not.
+ * single cohesive ramp. Indices 0-6 are the dark ramp; its blue-grey was shifted
+ * to plum and navy so the facades, the streets and the character share the
+ * reference's violet city rather than a neutral one. Indices 7-c are the *neon
+ * set*: the atlas baker derives the bloom mask from exactly those pixels, which
+ * is why a character's visor and a takeaway sign glow while their jacket does
+ * not.
  */
 
 export const PALETTE: readonly string[] = [
-  '#05080c', // 0 void
-  '#0f1620', // 1 ink
-  '#1b2430', // 2 shadow
-  '#2a3746', // 3 concrete
-  '#3d4f63', // 4 concrete lit
-  '#5a6f85', // 5 edge
-  '#0f2f3a', // 6 deep teal
+  '#05040c', // 0 void
+  '#120e1e', // 1 ink
+  '#201834', // 2 shadow
+  '#33264a', // 3 concrete
+  '#4a3a63', // 4 concrete lit
+  '#655278', // 5 edge
+  '#101a33', // 6 deep navy
   '#2ee6d6', // 7 cyan
   '#8df9ff', // 8 pale cyan
   '#b85e12', // 9 amber deep

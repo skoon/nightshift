@@ -24,7 +24,6 @@ export interface ViewDirection {
 }
 
 export interface PropContext {
-  readonly size: number
   readonly blocks: readonly Block[]
   readonly streets: readonly Street[]
   readonly random: () => number
@@ -202,6 +201,55 @@ const SIGN_SPRITES: readonly SpriteId[] = ['sign-noodle', 'sign-clinic', 'holo-a
 const WALL_SPRITES: readonly SpriteId[] = ['vent', 'aircon']
 const GROUND_SPRITES: readonly SpriteId[] = ['crate', 'dumpster', 'barrel', 'trash']
 
+/** A wall that lines a street, as a run along the street. */
+interface FacadeRun {
+  /** Coordinate of the wall across the street. */
+  readonly edge: number
+  /** Extent along the street. */
+  readonly from: number
+  readonly to: number
+  readonly height: number
+}
+
+/**
+ * Walls lining a street, split by which side of it they stand on. Only walls
+ * close enough to face the street count: a block one rank back is not a facade
+ * the street can be strung to.
+ */
+function facadesOn(street: Street, blocks: readonly Block[]): { left: FacadeRun[]; right: FacadeRun[] } {
+  const left: FacadeRun[] = []
+  const right: FacadeRun[] = []
+  const reach = street.width / 2 + 1.2
+  for (const block of blocks) {
+    if (street.axis === 'z') {
+      const facing = Math.abs(block.x - street.centre) - block.width / 2
+      const side = Math.sign(street.centre - block.x)
+      if (facing > reach || side === 0) continue
+      const run = {
+        edge: block.x + side * (block.width / 2),
+        from: block.z - block.depth / 2,
+        to: block.z + block.depth / 2,
+        height: block.height,
+      }
+      if (run.edge < street.centre) left.push(run)
+      else right.push(run)
+    } else {
+      const facing = Math.abs(block.z - street.centre) - block.depth / 2
+      const side = Math.sign(street.centre - block.z)
+      if (facing > reach || side === 0) continue
+      const run = {
+        edge: block.z + side * (block.depth / 2),
+        from: block.x - block.width / 2,
+        to: block.x + block.width / 2,
+        height: block.height,
+      }
+      if (run.edge < street.centre) left.push(run)
+      else right.push(run)
+    }
+  }
+  return { left, right }
+}
+
 interface WallSide {
   readonly x: number
   readonly z: number
@@ -221,7 +269,7 @@ function wallSides(block: Block): WallSide[] {
 }
 
 export function scatterProps(context: PropContext): Prop[] {
-  const { blocks, streets, size, random, view } = context
+  const { blocks, streets, random, view } = context
   const props: Prop[] = []
 
   const pick = <T>(items: readonly T[]): T | undefined => items[Math.floor(random() * items.length)]
@@ -407,24 +455,42 @@ export function scatterProps(context: PropContext): Prop[] {
     }
   }
 
-  // Cables strung across the streets between facades.
+  // Cables hang between two facades that actually face each other. The first
+  // pass centred a fixed-width bar on the street's centre line, so both ends
+  // hung in mid-air — the black bars that read as neither wire nor structure.
   const cableWidth = 20 / 12
   for (const street of streets) {
-    const span = size * 0.8
-    const count = Math.floor(span / 9)
-    for (let index = 0; index < count; index += 1) {
-      if (random() > 0.5) continue
-      const along = -span / 2 + index * 9 + random() * 4
-      const alongStreetZ = street.axis === 'z'
+    const { left, right } = facadesOn(street, blocks)
+    for (const near of left) {
+      const partners = right.filter((far) => Math.min(near.to, far.to) - Math.max(near.from, far.from) > 1.2)
+      if (partners.length === 0 || random() > 0.6) continue
+      const far = partners[Math.floor(random() * partners.length)]
+      if (far === undefined) continue
+      const span = far.edge - near.edge
+      if (span < 2) continue
+
+      const scale = span / cableWidth
+      // The sprite is drawn upward from its base and its top row is the wire,
+      // so the base sits one sprite-height below the line it attaches to.
+      const spriteHeight = 0.5 * scale
+      const roofline = Math.min(near.height, far.height) - 0.6
+      const line = Math.max(3.2, roofline - random() * 1.6)
+      const from = Math.max(near.from, far.from)
+      const to = Math.min(near.to, far.to)
+      const along = from + random() * (to - from)
+      const across = (near.edge + far.edge) / 2
+
       props.push({
         sprite: 'cable',
-        x: alongStreetZ ? street.centre : along,
-        y: 5.5 + random() * 3.5,
-        z: alongStreetZ ? along : street.centre,
-        scale: ((street.width + 1.2) / cableWidth) * (0.9 + random() * 0.25),
+        x: street.axis === 'z' ? across : along,
+        y: line - spriteHeight,
+        z: street.axis === 'z' ? along : across,
+        scale,
         flip: random() > 0.5,
         tint: [0.45, 0.52, 0.6],
         emissive: 0,
+        // Across the street, not along the lens's right axis.
+        span: street.axis === 'z' ? [1, 0] : [0, 1],
       })
     }
   }

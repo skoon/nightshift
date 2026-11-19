@@ -23,6 +23,18 @@ const PLOT_TARGET = 12
 const MIN_SPAN = 9.5
 const MAX_SPAN = 14
 
+/**
+ * Four facade moods over the plum base: indigo, violet, steel blue and mauve.
+ * One shade range on one blue-grey made every block in the district the same
+ * building, and the reference's city is a range of violets rather than a tint.
+ */
+const FACADE_TINTS: ReadonlyArray<readonly [number, number, number]> = [
+  [0.82, 0.9, 1.3],
+  [1.22, 0.82, 1.1],
+  [0.85, 1.16, 1.1],
+  [1.3, 0.98, 0.94],
+]
+
 interface Span {
   readonly start: number
   readonly end: number
@@ -187,8 +199,9 @@ export function generateDistrict(seed: number, view: ViewDirection = fixedView()
   let nextId = 0
 
   const tintOf = (): readonly [number, number, number] => {
-    const shade = 0.8 + random() * 0.35
-    return [shade * 0.94, shade * 0.98, shade * 1.08]
+    const base = FACADE_TINTS[Math.floor(random() * FACADE_TINTS.length)] ?? ([1, 1, 1] as const)
+    const shade = 0.72 + random() * 0.38
+    return [base[0] * shade, base[1] * shade, base[2] * shade]
   }
 
   const heightFor = (lot: Lot): number => {
@@ -321,7 +334,6 @@ export function generateDistrict(seed: number, view: ViewDirection = fixedView()
   }
 
   const props = scatterProps({
-    size: DISTRICT_SIZE,
     blocks,
     streets,
     random: propRandom,

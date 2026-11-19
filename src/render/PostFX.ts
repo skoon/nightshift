@@ -138,8 +138,11 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
         float layer = float(i);
         vec2 grid = vec2(64.0 + layer * 34.0, 9.0 + layer * 5.0);
         vec2 q = uv * grid;
-        q.y -= uTime * (2.0 + layer * 1.2);
-        q.x += q.y * 0.08 + uTime * 0.3;
+        // Cells must travel toward smaller uv.y to fall down the screen, so the
+        // drift adds to q.y. The slant is baked in before the drift, otherwise
+        // the streak would shear further every second.
+        q.x += q.y * 0.08;
+        q.y += uTime * (2.0 + layer * 1.2);
         vec2 cell = floor(q);
         vec2 f = fract(q) - 0.5;
         float rnd = hash(cell + layer * 31.0);
@@ -201,8 +204,8 @@ export const DEFAULT_POST: PostSettings = {
   fogStart: 8,
   bloomStrength: 0.85,
   vignette: 0.55,
-  aberration: 0.0018,
-  grain: 0.045,
+  aberration: 0.0012,
+  grain: 0.018,
   grade: new Color(1.0, 0.98, 0.95),
   lift: 0.01,
   saturation: 1.12,

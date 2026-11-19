@@ -10,6 +10,33 @@ import type { Simulation } from '../sim/Simulation'
 import { installUiStyle, mustElement } from './theme'
 
 const ENERGY_SLOTS = 5
+/** Pip positions in a 3x3 face grid, for every face a d6 can show. */
+const PIPS: Readonly<Record<number, readonly number[]>> = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+}
+
+/**
+ * A die you can read at a glance. The pool used to print "[6]", which is a
+ * number in brackets, not a die — the whole point of the pool is that its faces
+ * are the thing you are deciding with.
+ */
+function makeDie(value: number): HTMLElement {
+  const die = document.createElement('i')
+  die.className = 'die'
+  die.dataset.value = String(value)
+  const pips = PIPS[value] ?? []
+  for (let cell = 0; cell < 9; cell += 1) {
+    const pip = document.createElement('b')
+    if (pips.includes(cell)) pip.className = 'on'
+    die.append(pip)
+  }
+  return die
+}
 const DRIVE_EVENTS = [
   'cycle:begin',
   'cycle:end',
@@ -76,10 +103,12 @@ export class HUD {
 
     this.cred.textContent = String(cred)
     this.cycle.textContent = snapshot.cycle === 0 ? 'Pre-cycle' : `Cycle ${String(snapshot.cycle).padStart(2, '0')}`
-    this.dice.textContent =
-      snapshot.dice.length > 0
-        ? snapshot.dice.map((value) => `[${value}]`).join(' ')
-        : `Pool ${snapshot.poolSize}`
+    this.dice.textContent = ''
+    if (snapshot.dice.length === 0) {
+      this.dice.textContent = `Pool ${snapshot.poolSize}`
+    } else {
+      for (const value of snapshot.dice) this.dice.append(makeDie(value))
+    }
 
     this.renderDrives()
   }

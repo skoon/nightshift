@@ -69,10 +69,17 @@ const NEAR_RADIUS = 2.6
 /** A job marker sits this far above the roof, and this far out from the wall. */
 const MARKER_LIFT = 0.35
 const MARKER_CLEARANCE = 0.3
+/** A marker burns while its door has work left, and goes dark when it does not. */
+const MARKER_EMISSIVE = 0.55
+const MARKER_DIM_EMISSIVE = 0.2
+const MARKER_OPEN_TINT = new Color(1, 1, 1)
+const MARKER_DIM_TINT = new Color(0.55, 0.5, 0.42)
 
 const ZERO_INPUT: MoveInput = { forward: 0, right: 0 }
 
-const DISTRICT_LIGHT = new Color(1.0, 0.68, 0.32)
+// Cool blue-white street lamps: the district's warm light is the neon and the
+// windows, so the pools on the asphalt read violet rather than sodium.
+const DISTRICT_LIGHT = new Color(0.7, 0.78, 1.0)
 const INTERIOR_LIGHT = new Color(1.0, 0.9, 0.8)
 
 interface OutsideRef {
@@ -174,6 +181,8 @@ function bootstrap(): void {
 
   let nearbyLocation: LocationDefinition | null = null
   let talkGraph: DialogueGraph | null = null
+  /** Every job marker, with the door it advertises, so it can dim or light up. */
+  const markers: Array<{ readonly location: LocationDefinition; readonly index: number }> = []
   const locationByPlot = new Map(sim.locations.map((location) => [location.plot, location]))
 
   /** A location, the plot whose door leads to it, and the thread open there. */
@@ -280,10 +289,25 @@ function bootstrap(): void {
     objective.set(guide.label, `${guide.text} ${arrow} ${metres} m`, guide.tone)
   }
 
+  /**
+   * A marker burns while its door still offers a slot, and goes dark when every
+   * slot there is gated. Paid for on state changes only: Cred and clocks are
+   * what open and close slots, so nothing here changes between them.
+   */
+  const paintMarkers = (): void => {
+    for (const marker of markers) {
+      const open = sim.slots.listAt(marker.location.id).some((slot) => slot.unlocked)
+      renderer.sprites.setTint(marker.index, open ? MARKER_OPEN_TINT : MARKER_DIM_TINT)
+      renderer.sprites.setEmissive(marker.index, open ? MARKER_EMISSIVE : MARKER_DIM_EMISSIVE)
+    }
+    renderer.sprites.commit()
+  }
+
   /** Re-plans the destination. Every call site is a state change, never a step. */
   const refreshGuide = (): void => {
     guide = computeGuide()
     renderGuide()
+    paintMarkers()
   }
 
   // Threads that have already been announced once, so a slot that unlocks a
@@ -318,6 +342,7 @@ function bootstrap(): void {
     'cycle:end',
     'dice:rolled',
     'die:spent',
+    'slot:resolved',
     'dialogue:end',
     'clock:changed',
     'resources:changed',
@@ -461,19 +486,24 @@ function bootstrap(): void {
     // behind the block from this lens. The marker rides clear above the roofline
     // instead, stepped out of the wall along the door's normal, in the sprite
     // batch the district already draws.
+    markers.length = 0
     for (const location of sim.locations) {
       const plot = generated.plots.find((entry) => entry.id === location.plot)
       if (plot === undefined) continue
       const block = generated.blocks.find((entry) => entry.id === plot.blockId)
       if (block === undefined) continue
       const { x, z, nx, nz } = plot.door
-      renderer.sprites.add(
+      const index = renderer.sprites.add(
         'job-marker',
         x + nx * MARKER_CLEARANCE,
         block.height + MARKER_LIFT,
         z + nz * MARKER_CLEARANCE,
-        { emissive: 0.55, scale: 1.9 },
+        // Never dissolved: the marker is the wayfinding layer, and the cutaway
+        // disc opens exactly where a door's beacon sits once the player walks up
+        // to it, so a cuttable marker vanished at the moment it mattered.
+        { tint: MARKER_OPEN_TINT, emissive: MARKER_EMISSIVE, scale: 1.9, cuttable: false },
       )
+      markers.push({ location, index })
     }
 
     const controller = new Player(generated.nav)
@@ -487,6 +517,7 @@ function bootstrap(): void {
       cuttable: false,
     })
     renderer.sprites.end()
+    paintMarkers()
     controller.attachSprite(instance)
     player = controller
 

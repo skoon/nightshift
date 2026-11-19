@@ -6,11 +6,17 @@
  * building's footprint. The buildings are the 3D that makes the 2D read as
  * HD-2D, so they stay deliberately crude: hard normals, no smooth shading, no
  * real lights (window glow comes from the emissive pass).
+ *
+ * Every box also carries a variant: one of four facade styles, a phase for the
+ * window grid and a storey scale. They are derived from the box's own position
+ * and height, so a district is stable across loads while two neighbours on the
+ * same street stop reading as one repeated asset.
  */
 
 import {
   BoxGeometry,
   CanvasTexture,
+  ClampToEdgeWrapping,
   Color,
   DynamicDrawUsage,
   InstancedBufferAttribute,
@@ -18,7 +24,6 @@ import {
   Mesh,
   NearestFilter,
   NoColorSpace,
-  RepeatWrapping,
   ShaderMaterial,
   type Texture,
 } from 'three'
@@ -28,14 +33,79 @@ import { CUTAWAY_FRAGMENT, CUTAWAY_VARYINGS, CUT_BUILDING_GUARD, createCutaway }
 import { registerTexture } from './TextureRegistry'
 
 const MAX_BOXES = 512
-/** Metres of facade per window-texture tile. */
+/** Metres of facade per window-texture tile at variant scale 1. */
 const TILE_METRES = 3.2
+/** One tile per facade style, stacked in a single texture. */
+const FACADE_STYLES = 4
+const STYLE_SIZE = 32
+const STYLE_STOREY = 16
+
+/** One window opening in a style's tile. */
+interface PaneSpec {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+  /** Set only on panes that light up. Written out, never derived. */
+  readonly lit?: true
+}
+
+/**
+ * Window openings per style, all inside one 32 px tile.
+ *
+ * Lit panes are marked one at a time on purpose. An earlier pass chose them
+ * with a rule over x and y, and since every coordinate here is even, that rule
+ * resolved the same way for every pane in a style: all dark or all lit. The
+ * first version was all dark, which is why the district had no lit windows and
+ * bloom had nothing to work on.
+ */
+const PANE_LAYOUTS: Readonly<Record<number, readonly PaneSpec[]>> = {
+  // Punched: concrete piers, two deep-set panes per storey.
+  0: [
+    { x: 5, y: 5, w: 8, h: 8, lit: true },
+    { x: 21, y: 5, w: 8, h: 8 },
+    { x: 5, y: 21, w: 8, h: 8 },
+    { x: 21, y: 21, w: 8, h: 8 },
+  ],
+  // Slits: a prefabricated block, three tall narrow panes per storey.
+  1: [
+    { x: 5, y: 4, w: 3, h: 10 },
+    { x: 14, y: 4, w: 3, h: 10, lit: true },
+    { x: 23, y: 4, w: 3, h: 10 },
+    { x: 5, y: 20, w: 3, h: 10 },
+    { x: 14, y: 20, w: 3, h: 10 },
+    { x: 23, y: 20, w: 3, h: 10 },
+  ],
+  // Small panes: cheap housing, four across and two down per storey.
+  3: [
+    { x: 3, y: 4, w: 4, h: 4 },
+    { x: 11, y: 4, w: 4, h: 4, lit: true },
+    { x: 19, y: 4, w: 4, h: 4 },
+    { x: 27, y: 4, w: 4, h: 4 },
+    { x: 3, y: 20, w: 4, h: 4 },
+    { x: 11, y: 20, w: 4, h: 4, lit: true },
+    { x: 19, y: 20, w: 4, h: 4 },
+    { x: 27, y: 20, w: 4, h: 4 },
+  ],
+}
+
+/** Vertical pier width per style, in texture pixels; the ribbon style has none. */
+const PIER_WIDTHS: Readonly<Record<number, number>> = { 0: 3, 1: 1, 2: 0, 3: 2 }
+
+const RIBBON_STYLE = 2
+
+/** Ribbon rows: the band's y offset and which of its four cells are lit. */
+const RIBBON_ROWS: readonly { readonly y: number; readonly lit: readonly number[] }[] = [
+  { y: 4, lit: [1] },
+  { y: 20, lit: [0, 3] },
+]
 
 const VERTEX_SHADER = /* glsl */ `
   attribute vec3 iOffset;
   attribute vec3 iScale;
   attribute vec3 iTint;
   attribute vec3 iGlow;
+  attribute vec4 iVariant;
 
   uniform float uUvScale;
   uniform vec3 uFocus;
@@ -44,6 +114,7 @@ const VERTEX_SHADER = /* glsl */ `
   varying vec3 vTint;
   varying vec3 vGlow;
   varying float vUpness;
+  varying float vStyle;
   ${CUTAWAY_VARYINGS}
 
   void main() {
@@ -59,9 +130,14 @@ const VERTEX_SHADER = /* glsl */ `
       vUpness = 0.0;
     }
 
-    vUv = faceUv * uUvScale;
-    vTint = iTint;
+    // iVariant: (style, u phase, v phase, storey scale). The phases are what
+    // stop every window row in the district lining up at the same height.
+    vUv = faceUv * (uUvScale * iVariant.w) + iVariant.yz;
+    vStyle = iVariant.x;
+        vTint = iTint;
     vGlow = iGlow;
+
+
 
     vec4 viewPosition = viewMatrix * vec4(world, 1.0);
     vec4 clip = projectionMatrix * viewPosition;
@@ -77,6 +153,12 @@ const VERTEX_SHADER = /* glsl */ `
   }
 `
 
+/** Resolves the tiled facade coordinate to one style's band in the atlas. */
+const FACADE_SAMPLE = /* glsl */ `
+  vec2 local = clamp(fract(vUv), vec2(0.0), vec2(0.999));
+  vec2 atlasUv = vec2(local.x, (vStyle + local.y) * ${(1 / FACADE_STYLES).toFixed(3)});
+`
+
 const ALBEDO_FRAGMENT = /* glsl */ `
   uniform sampler2D uAlbedo;
   uniform vec3 uAmbient;
@@ -84,18 +166,18 @@ const ALBEDO_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vTint;
   varying float vUpness;
+  varying float vStyle;
   ${CUTAWAY_FRAGMENT}
 
   void main() {
+    ${FACADE_SAMPLE}
     cutOccluder();
-    vec3 texel = texture2D(uAlbedo, vUv).rgb;
+    vec3 texel = texture2D(uAlbedo, atlasUv).rgb;
     vec3 base = texel * vTint;
     if (vUpness > 0.5) {
-      // Roofs are solid concrete with panel seams, not another wall of windows.
-      // The repeated facade texture is what made the whole district read as one
-      // continuous grid from above.
-      float seam = max(step(0.94, fract(vUv.x)), step(0.94, fract(vUv.y)));
-      base = vTint * (0.16 + seam * 0.05);
+      // Roofs are plain membrane, not another wall of windows. The seam grid the
+      // first pass drew read as graph paper from the isometric camera.
+      base = vTint * (0.17 + vStyle * 0.01);
     }
     vec3 color = base * (uAmbient + mix(vec3(0.16), vec3(0.36), vUpness));
     gl_FragColor = vec4(color, 1.0);
@@ -109,14 +191,16 @@ const GLOW_FRAGMENT = /* glsl */ `
   varying vec3 vTint;
   varying vec3 vGlow;
   varying float vUpness;
+  varying float vStyle;
   ${CUTAWAY_FRAGMENT}
 
   void main() {
+    ${FACADE_SAMPLE}
     cutOccluder();
-    float mask = texture2D(uGlow, vUv).r;
-    if (vUpness > 0.5) mask *= 0.0;
+    float mask = texture2D(uGlow, atlasUv).r;
+    if (vUpness > 0.5) mask = 0.0;
     vec3 facade = mix(vec3(1.0), vTint, 0.2);
-    gl_FragColor = vec4(vGlow * facade * mask * 1.9, 1.0);
+    gl_FragColor = vec4(vGlow * facade * mask * 1.6, 1.0);
   }
 `
 
@@ -125,32 +209,39 @@ function makeTexture(canvas: HTMLCanvasElement): CanvasTexture {
   texture.magFilter = NearestFilter
   texture.minFilter = NearestFilter
   texture.generateMipmaps = false
-  texture.wrapS = RepeatWrapping
-  texture.wrapT = RepeatWrapping
+  // The shader tiles with fract(), so the sampler itself must not repeat: a
+  // repeating sampler would bleed from one style's band into the next.
+  texture.wrapS = ClampToEdgeWrapping
+  texture.wrapT = ClampToEdgeWrapping
   texture.colorSpace = NoColorSpace
   texture.needsUpdate = true
   registerTexture(texture, canvas.width, canvas.height)
   return texture
 }
 
-/** Concrete facade with dark window insets, plus a matching lit-window mask. */
+/**
+ * Four facade styles stacked into one 32 x 128 texture, plus their lit-window
+ * mask. One texture and one draw call holds the whole district's variety; a
+ * style per texture would cost two more draw calls per style.
+ */
 function buildFacadeTextures(): { albedo: CanvasTexture; glow: CanvasTexture } {
-  const size = 32
+  const width = STYLE_SIZE
+  const height = STYLE_SIZE * FACADE_STYLES
   const albedo = document.createElement('canvas')
   const glow = document.createElement('canvas')
-  albedo.width = size
-  albedo.height = size
-  glow.width = size
-  glow.height = size
+  albedo.width = width
+  albedo.height = height
+  glow.width = width
+  glow.height = height
 
   const albedoCtx = albedo.getContext('2d')
   const glowCtx = glow.getContext('2d')
   if (albedoCtx === null || glowCtx === null) throw new Error('NIGHTSHIFT: facade texture bake failed')
 
   albedoCtx.fillStyle = PALETTE[2] ?? '#1b2430'
-  albedoCtx.fillRect(0, 0, size, size)
+  albedoCtx.fillRect(0, 0, width, height)
   glowCtx.fillStyle = '#000000'
-  glowCtx.fillRect(0, 0, size, size)
+  glowCtx.fillRect(0, 0, width, height)
 
   // Deterministic mottling so facades are not flat slabs.
   let seed = 1337
@@ -159,44 +250,75 @@ function buildFacadeTextures(): { albedo: CanvasTexture; glow: CanvasTexture } {
     return seed / 4294967296
   }
 
-  for (let index = 0; index < 90; index += 1) {
-    const x = Math.floor(random() * size)
-    const y = Math.floor(random() * size)
+  for (let index = 0; index < 60 * FACADE_STYLES; index += 1) {
+    const x = Math.floor(random() * width)
+    const y = Math.floor(random() * height)
     const shade = random() > 0.5 ? PALETTE[1] : PALETTE[3]
     albedoCtx.fillStyle = shade ?? '#2a3746'
     albedoCtx.fillRect(x, y, 2, 1)
   }
 
-  // One storey per 16 px: a floor slab, two concrete piers, and two larger
-  // windows. The previous four-window grid repeated at every 0.8 m and read as
-  // chainmail from the isometric camera; fewer windows leave room for the
-  // facade's structure and the ad dressing.
-  albedoCtx.fillStyle = PALETTE[3] ?? '#2a3746'
-  for (let y = 0; y < size; y += 16) albedoCtx.fillRect(0, y, size, 2)
-  for (let x = 0; x < size; x += 16) albedoCtx.fillRect(x, 0, 3, size)
-
-  for (let row = 0; row < 2; row += 1) {
-    for (let column = 0; column < 2; column += 1) {
-      const x = 5 + column * 16
-      const y = 5 + row * 15
+  /** A recessed pane: frame, reveal, glass, and the mask that lights it. */
+  const pane = (x: number, y: number, w: number, h: number, lit: boolean): void => {
+    const innerW = Math.max(1, w - 2)
+    const innerH = Math.max(1, h - 2)
+    if (w >= 4 && h >= 4) {
       albedoCtx.fillStyle = PALETTE[1] ?? '#0f1620'
-      albedoCtx.fillRect(x - 1, y - 1, 10, 10)
-      albedoCtx.fillStyle = PALETTE[0] ?? '#05080c'
-      albedoCtx.fillRect(x, y, 8, 8)
-      albedoCtx.fillStyle = PALETTE[6] ?? '#0f2f3a'
-      albedoCtx.fillRect(x + 1, y + 1, 6, 6)
+      albedoCtx.fillRect(x - 1, y - 1, w + 2, h + 2)
+    }
+    albedoCtx.fillStyle = PALETTE[0] ?? '#05080c'
+    albedoCtx.fillRect(x, y, w, h)
+    albedoCtx.fillStyle = PALETTE[6] ?? '#0f2f3a'
+    albedoCtx.fillRect(x + 1, y + 1, innerW, innerH)
+    if (!lit) return
+    glowCtx.fillStyle = '#ff0000'
+    glowCtx.fillRect(x + 1, y + 1, innerW, innerH)
+  }
 
-      if ((row + column) % 3 !== 0) {
-        glowCtx.fillStyle = '#ffffff'
-        glowCtx.fillRect(x + 1, y + 1, 6, 6)
+  for (let style = 0; style < FACADE_STYLES; style += 1) {
+    const top = style * STYLE_SIZE
+    // Every style keeps the same floor slab, so the district still reads as one
+    // street of buildings rather than four unrelated sets of blocks.
+    albedoCtx.fillStyle = PALETTE[3] ?? '#33264a'
+    for (let y = 0; y < STYLE_SIZE; y += STYLE_STOREY) albedoCtx.fillRect(0, top + y, width, 2)
+
+    // Some styles carry a lit sill on the floor line. It shares the window
+    // mask, so the strip takes the building's window colour for free; a
+    // separate neon channel and per-instance colour changed 6% of the frame
+    // but arrived washed out, which did not pay for the extra state.
+    if (style === 0 || style === 2) {
+      glowCtx.fillStyle = '#ff0000'
+      glowCtx.fillRect(1, top + 2, width - 2, 2)
+    }
+
+    const pier = PIER_WIDTHS[style] ?? 0
+    if (pier > 0) {
+      for (let x = 0; x < width; x += STYLE_STOREY) albedoCtx.fillRect(x, top, pier, STYLE_SIZE)
+    }
+
+    if (style === RIBBON_STYLE) {
+      // Ribbon: a glazed band running the length of the facade, with a mullion
+      // every eight pixels. This is the style that reads as offices.
+      for (const row of RIBBON_ROWS) {
+        albedoCtx.fillStyle = PALETTE[0] ?? '#05080c'
+        albedoCtx.fillRect(0, top + row.y + 5, width, 7)
+        albedoCtx.fillStyle = PALETTE[6] ?? '#0f2f3a'
+        albedoCtx.fillRect(0, top + row.y + 6, width, 5)
+        albedoCtx.fillStyle = PALETTE[3] ?? '#2a3746'
+        for (let x = 0; x < width; x += 8) albedoCtx.fillRect(x, top + row.y + 5, 1, 7)
+        glowCtx.fillStyle = '#ff0000'
+        for (const cell of row.lit) glowCtx.fillRect(cell * 8 + 1, top + row.y + 6, 5, 5)
       }
+      continue
+    }
+
+    for (const opening of PANE_LAYOUTS[style] ?? []) {
+      pane(opening.x, top + opening.y, opening.w, opening.h, opening.lit === true)
     }
   }
 
   return { albedo: makeTexture(albedo), glow: makeTexture(glow) }
 }
-
-const DEFAULT_GLOW = new Color(1.0, 0.72, 0.36)
 
 export interface BuildingBox {
   readonly x: number
@@ -205,8 +327,18 @@ export interface BuildingBox {
   readonly depth: number
   readonly height: number
   readonly tint: Color
-  /** Window-light colour; defaults to sodium amber. */
+  /** Window-light colour. */
   readonly glow?: Color
+}
+
+const NO_GLOW = new Color(1.0, 0.72, 0.36)
+
+/** Stable per-box hash: style, phase and storey scale come out of this. */
+function variantHash(box: BuildingBox): number {
+  const x = Math.round(box.x * 8)
+  const z = Math.round(box.z * 8)
+  const height = Math.round(box.height * 8)
+  return (Math.imul(x ^ Math.imul(z, 31) ^ Math.imul(height, 101), 2654435761) >>> 0)
 }
 
 export class BuildingBatch {
@@ -217,6 +349,7 @@ export class BuildingBatch {
   private readonly scales = new Float32Array(MAX_BOXES * 3)
   private readonly tints = new Float32Array(MAX_BOXES * 3)
   private readonly glows = new Float32Array(MAX_BOXES * 3)
+  private readonly variants = new Float32Array(MAX_BOXES * 4)
   private readonly attributes: InstancedBufferAttribute[] = []
   private readonly cutaway = createCutaway(CUT_BUILDING_GUARD)
   private count = 0
@@ -238,7 +371,8 @@ export class BuildingBatch {
     const iScale = new InstancedBufferAttribute(this.scales, 3)
     const iTint = new InstancedBufferAttribute(this.tints, 3)
     const iGlow = new InstancedBufferAttribute(this.glows, 3)
-    for (const attribute of [iOffset, iScale, iTint, iGlow]) {
+    const iVariant = new InstancedBufferAttribute(this.variants, 4)
+    for (const attribute of [iOffset, iScale, iTint, iGlow, iVariant]) {
       attribute.setUsage(DynamicDrawUsage)
       this.attributes.push(attribute)
     }
@@ -246,6 +380,7 @@ export class BuildingBatch {
     this.geometry.setAttribute('iScale', iScale)
     this.geometry.setAttribute('iTint', iTint)
     this.geometry.setAttribute('iGlow', iGlow)
+    this.geometry.setAttribute('iVariant', iVariant)
 
     const litMaterial = new ShaderMaterial({
       uniforms: {
@@ -311,10 +446,17 @@ export class BuildingBatch {
     this.tints[index * 3 + 0] = box.tint.r
     this.tints[index * 3 + 1] = box.tint.g
     this.tints[index * 3 + 2] = box.tint.b
-    const glow = box.glow ?? DEFAULT_GLOW
+    const glow = box.glow ?? NO_GLOW
     this.glows[index * 3 + 0] = glow.r
     this.glows[index * 3 + 1] = glow.g
     this.glows[index * 3 + 2] = glow.b
+
+    const hash = variantHash(box)
+    this.variants[index * 4 + 0] = hash % FACADE_STYLES
+    this.variants[index * 4 + 1] = ((hash >>> 4) % 101) / 101
+    this.variants[index * 4 + 2] = ((hash >>> 11) % 97) / 97
+    this.variants[index * 4 + 3] = 0.85 + (((hash >>> 18) % 64) / 64) * 0.3
+
     this.count += 1
   }
 

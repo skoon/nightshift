@@ -497,3 +497,19 @@ content, then gets recorded here. Every dependency records what it replaced.
   7.5 m and 9 m from three doors: three beacons readable in one view, none mistakable for a sign.
   Because the lens is orthographic the sprite is the same size on screen at every distance, so its
   scale is a screen-size choice and not a distance one.
+- **A marker is only lit while its door still has a slot you can take.** Each marker keeps the
+  location it advertises, so a state change repaints the twelve of them from `SlotView.unlocked`:
+  a door with nothing left drops from amber at emissive 0.55 to a dimmed wedge (tint 0.55/0.5/0.42,
+  bloom 0.2), and comes back the moment a slot reopens. The dim value is a screen-size judgement
+  from the browser: at tint 0.34 and no bloom the spent marker read as a roof fixture rather than
+  the same beacon switched off, so it keeps a little glow and the amber hue. **A worked slot is spent until the next roll** — `Slots` records
+  it, so the panel refuses it with "already worked this shift" and a location only goes dry once
+  every slot there has been worked. That is what makes the dim reachable: every location ships one
+  ungated slot, so gating alone can never empty a door, and without the spent rule the marker state
+  was latent. Lock state still feeds the same predicate, so a door whose works are paid for goes
+  dark the same way. The predicate is one `listAt` per door, run from `refreshGuide()` because
+  Cred, clock and slot changes are already the events that replan the bar, so it costs nothing per
+  step and nothing per frame. The worked set is memory, not save data: `restore` clears it, so an
+  F6/F9 load mid-cycle reopens every door rather than saving a set the dice do not depend on.
+  Bloom became a per-instance update for this; the authored `SpriteDef.emissive` that no code read
+  is gone from both art files.

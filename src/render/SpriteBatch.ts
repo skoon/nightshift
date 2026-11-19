@@ -166,6 +166,13 @@ export interface SpriteAddOptions {
    * facade it advertises.
    */
   readonly panel?: { readonly nx: number; readonly nz: number }
+  /**
+   * Lays the sprite's width along a world direction instead of the camera's
+   * right axis, while still facing the lens. Cables use it: a billboard's width
+   * runs 45 degrees off the streets, so a span drawn that way leaves one end in
+   * mid-air and pushes the other into a facade.
+   */
+  readonly span?: { readonly nx: number; readonly nz: number }
   /** Exempts the sprite from the player cutaway. Only the player uses it. */
   readonly cuttable?: boolean
 }
@@ -320,9 +327,18 @@ export class SpriteBatch {
     this.scales[index] = scale
 
     const panel = options.panel
-    if (panel === undefined) {
+    if (panel === undefined && options.span === undefined) {
       this.writeBasis(index, this.billboardRight, this.billboardUp, this.billboardNormal)
-    } else {
+    } else if (panel === undefined && options.span !== undefined) {
+      // Street-aligned width, world up, camera-facing: a span that lands exactly
+      // on the two facades it crosses.
+      this.writeBasis(
+        index,
+        { x: options.span.nx, y: 0, z: options.span.nz },
+        { x: 0, y: 1, z: 0 },
+        this.billboardNormal,
+      )
+    } else if (panel !== undefined) {
       // Tangent across the wall, world up, and the wall's outward normal.
       this.writeBasis(
         index,
@@ -377,6 +393,20 @@ export class SpriteBatch {
     this.sizes[index * 2 + 0] = (rect.width / PIXELS_PER_METER) * scale
     this.sizes[index * 2 + 1] = (rect.height / PIXELS_PER_METER) * scale
     if (flip !== undefined) this.flips[index] = flip ? -1 : 1
+    this.dirty = true
+  }
+
+  /** Recolours an instance; tint multiplies both the lit and the glow pass. */
+  setTint(index: number, tint: Color): void {
+    this.tints[index * 3 + 0] = tint.r
+    this.tints[index * 3 + 1] = tint.g
+    this.tints[index * 3 + 2] = tint.b
+    this.dirty = true
+  }
+
+  /** Restates how much of an instance feeds bloom, without changing its frame. */
+  setEmissive(index: number, value: number): void {
+    this.emissives[index] = value
     this.dirty = true
   }
 

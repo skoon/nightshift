@@ -33,7 +33,19 @@ export const UI_STYLE = `
 #ns-bar > i { display: block; height: 100%; background: #2ee6d6; box-shadow: 0 0 6px rgba(46, 230, 214, 0.7); }
 #ns-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 #ns-cycle { color: #2ee6d6; }
-#ns-dice { color: #ffe3a3; }
+#ns-dice { color: #ffe3a3; display: flex; gap: 4px; align-items: center; min-height: 16px; }
+#ns-dice .die {
+  display: grid;
+  grid-template-columns: repeat(3, 2px);
+  grid-template-rows: repeat(3, 2px);
+  gap: 1px;
+  padding: 2px 3px;
+  background: #0f1620;
+  border: 1px solid #c9976a;
+  box-shadow: 0 0 5px rgba(255, 179, 71, 0.22);
+}
+#ns-dice .die b { display: block; width: 2px; height: 2px; }
+#ns-dice .die b.on { background: #ffe3a3; box-shadow: 0 0 3px rgba(255, 227, 163, 0.85); }
 #ns-drives { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; margin-top: 6px; }
 #ns-drives .drive { color: #5a6f85; }
 #ns-drives .drive.complete { color: #2ee6d6; }

@@ -40,7 +40,6 @@ export type PlayerSpriteId = (typeof PLAYER_SPRITE_IDS)[number]
 export const PLAYER_SPRITES: readonly SpriteDef[] = [
   {
     id: 'player-s-idle',
-    emissive: 0.5,
     rows: [
       '...111111...',
       '..18888771..',
@@ -68,7 +67,6 @@ export const PLAYER_SPRITES: readonly SpriteDef[] = [
   },
   {
     id: 'player-s-walk',
-    emissive: 0.5,
     rows: [
       '...111111...',
       '..18888771..',
@@ -96,7 +94,6 @@ export const PLAYER_SPRITES: readonly SpriteDef[] = [
   },
   {
     id: 'player-n-idle',
-    emissive: 0.45,
     rows: [
       '...111111...',
       '..13333331..',
@@ -124,7 +121,6 @@ export const PLAYER_SPRITES: readonly SpriteDef[] = [
   },
   {
     id: 'player-n-walk',
-    emissive: 0.45,
     rows: [
       '...111111...',
       '..13333331..',
@@ -152,7 +148,6 @@ export const PLAYER_SPRITES: readonly SpriteDef[] = [
   },
   {
     id: 'player-e-idle',
-    emissive: 0.5,
     rows: [
       '....1111....',
       '...188871...',
@@ -180,7 +175,6 @@ export const PLAYER_SPRITES: readonly SpriteDef[] = [
   },
   {
     id: 'player-e-walk',
-    emissive: 0.5,
     rows: [
       '....1111....',
       '...188871...',
@@ -208,7 +202,6 @@ export const PLAYER_SPRITES: readonly SpriteDef[] = [
   },
   {
     id: 'player-se-idle',
-    emissive: 0.5,
     rows: [
       '....111111....',
       '...18888771...',
@@ -236,7 +229,6 @@ export const PLAYER_SPRITES: readonly SpriteDef[] = [
   },
   {
     id: 'player-se-walk',
-    emissive: 0.5,
     rows: [
       '....111111....',
       '...18888771...',
@@ -264,7 +256,6 @@ export const PLAYER_SPRITES: readonly SpriteDef[] = [
   },
   {
     id: 'player-ne-idle',
-    emissive: 0.45,
     rows: [
       '....111111....',
       '...13333331...',
@@ -292,7 +283,6 @@ export const PLAYER_SPRITES: readonly SpriteDef[] = [
   },
   {
     id: 'player-ne-walk',
-    emissive: 0.45,
     rows: [
       '....111111....',
       '...13333331...',

@@ -30,16 +30,15 @@ import type { Lighting } from '../render/Lighting'
 import type { SpriteBatch } from '../render/SpriteBatch'
 import { registerTexture } from '../render/TextureRegistry'
 
-const DEFAULT_WINDOW_GLOW = new Color(1.0, 0.72, 0.36)
-
-/** A stable per-block window colour: sodium mostly, with advertising accents. */
+/** A stable per-block window colour: cold fluorescent mostly, with accents. */
 function windowGlowFor(block: Block): Color {
   const hash = Math.imul(block.id + 1, 2654435761) >>> 0
   const roll = ((hash >>> 8) % 1000) / 1000
-  if (roll < 0.16) return new Color(0.85, 0.96, 1.0)
-  if (roll < 0.3) return new Color(1.0, 0.34, 0.7)
-  if (roll < 0.42) return new Color(0.3, 1.0, 0.92)
-  return DEFAULT_WINDOW_GLOW
+  if (roll < 0.44) return new Color(0.6, 0.9, 1.0)
+  if (roll < 0.66) return new Color(0.4, 0.85, 1.0)
+  if (roll < 0.78) return new Color(1.0, 0.7, 0.38)
+  if (roll < 0.88) return new Color(1.0, 0.38, 0.74)
+  return new Color(0.55, 1.0, 0.86)
 }
 
 export interface LightSource {
@@ -60,7 +59,7 @@ function bakeAsphaltTexture(): CanvasTexture {
   const ctx = canvas.getContext('2d')
   if (ctx === null) throw new Error('NIGHTSHIFT: asphalt texture bake failed')
 
-  ctx.fillStyle = '#1e2b37'
+  ctx.fillStyle = '#1c2140'
   ctx.fillRect(0, 0, size, size)
 
   let seed = 7
@@ -69,18 +68,20 @@ function bakeAsphaltTexture(): CanvasTexture {
     return seed / 4294967296
   }
 
-  for (let index = 0; index < 520; index += 1) {
+  // Fewer, larger grains than the first pass: half the speckle density reads as
+  // wet asphalt rather than as noise across the whole street.
+  for (let index = 0; index < 300; index += 1) {
     const x = Math.floor(random() * size)
     const y = Math.floor(random() * size)
     const value = random()
-    ctx.fillStyle = value > 0.84 ? '#35434f' : value > 0.42 ? '#202c37' : '#0e1820'
+    ctx.fillStyle = value > 0.86 ? '#262a4a' : value > 0.46 ? '#141731' : '#0c0e22'
     ctx.fillRect(x, y, 1 + Math.floor(random() * 2), 1)
   }
 
-  for (let index = 0; index < 24; index += 1) {
+  for (let index = 0; index < 16; index += 1) {
     const x = Math.floor(random() * size)
     const y = Math.floor(random() * size)
-    ctx.fillStyle = random() > 0.65 ? 'rgba(138, 52, 92, 0.24)' : 'rgba(74, 124, 138, 0.3)'
+    ctx.fillStyle = random() > 0.6 ? 'rgba(150, 70, 200, 0.22)' : 'rgba(70, 130, 190, 0.28)'
     ctx.fillRect(x, y, 2 + Math.floor(random() * 10), 1 + Math.floor(random() * 2))
   }
 
@@ -176,12 +177,14 @@ export class DistrictView {
     // else turns to face the fixed camera.
     const panel =
       prop.facing === undefined ? undefined : { nx: prop.facing[0], nz: prop.facing[1] }
+    const span = prop.span === undefined ? undefined : { nx: prop.span[0], nz: prop.span[1] }
     this.sprites.add(prop.sprite, prop.x + originX, prop.y + extraY, prop.z + originZ, {
       scale: prop.scale,
       flip: prop.flip,
       tint: new Color(prop.tint[0], prop.tint[1], prop.tint[2]),
       emissive: prop.emissive,
       ...(panel === undefined ? {} : { panel }),
+      ...(span === undefined ? {} : { span }),
     })
   }
 
@@ -224,7 +227,7 @@ export class DistrictView {
     if (this.ground === null) {
       this.groundMaterial = new MeshBasicMaterial({
         map: bakeAsphaltTexture(),
-        color: new Color(1.2, 1.24, 1.28),
+        color: new Color(1.35, 1.3, 1.6),
       })
       const material = this.groundMaterial
       const map = material.map
@@ -271,7 +274,7 @@ export class DistrictView {
     geometry.setIndex(indices)
 
     if (this.sidewalks === null) {
-      this.sidewalkMaterial = new MeshBasicMaterial({ color: new Color(0.34, 0.39, 0.46) })
+      this.sidewalkMaterial = new MeshBasicMaterial({ color: new Color(0.3, 0.3, 0.48) })
       this.sidewalks = new Mesh(geometry, this.sidewalkMaterial)
       this.sidewalks.frustumCulled = false
       this.scene.add(this.sidewalks)
@@ -310,7 +313,7 @@ export class DistrictView {
     geometry.setIndex(indices)
 
     if (this.roadPaint === null) {
-      this.roadPaintMaterial = new MeshBasicMaterial({ color: new Color(0.46, 0.54, 0.58) })
+      this.roadPaintMaterial = new MeshBasicMaterial({ color: new Color(0.44, 0.5, 0.74) })
       this.roadPaint = new Mesh(geometry, this.roadPaintMaterial)
       this.roadPaint.frustumCulled = false
       this.scene.add(this.roadPaint)

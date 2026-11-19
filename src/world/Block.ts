@@ -50,6 +50,11 @@ export interface Prop {
    * billboard standing free (aerials, rooftop ads, cables).
    */
   readonly facing?: readonly [number, number]
+  /**
+   * World direction (nx, nz) the sprite's width runs along. Used by cables: a
+   * billboard's width follows the lens, which is diagonal to every street.
+   */
+  readonly span?: readonly [number, number]
 }
 
 export interface StreetLamp {

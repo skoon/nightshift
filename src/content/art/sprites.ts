@@ -12,8 +12,6 @@
 export interface SpriteDef {
   readonly id: string
   readonly rows: readonly string[]
-  /** Base bloom contribution for this sprite (signs 1, characters ~0.35). */
-  readonly emissive?: number
 }
 
 import { PLAYER_SPRITES, type PlayerSpriteId } from './player'
@@ -21,7 +19,6 @@ import { PLAYER_SPRITES, type PlayerSpriteId } from './player'
 const SCENERY_SPRITES = [
   {
     id: 'contractor-idle',
-    emissive: 0.4,
     rows: [
       '.....111111...',
       '....12222221..',
@@ -50,7 +47,6 @@ const SCENERY_SPRITES = [
   },
   {
     id: 'contractor-walk',
-    emissive: 0.4,
     rows: [
       '.....111111...',
       '....12222221..',
@@ -79,7 +75,6 @@ const SCENERY_SPRITES = [
   },
   {
     id: 'npc-stocky',
-    emissive: 0.3,
     rows: [
       '.....111111...',
       '....12333321..',
@@ -107,7 +102,6 @@ const SCENERY_SPRITES = [
   },
   {
     id: 'npc-tall',
-    emissive: 0.3,
     rows: [
       '.....111111...',
       '....12222221..',
@@ -136,7 +130,6 @@ const SCENERY_SPRITES = [
   },
   {
     id: 'drone',
-    emissive: 0.9,
     rows: [
       '....111111....',
       '..1123333211..',
@@ -183,7 +176,6 @@ const SCENERY_SPRITES = [
   },
   {
     id: 'vent',
-    emissive: 0.85,
     rows: [
       '.1111111111.',
       '.1333333331.',
@@ -225,7 +217,6 @@ const SCENERY_SPRITES = [
   },
   {
     id: 'banner',
-    emissive: 0.9,
     rows: [
       '11111111',
       '1c7777c1',
@@ -246,7 +237,6 @@ const SCENERY_SPRITES = [
   },
   {
     id: 'sign-noodle',
-    emissive: 1,
     rows: [
       '.111111111.',
       '.1aa9aa9a1.',
@@ -270,7 +260,6 @@ const SCENERY_SPRITES = [
   },
   {
     id: 'sign-clinic',
-    emissive: 1,
     rows: [
       '.1111111111.',
       '.1777777771.',
@@ -288,7 +277,6 @@ const SCENERY_SPRITES = [
   },
   {
     id: 'holo-ad',
-    emissive: 1,
     rows: [
       '.11111111111111.',
       '.1cccccccccccc1.',
@@ -348,7 +336,6 @@ const SCENERY_SPRITES = [
   },
   {
     id: 'vending',
-    emissive: 1,
     rows: [
       '.1111111111.',
       '.1333333331.',
@@ -380,8 +367,9 @@ const SCENERY_SPRITES = [
     // sit on the far side of their plots, so it floats over the roofline where
     // the fixed lens can see it; up close the cutaway opens the facade under it.
     // Deliberately broad and stemless: a thin pin in street colours read as a
-    // lamp, and cyan is already the colour of people and ad panels. Bloom is set
-    // on the instance (main.ts), because that is the only emissive anything reads.
+    // lamp, and cyan is already the colour of people and ad panels. Bloom is an
+    // instance value (main.ts), so one sprite can burn bright or go dark at a
+    // spent door without a second frame here.
     id: 'job-marker',
     rows: [
       '11111111111',
