@@ -76,6 +76,8 @@ interface UnlockState {
 export class Slots {
   private readonly definitions = new Map<string, SlotDefinition>()
   private readonly locations = new Map<string, LocationDefinition>()
+  /** Slots worked since the last roll: a door cannot be milked with a fistful of dice. */
+  private readonly worked = new Set<string>()
 
   constructor(
     private readonly bus: EventBus<GameEvents>,
@@ -106,6 +108,14 @@ export class Slots {
       }
       this.definitions.set(slot.id, slot)
     }
+
+    // Worked is spent for the rest of the shift, and the next roll clears it.
+    bus.on('cycle:begin', () => this.resetWorked())
+  }
+
+  /** Reopens every door. Also used on load, which emits no `cycle:begin`. */
+  resetWorked(): void {
+    this.worked.clear()
   }
 
   get locationList(): readonly LocationDefinition[] {
@@ -133,6 +143,10 @@ export class Slots {
     const unlock = this.unlockState(slot)
     if (!unlock.unlocked) fail(`slot "${slotId}" is locked (${unlock.reason})`)
 
+    // Marked before the payout lands: the payout emits `resources:changed`, and
+    // whatever repaints from that must already see this door as spent.
+    this.worked.add(slot.id)
+
     const outcome = slot.outcomes[band]
     const change = this.resources.apply(
       { cred: outcome.cred, energy: outcome.energy, condition: outcome.condition },
@@ -154,6 +168,7 @@ export class Slots {
   }
 
   private unlockState(slot: SlotDefinition): UnlockState {
+    if (this.worked.has(slot.id)) return { unlocked: false, reason: 'already worked this shift' }
     const unlock = slot.unlockIf
     if (unlock === null) return { unlocked: true, reason: '' }
     if (unlock.cred !== undefined && this.resources.cred < unlock.cred) {

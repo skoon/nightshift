@@ -331,6 +331,7 @@ export class Simulation {
     this.drives.reset()
     this.clocks.restore(state.clocks)
     this.cycle.restore(state.cycle.index, state.cycle.phase, state.cycle.poolSize)
+    this.slots.resetWorked()
     this.pool.restore(state.cycle.dice)
     this.drives.evaluate()
   }

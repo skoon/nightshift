@@ -77,6 +77,19 @@ test('a locked slot refuses to resolve until its requirement is met', () => {
   assertEqual(resources.condition, 92, 'and repairs two Condition')
 })
 
+test('a worked slot is spent until the shift rolls again', () => {
+  const { bus, slots } = makeWorld()
+  slots.resolve('dishes', 'positive')
+
+  const worked = slots.listAt('stand')[0]
+  assertEqual(worked?.unlocked ?? true, false, 'the worked slot closes for the shift')
+  assertEqual(worked?.reason ?? '', 'already worked this shift', 'and says why')
+  assertThrows(() => slots.resolve('dishes', 'neutral'), 'is locked', 'it cannot be worked twice')
+
+  bus.emit('cycle:begin', { cycle: 2, poolSize: 5 })
+  assertEqual(slots.listAt('stand')[0]?.unlocked ?? false, true, 'the next roll reopens it')
+})
+
 test('unknown slots and unknown clock references are rejected', () => {
   const { bus, slots, resources, clocks } = makeWorld()
   assertThrows(() => slots.get('ghost'), 'unknown slot "ghost"', 'an unknown slot id throws')
