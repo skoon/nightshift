@@ -13,6 +13,7 @@ const STEPS: readonly (readonly [string, string])[] = [
   ['[R]', 'Roll the shift. Condition decides how many dice you get.'],
   ['[WASD]', 'Walk. The bar at the top points at the nearest work and how far it is.'],
   ['[E]', 'At a door, spend a die on a slot. Safe pays little, dangerous pays a lot.'],
+  ['[L]', 'Go in through a door, and leave from the exit pad. No door opens on its own.'],
   ['[T]', 'Where somebody is talking, hear them out. Threads change the district.'],
   ['[Space]', 'End the shift. Energy -\u20091; unspent dice cost Condition, and a night with no work costs a lot.'],
   ['[H]', 'This card again \u00b7 [F6] save \u00b7 [F9] load \u00b7 [M] sound'],

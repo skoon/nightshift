@@ -56,16 +56,15 @@ const AUDIT_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 const BENCH_BUILDINGS = 300
 const BENCH_SPRITES = 2000
 
-/** Walk this close to a doorway to go in. */
-const DOOR_RADIUS = 1.15
-/** Walk this close to the exit pad to come back out. */
+/**
+ * Close enough to a location to be at it: its slots open and [L] goes in. One
+ * radius for both, so the bar never offers a key that will refuse.
+ */
+const NEAR_RADIUS = 2.6
+/** Walk this close to the exit pad to be offered the way out: [L] leaves. */
 const EXIT_RADIUS = 0.95
 /** How far into the street the player is placed when leaving. */
 const EXIT_CLEARANCE = 1.6
-/** After a transition, the player must walk this far away before it re-arms. */
-const REARM_DISTANCE = 2.0
-/** Close enough to a location for its slots to open. Beyond the 1.15 m door trigger. */
-const NEAR_RADIUS = 2.6
 /** A job marker sits this far above the roof, and this far out from the wall. */
 const MARKER_LIFT = 0.35
 const MARKER_CLEARANCE = 0.3
@@ -128,8 +127,6 @@ function bootstrap(): void {
   let player: Player | null = null
   let activeInterior: InteriorScene | null = null
   let outside: OutsideRef | null = null
-  let doorArmed = true
-  let exitArmed = false
 
   const groundForward = renderer.rig.forward.clone().setY(0).normalize()
   const basis: MoveBasis = {
@@ -180,6 +177,8 @@ function bootstrap(): void {
   let ended = false
 
   let nearbyLocation: LocationDefinition | null = null
+  /** Standing on the exit pad, so the bar can drop the arrow to the door. */
+  let atExit = false
   let talkGraph: DialogueGraph | null = null
   /** Every job marker, with the door it advertises, so it can dim or light up. */
   const markers: Array<{ readonly location: LocationDefinition; readonly index: number }> = []
@@ -243,10 +242,30 @@ function bootstrap(): void {
       return prompt('Out of dice', '[Space] ends the shift', 'urgent')
     }
     if (nearbyLocation !== null) {
-      // The place is already the player's context; the bar owes them the keys.
-      return talkGraph === null
-        ? prompt('Work here', '[E] spend a die')
-        : prompt('Work here', `[E] spend a die \u00b7 [T] ${talkGraph.speaker}`, 'thread')
+      // Under a beacon the bar names the place and then the keys it answers to:
+      // work here, take the thread, and the door itself. Walking no longer
+      // enters anything, so the key has to be on screen where it is needed.
+      const name = nearbyLocation.name
+      const work =
+        talkGraph === null
+          ? '[E] spend a die'
+          : `[E] spend a die \u00b7 [T] ${talkGraph.speaker}`
+      const tone: ObjectiveTone = talkGraph === null ? 'neutral' : 'thread'
+      if (activeInterior === null) return prompt(name, `${work} \u00b7 [L] enter`, tone)
+
+      return {
+        label: name,
+        text: `${work} \u00b7 [L] leave`,
+        tone,
+        // Away from the door the bar walks the player back to it; on the pad the
+        // key is enough and the arrow goes away.
+        target: atExit
+          ? null
+          : {
+              x: activeInterior.originX + activeInterior.exit.x,
+              z: activeInterior.originZ + activeInterior.exit.z,
+            },
+      }
     }
 
     const thread = nearestWhere((target) => target.thread !== null)
@@ -375,6 +394,12 @@ function bootstrap(): void {
       nearbyLocation = found
       changed = true
     }
+    // Reaching or leaving the exit pad changes what the bar asks for, so it is
+    // part of the same change check rather than a per-frame re-plan.
+    if (exitWithinReach() !== atExit) {
+      atExit = !atExit
+      changed = true
+    }
 
     // Re-checked every step, because a slot can unlock a thread while the
     // player is standing still in front of it.
@@ -414,9 +439,8 @@ function bootstrap(): void {
     audio.setSheltered(true)
     followPlayer()
     renderer.rig.snap()
-    doorArmed = false
-    exitArmed = true
     console.info(`[NIGHTSHIFT] entered ${interior.title}`)
+    refreshGuide()
     return interior
   }
 
@@ -432,41 +456,36 @@ function bootstrap(): void {
     followPlayer()
     renderer.rig.snap()
     outside = null
-    doorArmed = false
-    exitArmed = false
+    atExit = false
     console.info(`[NIGHTSHIFT] left ${previous.title}`)
+    refreshGuide()
     return previous
   }
 
-  const updateTriggers = (): void => {
-    if (player === null || district === null) return
-
-    if (activeInterior === null) {
-      let nearest: Plot | null = null
-      let best = DOOR_RADIUS
-      for (const plot of district.plots) {
-        const distance = Math.hypot(player.x - plot.door.x, player.z - plot.door.z)
-        if (distance < best) {
-          best = distance
-          nearest = plot
-        }
-      }
-      if (nearest === null) {
-        doorArmed = true
-        return
-      }
-      if (doorArmed) enterInterior(nearest)
-      return
+  /**
+   * The door the walk has brought the player to, if any. Deliberately a query
+   * rather than a trigger: walking past a door no longer takes the player
+   * inside, so standing in a doorway is a place to press [L], not a trap.
+   */
+  const doorWithinReach = (): Plot | null => {
+    if (player === null || district === null || activeInterior !== null) return null
+    let found: Plot | null = null
+    let best = NEAR_RADIUS
+    for (const plot of district.plots) {
+      const distance = Math.hypot(player.x - plot.door.x, player.z - plot.door.z)
+      if (distance >= best) continue
+      best = distance
+      found = plot
     }
+    return found
+  }
 
+  /** Standing on the interior's exit pad, where [L] leads back out. */
+  const exitWithinReach = (): boolean => {
+    if (activeInterior === null || player === null) return false
     const exitX = activeInterior.originX + activeInterior.exit.x
     const exitZ = activeInterior.originZ + activeInterior.exit.z
-    const distance = Math.hypot(player.x - exitX, player.z - exitZ)
-    if (distance > REARM_DISTANCE) {
-      exitArmed = true
-      return
-    }
-    if (exitArmed && distance < EXIT_RADIUS) exitInterior()
+    return Math.hypot(player.x - exitX, player.z - exitZ) < EXIT_RADIUS
   }
 
   const loadDistrict = (seed: number): District => {
@@ -479,8 +498,7 @@ function bootstrap(): void {
     districtSeed = seed
     activeInterior = null
     outside = null
-    doorArmed = false
-    exitArmed = false
+    atExit = false
 
     // A doorway sits on the far face of its plot, so a marker at door height is
     // behind the block from this lens. The marker rides clear above the roofline
@@ -728,6 +746,26 @@ function bootstrap(): void {
       event.preventDefault()
       return
     }
+    if (event.code === 'KeyL') {
+      if (activeInterior !== null) {
+        if (!exitWithinReach()) {
+          cycleView.showNote('Walk to the exit \u00b7 [L] leads out from the door')
+        } else {
+          exitInterior()
+          audio.ui('confirm')
+        }
+      } else {
+        const door = doorWithinReach()
+        if (door === null) {
+          cycleView.showNote('No door within reach \u00b7 the bar points at the nearest')
+        } else {
+          enterInterior(door)
+          audio.ui('confirm')
+        }
+      }
+      event.preventDefault()
+      return
+    }
     if (event.code === 'KeyE') {
       if (nearbyLocation === null) {
         cycleView.showNote('No job within reach \u00b7 the bar points at the nearest')
@@ -797,7 +835,6 @@ function bootstrap(): void {
         player.update(step, blocked ? ZERO_INPUT : input.sample(), basis)
         ambient.setPaused(blocked || activeInterior !== null)
         ambient.update(step)
-        if (!blocked) updateTriggers()
         followPlayer()
         refreshNearby()
       }
@@ -882,7 +919,6 @@ function bootstrap(): void {
         const controller = player
         for (let index = 0; index < steps; index += 1) {
           controller.update(SIM_STEP_SECONDS, move, basis)
-          updateTriggers()
           followPlayer()
         }
         refreshNearby()
