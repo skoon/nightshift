@@ -27,6 +27,7 @@ import { DEFAULT_LIMITS, FrameBudget, type FrameMetrics } from './debug/FrameBud
 import { PerfHUD } from './debug/PerfHUD'
 import { StressTest } from './debug/StressTest'
 import { Atmosphere, parseAtmosphere } from './render/Atmosphere'
+import { INTERIOR_COVERAGE } from './render/Camera'
 import { Renderer } from './render/Renderer'
 import { totalTextureBytes } from './render/TextureRegistry'
 import { Ambient, parseBarkContent } from './narrative/Ambient'
@@ -47,7 +48,7 @@ import { TitleView } from './ui/TitleView'
 import type { District, Plot } from './world/Block'
 import { generateDistrict } from './world/DistrictGen'
 import { DistrictView } from './world/DistrictView'
-import { loadInteriors, type InteriorScene } from './world/Interior'
+import { INTERIOR_WALLS, loadInteriors, type InteriorScene } from './world/Interior'
 import { Player, type MoveBasis } from './world/Player'
 import type { NavGrid } from './world/NavGrid'
 
@@ -66,6 +67,8 @@ const NEAR_RADIUS = 2.6
 const EXIT_RADIUS = 0.95
 /** How far into the street the player is placed when leaving. */
 const EXIT_CLEARANCE = 1.6
+/** The camera aims this far above the floor, standing or walking. */
+const FOCUS_HEIGHT = 1.2
 /** A job marker sits this far above the roof, and this far out from the wall. */
 const MARKER_LIFT = 0.35
 const MARKER_CLEARANCE = 0.3
@@ -417,7 +420,7 @@ function bootstrap(): void {
   const followPlayer = (): void => {
     if (player === null) return
     const floor = activeInterior === null ? 0 : activeInterior.floorY
-    renderer.rig.setTarget(player.x, floor + 1.2, player.z)
+    renderer.rig.setTarget(player.x, floor + FOCUS_HEIGHT, player.z)
   }
 
   const enterInterior = (plot: Plot): InteriorScene | null => {
@@ -438,6 +441,19 @@ function bootstrap(): void {
     view.setLights(interior.lights, INTERIOR_LIGHT, interior.originX, interior.originZ)
     atmosphere.setSheltered(true)
     audio.setSheltered(true)
+    // A room is 12-16 m wide and the street lens frames 40, so the lens moves in
+    // with the player. Each room gets the zoom that gives it the same share of
+    // the frame rather than one factor for all three, because the rooms are not
+    // the same shape. Projection only, so fog and the cutaway stay as they are.
+    renderer.rig.setZoom(
+      renderer.rig.fitZoom(
+        interior.width,
+        interior.depth,
+        INTERIOR_WALLS.height,
+        FOCUS_HEIGHT,
+        INTERIOR_COVERAGE,
+      ),
+    )
     followPlayer()
     renderer.rig.snap()
     console.info(`[NIGHTSHIFT] entered ${interior.title}`)
@@ -454,6 +470,7 @@ function bootstrap(): void {
     view.setLights(district.lamps, DISTRICT_LIGHT)
     atmosphere.setSheltered(false)
     audio.setSheltered(false)
+    renderer.rig.setZoom(1)
     followPlayer()
     renderer.rig.snap()
     outside = null
@@ -500,6 +517,8 @@ function bootstrap(): void {
     activeInterior = null
     outside = null
     atExit = false
+    // Loading a district is always a street view, even if the player was indoors.
+    renderer.rig.setZoom(1)
 
     // A doorway sits on the far face of its plot, so a marker at door height is
     // behind the block from this lens. The marker rides clear above the roofline

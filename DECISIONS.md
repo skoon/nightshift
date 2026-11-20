@@ -564,6 +564,24 @@ content, then gets recorded here. Every dependency records what it replaced.
   a camera-facing wall can put the character behind it; the answer to that is a shorter near wall
   or a per-scene cut radius, not reinstating a disc that eats the floor. Sprites still cut
   indoors, so a sign in front of the player dissolves the way street furniture does.
+- **Each room gets the zoom that frames it, not one zoom for all three.** The fixed lens frames
+  40 x 22.5 m because that is what a row of facades needs; a 12-16 m room inside it left most of
+  the frame showing the void the room is built in. One flat magnification does not fix that for
+  three differently shaped rooms. Measured as the room box's share of the frame, the street lens
+  gave the Kudo stand 15.1%, the Clinic 11.9% and the Stack 14.0%, and a flat 1.4x gave 29.5%,
+  23.4% and 27.5% — the clinic still read as a smaller room on a larger table. Entering now sets
+  the zoom that puts that share at 28% for every room: 1.363x for the 14 x 10 stand, 1.531x for
+  the 12 x 9 clinic and 1.412x for the 16 x 8 stack, all three measuring 28.0%. The area is a
+  closed form under the fixed lens — |face normal . view| * face area summed over the room box's
+  six faces, halved, because a closed box projects to exactly its silhouette — so a room is
+  framed from its authored width, depth and the 2.6 m wall height with no per-room table and no
+  render to measure. A guard pulls the frame back to keep the whole room in shot if a future long,
+  narrow room would be cropped at 28%; it does not fire for these three (x fill 57-60%, y fill
+  90-93%). Zoom is projection only: camera distance, fog and the cutaway's screen-space disc are
+  untouched, so neither batch, the light pool nor the pixel scale needs re-tuning — only how much
+  world fits in the frame changes. Kudo's room probes 29.02 mean luminance at 1x, 34.50 at the
+  1.4x flat lens and 33.98 at its own 1.363x, every reading 0% crushed black, 10 draw calls and
+  5,912 triangles.
 
 ## Verification
 
@@ -581,3 +599,12 @@ content, then gets recorded here. Every dependency records what it replaced.
   interpret.
 - **`summariseFrame` and `nonFiniteNames` are pure and tested** in `tests/probe.test.ts`,
   because the readback needs a GPU but the arithmetic does not.
+- **The near wall was measured, not assumed.** The check renders the frame twice — once with the
+  player's sprite at the body, once with it moved under the floor — and counts the pixels that
+  change, so a fully hidden character reads 0. At the 1.4x flat lens the silhouette measured
+  610-615 px at the room's centre and 432-449 px (70-74%) at the worst walkable corner, where the
+  nav grid's one-cell erosion leaves the body 0.75 m off both near walls: the wall takes the feet
+  and lower legs, not the character. Per-room fit framing scales that room by 3% (1.363x), so the
+  percentage is the number that carries over, not the pixel count — zoom is projection only and
+  cannot change what occludes what. That is why the near walls stay 2.6 m rather than being
+  shortened, and why no cut disc comes back indoors.
