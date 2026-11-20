@@ -527,8 +527,12 @@ content, then gets recorded here. Every dependency records what it replaced.
 - **The building batch gained a plain mode.** `BuildingBox.plain` writes variant style `-1`; the
   albedo shader then draws the tint alone and the glow pass draws nothing. Before this, interior
   walls were built out of the facade texture — a room with windows on the inside, and the sill
-  strips lit along every wall. Plain is also what gives furniture a top face 14% lighter than its
-  sides, which is the whole reason a counter reads as a volume rather than a rectangle of colour.
+  strips lit along every wall. Plain also shades a top face against its
+  sides — the up-facing light term is 0.36 against 0.16, with the tint damped 14% so the worktop
+  does not blow out — which is the whole reason a counter reads as a volume rather than a
+  rectangle of colour. The four wall slabs come from one `interiorWalls()` list that both the
+  geometry and the nav grid consume, so the wall that stops the player is the wall they can see;
+  the skirting is derived off that list instead of being authored four times.
 - **A counter is 0.86 m tall because of the camera.** At 50 degrees of pitch, anything standing
   `d` metres behind a box of height `h` is hidden below `h + 1.19 d`. A 1 m counter therefore hid
   Kudo completely at 0.6 m behind it, which is exactly the complaint that the people were not

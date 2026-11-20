@@ -97,6 +97,35 @@ const ORIGIN_STRIDE = 48
 /** The pad the way out is drawn on: wide enough to stand on, thin as paint. */
 export const EXIT_MAT = { width: 1.5, depth: 0.9, height: 0.03 } as const
 
+/** A room-local wall slab, and the normal that points into the room. */
+export interface InteriorWall {
+  readonly x: number
+  readonly z: number
+  readonly width: number
+  readonly depth: number
+  /** Inward normal: the way skirting and fixtures are placed off this slab. */
+  readonly nx: number
+  readonly nz: number
+}
+
+/**
+ * The four wall slabs, inset inside the footprint.
+ *
+ * Nav blocking and the geometry both come from this one list, so the wall that
+ * stops the player is the wall they can see, and skirting cannot drift off it.
+ */
+export function interiorWalls(width: number, depth: number): InteriorWall[] {
+  const halfWidth = width / 2
+  const halfDepth = depth / 2
+  const offset = WALL_THICKNESS / 2
+  return [
+    { x: 0, z: -halfDepth + offset, width, depth: WALL_THICKNESS, nx: 0, nz: 1 },
+    { x: 0, z: halfDepth - offset, width, depth: WALL_THICKNESS, nx: 0, nz: -1 },
+    { x: -halfWidth + offset, z: 0, width: WALL_THICKNESS, depth, nx: 1, nz: 0 },
+    { x: halfWidth - offset, z: 0, width: WALL_THICKNESS, depth, nx: -1, nz: 0 },
+  ]
+}
+
 const KNOWN_SPRITES = new Set<string>(SPRITES.map((sprite) => sprite.id))
 
 type JsonRecord = Record<string, unknown>
@@ -255,7 +284,7 @@ function parseInterior(value: unknown, index: number): InteriorDef {
     width,
     depth,
     wallColor: asColour(record.wallColor, `${label}.wallColor`),
-    floorColor: asColour(record.floorColor ?? record.wallColor, `${label}.floorColor`),
+    floorColor: asColour(record.floorColor, `${label}.floorColor`),
     fixtures,
     props,
     people,
@@ -274,14 +303,11 @@ export function loadInteriors(): InteriorScene[] {
   const scenes = entries.map((entry, index): InteriorScene => {
     const def = parseInterior(entry, index)
     const nav = new NavGrid(def.width, def.depth)
-    const halfWidth = def.width / 2
-    const halfDepth = def.depth / 2
 
     // Walls and furniture block movement; the floor slab and dressing do not.
-    nav.blockRect(0, -halfDepth + WALL_THICKNESS / 2, def.width, WALL_THICKNESS)
-    nav.blockRect(0, halfDepth - WALL_THICKNESS / 2, def.width, WALL_THICKNESS)
-    nav.blockRect(-halfWidth + WALL_THICKNESS / 2, 0, WALL_THICKNESS, def.depth)
-    nav.blockRect(halfWidth - WALL_THICKNESS / 2, 0, WALL_THICKNESS, def.depth)
+    for (const wall of interiorWalls(def.width, def.depth)) {
+      nav.blockRect(wall.x, wall.z, wall.width, wall.depth)
+    }
     for (const fixture of def.fixtures) {
       nav.blockRect(fixture.x, fixture.z, fixture.width, fixture.depth)
     }

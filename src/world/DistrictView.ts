@@ -24,7 +24,7 @@ import {
 } from 'three'
 import type { Block, District, Prop } from './Block'
 import type { InteriorScene } from './Interior'
-import { EXIT_MAT, INTERIOR_WALLS } from './Interior'
+import { EXIT_MAT, INTERIOR_WALLS, interiorWalls } from './Interior'
 import type { BuildingBatch } from '../render/BuildingBatch'
 import type { Lighting } from '../render/Lighting'
 import type { SpriteBatch } from '../render/SpriteBatch'
@@ -112,18 +112,18 @@ export class DistrictView {
     private readonly lights: Lighting,
   ) {}
 
-  build(district: District, interiors: readonly InteriorScene[] = []): void {
+  build(district: District, interiors: readonly InteriorScene[]): void {
     this.buildGround(district.size)
     this.buildSidewalks(district.blocks)
     this.buildRoadPaint(district)
 
     this.buildings.begin()
     for (const block of district.blocks) this.addBlock(block)
-    for (const interior of interiors) this.addInteriorShell(interior)
+    for (const interior of interiors) this.addInterior(interior)
     this.buildings.end()
 
     this.sprites.begin()
-    for (const prop of district.props) this.addProp(prop, 0, 0, 0)
+    for (const prop of district.props) this.addProp(prop)
     for (const interior of interiors) {
       for (const prop of interior.props) {
         const panel =
@@ -188,13 +188,13 @@ export class DistrictView {
     })
   }
 
-  private addProp(prop: Prop, originX: number, originZ: number, extraY: number): void {
+  private addProp(prop: Prop): void {
     // A prop that carries a wall normal is mounted flat on that wall; anything
     // else turns to face the fixed camera.
     const panel =
       prop.facing === undefined ? undefined : { nx: prop.facing[0], nz: prop.facing[1] }
     const span = prop.span === undefined ? undefined : { nx: prop.span[0], nz: prop.span[1] }
-    this.sprites.add(prop.sprite, prop.x + originX, prop.y + extraY, prop.z + originZ, {
+    this.sprites.add(prop.sprite, prop.x, prop.y, prop.z, {
       scale: prop.scale,
       flip: prop.flip,
       tint: new Color(prop.tint[0], prop.tint[1], prop.tint[2]),
@@ -204,13 +204,14 @@ export class DistrictView {
     })
   }
 
-  /** Floor slab plus four walls; no ceiling, because the camera looks down into the room. */
-  private addInteriorShell(interior: InteriorScene): void {
+  /**
+   * Floor slab, four walls, skirting, furniture and the way out. No ceiling,
+   * because the camera looks down into the room.
+   */
+  private addInterior(interior: InteriorScene): void {
     const { thickness, height, floorThickness } = INTERIOR_WALLS
     const wall = new Color(interior.wallColor[0], interior.wallColor[1], interior.wallColor[2])
     const floor = new Color(interior.floorColor[0], interior.floorColor[1], interior.floorColor[2])
-    const halfWidth = interior.width / 2
-    const halfDepth = interior.depth / 2
 
     // Everything indoors is a plain volume: the facade texture belongs outside.
     this.buildings.add({
@@ -223,62 +224,33 @@ export class DistrictView {
       plain: true,
     })
 
-    const shells: Array<{ x: number; z: number; width: number; depth: number }> = [
-      { x: interior.originX, z: interior.originZ - halfDepth + thickness / 2, width: interior.width, depth: thickness },
-      { x: interior.originX, z: interior.originZ + halfDepth - thickness / 2, width: interior.width, depth: thickness },
-      { x: interior.originX - halfWidth + thickness / 2, z: interior.originZ, width: thickness, depth: interior.depth },
-      { x: interior.originX + halfWidth - thickness / 2, z: interior.originZ, width: thickness, depth: interior.depth },
-    ]
-
-    for (const shell of shells) {
+    const walls = interiorWalls(interior.width, interior.depth)
+    for (const slab of walls) {
       this.buildings.add({
-        x: shell.x,
-        z: shell.z,
-        width: shell.width,
-        depth: shell.depth,
-        height: height,
+        x: interior.originX + slab.x,
+        z: interior.originZ + slab.z,
+        width: slab.width,
+        depth: slab.depth,
+        height,
         tint: wall,
         plain: true,
       })
     }
 
-    // A dark skirting where wall meets floor. It costs four boxes and is what
-    // makes the walls read as walls rather than as the edges of a hole.
+    // A dark skirting where wall meets floor, one thin box hugging each wall's
+    // inner face. Four boxes is what makes the walls read as walls rather than
+    // as the edges of a hole. Derived from the slabs, so it cannot drift off them.
     const skirt = wall.clone().multiplyScalar(0.42)
     const skirtHeight = 0.16
     const skirtDepth = 0.07
-    const skirts: Array<{ x: number; z: number; width: number; depth: number }> = [
-      {
-        x: interior.originX,
-        z: interior.originZ - halfDepth + thickness + skirtDepth / 2,
-        width: interior.width - thickness * 2,
-        depth: skirtDepth,
-      },
-      {
-        x: interior.originX,
-        z: interior.originZ + halfDepth - thickness - skirtDepth / 2,
-        width: interior.width - thickness * 2,
-        depth: skirtDepth,
-      },
-      {
-        x: interior.originX - halfWidth + thickness + skirtDepth / 2,
-        z: interior.originZ,
-        width: skirtDepth,
-        depth: interior.depth - thickness * 2,
-      },
-      {
-        x: interior.originX + halfWidth - thickness - skirtDepth / 2,
-        z: interior.originZ,
-        width: skirtDepth,
-        depth: interior.depth - thickness * 2,
-      },
-    ]
-    for (const board of skirts) {
+    const skirtInset = (thickness + skirtDepth) / 2
+    for (const slab of walls) {
+      const alongWall = slab.nx === 0 ? slab.width : slab.depth
       this.buildings.add({
-        x: board.x,
-        z: board.z,
-        width: board.width,
-        depth: board.depth,
+        x: interior.originX + slab.x + slab.nx * skirtInset,
+        z: interior.originZ + slab.z + slab.nz * skirtInset,
+        width: slab.nx === 0 ? alongWall - thickness * 2 : skirtDepth,
+        depth: slab.nx === 0 ? skirtDepth : alongWall - thickness * 2,
         height: skirtHeight,
         tint: skirt,
         baseY: interior.floorY,

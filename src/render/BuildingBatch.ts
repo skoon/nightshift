@@ -134,10 +134,8 @@ const VERTEX_SHADER = /* glsl */ `
     // stop every window row in the district lining up at the same height.
     vUv = faceUv * (uUvScale * iVariant.w) + iVariant.yz;
     vStyle = iVariant.x;
-        vTint = iTint;
+    vTint = iTint;
     vGlow = iGlow;
-
-
 
     vec4 viewPosition = viewMatrix * vec4(world, 1.0);
     vec4 clip = projectionMatrix * viewPosition;
@@ -175,7 +173,9 @@ const ALBEDO_FRAGMENT = /* glsl */ `
     if (vStyle < 0.0) {
       // Plain volumes: interior walls, floors and furniture. Tint only, because a
       // room built out of the facade texture is a room with windows on the
-      // inside, and its sill strips light up along every wall.
+      // inside, and its sill strips light up along every wall. The 14% is a
+      // damping, not a highlight: a top face already takes the brighter up-facing
+      // light term below, and this is what keeps a worktop from blowing out.
       base = vTint * mix(1.0, 0.86, vUpness);
     } else {
       ${FACADE_SAMPLE}
