@@ -4,8 +4,10 @@
  * Flat-shaded extruded boxes with nearest-filtered pixel textures and world-
  * space UV tiling so window rows keep a constant physical size regardless of a
  * building's footprint. The buildings are the 3D that makes the 2D read as
- * HD-2D, so they stay deliberately crude: hard normals, no smooth shading, no
- * real lights (window glow comes from the emissive pass).
+ * HD-2D, so they stay deliberately crude: hard normals, no smooth shading, and
+ * no dynamic lights on facades (window glow comes from the emissive pass). Plain
+ * volumes — the insides of rooms — are the exception and take the light pool,
+ * because a wall with no falloff is a wall made of paint.
  *
  * Every box also carries a variant: one of four facade styles, a phase for the
  * window grid and a storey scale. They are derived from the box's own position
@@ -26,6 +28,7 @@ import {
   NoColorSpace,
   ShaderMaterial,
   type Texture,
+  type Vector3,
 } from 'three'
 import { LAYER_EMISSIVE, LAYER_LIT } from './Screen'
 import { PALETTE } from '../content/art/palette'
@@ -113,6 +116,8 @@ const VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vTint;
   varying vec3 vGlow;
+  varying vec3 vWorld;
+  varying vec3 vNormal;
   varying float vUpness;
   varying float vStyle;
   ${CUTAWAY_VARYINGS}
@@ -136,6 +141,8 @@ const VERTEX_SHADER = /* glsl */ `
     vStyle = iVariant.x;
     vTint = iTint;
     vGlow = iGlow;
+    vWorld = world;
+    vNormal = n;
 
     vec4 viewPosition = viewMatrix * vec4(world, 1.0);
     vec4 clip = projectionMatrix * viewPosition;
@@ -160,12 +167,42 @@ const FACADE_SAMPLE = /* glsl */ `
 const ALBEDO_FRAGMENT = /* glsl */ `
   uniform sampler2D uAlbedo;
   uniform vec3 uAmbient;
+  uniform int uLightCount;
+  uniform vec3 uLightPos[8];
+  uniform vec3 uLightColor[8];
+  uniform float uLightRange[8];
 
   varying vec2 vUv;
   varying vec3 vTint;
+  varying vec3 vWorld;
+  varying vec3 vNormal;
   varying float vUpness;
   varying float vStyle;
   ${CUTAWAY_FRAGMENT}
+
+  /**
+   * The room's lamps on plain volumes.
+   *
+   * Same law as the sprite shader — a window that closes at the light's range,
+   * squared, with a wrapped lambert — so a wall and a person standing against it
+   * dim together instead of the people floating on a flat backdrop. There is no
+   * ambient term: indoors the lamps are the light, which is what lets a counter
+   * pool and a far corner fall away from it.
+   */
+  vec3 plainLighting() {
+    vec3 surfaceNormal = normalize(vNormal);
+    vec3 light = vec3(0.0);
+    for (int i = 0; i < 8; i++) {
+      if (i >= uLightCount) break;
+      vec3 delta = uLightPos[i] - vWorld;
+      float distance = length(delta);
+      float attenuation = clamp(1.0 - distance / uLightRange[i], 0.0, 1.0);
+      attenuation *= attenuation;
+      float lambert = max(dot(surfaceNormal, delta / max(distance, 0.001)), 0.0);
+      light += uLightColor[i] * attenuation * (0.3 + 0.7 * lambert);
+    }
+    return light;
+  }
 
   void main() {
     // Interiors are plain volumes, and a room is never cut away. The disc is
@@ -175,13 +212,16 @@ const ALBEDO_FRAGMENT = /* glsl */ `
     // so the style index is the flag.
     if (vStyle >= 0.0) cutOccluder();
     vec3 base;
+    vec3 light;
     if (vStyle < 0.0) {
       // Plain volumes: interior walls, floors and furniture. Tint only, because a
       // room built out of the facade texture is a room with windows on the
-      // inside, and its sill strips light up along every wall. The 14% is a
-      // damping, not a highlight: a top face already takes the brighter up-facing
-      // light term below, and this is what keeps a worktop from blowing out.
-      base = vTint * mix(1.0, 0.86, vUpness);
+      // inside, and its sill strips light up along every wall. The tint is the
+      // albedo now: the up-facing bias comes from the lamp overhead, so a worktop
+      // is brighter than its own front face because it faces the bulb rather than
+      // because a constant says tops are brighter.
+      base = vTint;
+      light = plainLighting();
     } else {
       ${FACADE_SAMPLE}
       vec3 texel = texture2D(uAlbedo, atlasUv).rgb;
@@ -191,9 +231,9 @@ const ALBEDO_FRAGMENT = /* glsl */ `
         // first pass drew read as graph paper from the isometric camera.
         base = vTint * (0.17 + vStyle * 0.01);
       }
+      light = uAmbient + mix(vec3(0.16), vec3(0.36), vUpness);
     }
-    vec3 color = base * (uAmbient + mix(vec3(0.16), vec3(0.36), vUpness));
-    gl_FragColor = vec4(color, 1.0);
+    gl_FragColor = vec4(base * light, 1.0);
   }
 `
 
@@ -379,7 +419,20 @@ export class BuildingBatch {
   private readonly cutaway = createCutaway(CUT_BUILDING_GUARD)
   private count = 0
 
-  constructor(uAmbient: { value: Color }) {
+  /**
+   * The light pool is shared, not copied: `Lighting.apply` writes these arrays
+   * once a frame and both batches read the same objects, so a lamp cannot be a
+   * different lamp to a wall than it is to the person standing beside it.
+   */
+  constructor(
+    lightUniforms: {
+      uAmbient: { value: Color }
+      uLightCount: { value: number }
+      uLightPos: { value: Vector3[] }
+      uLightColor: { value: Color[] }
+      uLightRange: { value: number[] }
+    },
+  ) {
     const { albedo, glow } = buildFacadeTextures()
 
     const base = new BoxGeometry(1, 1, 1)
@@ -411,7 +464,11 @@ export class BuildingBatch {
       uniforms: {
         ...this.cutaway,
         uAlbedo: { value: albedo as Texture },
-        uAmbient,
+        uAmbient: lightUniforms.uAmbient,
+        uLightCount: lightUniforms.uLightCount,
+        uLightPos: lightUniforms.uLightPos,
+        uLightColor: lightUniforms.uLightColor,
+        uLightRange: lightUniforms.uLightRange,
         uUvScale: { value: 1 / TILE_METRES },
       },
       vertexShader: VERTEX_SHADER,

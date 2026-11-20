@@ -73,7 +73,7 @@ export class Renderer {
       this.rig.up,
       billboardNormal,
     )
-    this.buildings = new BuildingBatch(this.lights.uniforms.uAmbient)
+    this.buildings = new BuildingBatch(this.lights.uniforms)
 
     this.scene.add(this.sprites.litMesh, this.sprites.glowMesh)
     this.scene.add(this.buildings.litMesh, this.buildings.glowMesh)

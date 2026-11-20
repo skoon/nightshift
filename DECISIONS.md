@@ -61,9 +61,11 @@ content, then gets recorded here. Every dependency records what it replaced.
 - **Lighting is a hand-written 8-slot shader loop, not three's light system.** It keeps the
   ≤8 dynamic light budget structural (adding a ninth evicts the oldest), keeps the sprite
   shader to one pass, and avoids three recompiling every material when a light is added.
-- **Buildings get no dynamic lights.** Windows glow through the emissive pass instead, so
-  the 300-box district costs two draw calls and zero light slots. The 8 slots stay reserved
-  for sources that must fall on a sprite.
+- **Buildings get no dynamic lights; the insides of rooms do.** Windows glow through the
+  emissive pass instead, so the 300-box district costs two draw calls and zero light slots. The
+  8 slots stay reserved for sources that must fall on a sprite — and on plain interior volumes,
+  which read the same pool through the same attenuation, because a room's walls are the one
+  surface the player is standing inside of.
 - **Camera basis is computed once and shared with the fog reconstruction.** For an ortho
   camera the view ray is constant, so world position is a linear function of depth and
   screen NDC — no inverse-projection matrix needed in the post shader.
@@ -527,12 +529,32 @@ content, then gets recorded here. Every dependency records what it replaced.
 - **The building batch gained a plain mode.** `BuildingBox.plain` writes variant style `-1`; the
   albedo shader then draws the tint alone and the glow pass draws nothing. Before this, interior
   walls were built out of the facade texture — a room with windows on the inside, and the sill
-  strips lit along every wall. Plain also shades a top face against its
-  sides — the up-facing light term is 0.36 against 0.16, with the tint damped 14% so the worktop
-  does not blow out — which is the whole reason a counter reads as a volume rather than a
-  rectangle of colour. The four wall slabs come from one `interiorWalls()` list that both the
-  geometry and the nav grid consume, so the wall that stops the player is the wall they can see;
-  the skirting is derived off that list instead of being authored four times.
+  strips lit along every wall. Plain first shaded a top face against its sides with a constant
+  0.36-against-0.16 term and a 14% tint damping, because facades took no dynamic lights and a flat
+  tint left a counter reading as a rectangle of colour; that constant is now gone, since the
+  room's own lamps supply the up-facing bias (next bullet). The four wall slabs come from one
+  `interiorWalls()` list that both the geometry and the nav grid consume, so the wall that stops
+  the player is the wall they can see; the skirting is derived off that list instead of being
+  authored four times.
+- **The lamps light the room, not just the people.** Plain volumes used to take a fixed tint with
+  no falloff, so a wall, a floor and a counter were one flat colour and the two lamps in
+  `interiors.json` only reached sprites. The plain branch now reads the shared 8-slot pool — the
+  same uniform objects `Lighting.apply` writes once a frame, not a copy — with the sprite shader's
+  own law: a range window, squared, and a wrapped lambert. There is no ambient term indoors, so
+  the lamps are the light; the tint is the albedo, and a worktop is brighter than its own front
+  face because it faces the bulb rather than because a constant says tops are brighter. Sharing
+  the law is the point: a person standing in a corner now dims with the wall behind them instead
+  of floating on a flat backdrop. Measured by projecting a world point through the live camera
+  and averaging a 3x3 px patch over nine frames with sprites hidden, so a prop cannot be mistaken
+  for a wall: Kudo's counter top under its bulb averages 71.7 luma against 10.3 on the far floor
+  corner (7.0x); the Stack counter 29.5 against 9.0 (3.3x); the Clinic bench 24.9 against 15.1
+  (1.6x, because its lamp hangs over the room's centre rather than over the bench). The same three
+  pairs measured 92/51, 131/88 and 95/42 under the flat shading — 1.8x, 1.5x and 2.3x, and those
+  ratios were the paint, not the light, because a bench top and a floor board are different
+  browns. Frame mean luminance fell from 34.0, 41.6 and 32.6 to 20.5, 21.7 and 19.5, which is what
+  dropping ambient means and is the honest cost of the change. Crushed black stays at 0.00-0.02%,
+  and the change costs no draw call, no triangle and no shader warning (10 calls, 5,912
+  triangles).
 - **A counter is 0.86 m tall because of the camera.** At 50 degrees of pitch, anything standing
   `d` metres behind a box of height `h` is hidden below `h + 1.19 d`. A 1 m counter therefore hid
   Kudo completely at 0.6 m behind it, which is exactly the complaint that the people were not
