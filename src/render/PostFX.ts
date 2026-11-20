@@ -180,6 +180,11 @@ const BLIT_FRAGMENT = /* glsl */ `
   }
 `
 
+/** One shader uniform, as the frame probe reads it. */
+export interface PostUniform {
+  readonly value: unknown
+}
+
 export interface PostSettings {
   fogColor: Color
   fogDensity: number
@@ -352,6 +357,24 @@ export class PostFX {
     composite.uTime!.value = elapsed
 
     this.draw(this.compositeTarget, this.compositeMaterial)
+  }
+
+  /**
+   * Copies the finished 480x270 composite back off the GPU.
+   *
+   * Only the dev frame probe calls this, so the per-frame path never stalls on
+   * a readback; `compositeTarget` stays private because nothing else has any
+   * business reading it.
+   */
+  readComposite(): Uint8Array {
+    const pixels = new Uint8Array(RENDER_WIDTH * RENDER_HEIGHT * 4)
+    this.gl.readRenderTargetPixels(this.compositeTarget, 0, 0, RENDER_WIDTH, RENDER_HEIGHT, pixels)
+    return pixels
+  }
+
+  /** The composite's uniforms, read-only, for the probe's finite-value check. */
+  get uniforms(): Readonly<Record<string, PostUniform>> {
+    return this.compositeMaterial.uniforms as Readonly<Record<string, PostUniform>>
   }
 
   /** Nearest-neighbour upscale to the canvas, letterboxed to 16:9. */

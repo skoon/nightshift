@@ -168,7 +168,12 @@ const ALBEDO_FRAGMENT = /* glsl */ `
   ${CUTAWAY_FRAGMENT}
 
   void main() {
-    cutOccluder();
+    // Interiors are plain volumes, and a room is never cut away. The disc is
+    // sized for facades (0.29 NDC is ~6.5 m across this view), so indoors it
+    // punched through the floor the player stands on and through the near wall,
+    // showing the void the room is built in. Plain is the only interior style,
+    // so the style index is the flag.
+    if (vStyle >= 0.0) cutOccluder();
     vec3 base;
     if (vStyle < 0.0) {
       // Plain volumes: interior walls, floors and furniture. Tint only, because a
@@ -203,7 +208,8 @@ const GLOW_FRAGMENT = /* glsl */ `
   ${CUTAWAY_FRAGMENT}
 
   void main() {
-    cutOccluder();
+    // Plain volumes never cut; the albedo pass carries the reasoning.
+    if (vStyle >= 0.0) cutOccluder();
     if (vStyle < 0.0) {
       gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
       return;

@@ -22,6 +22,7 @@ import { readSave, writeSave, type SaveData } from './core/SaveGame'
 import { BenchScene } from './debug/BenchScene'
 import { auditDistrict, auditSeeds } from './debug/DistrictAudit'
 import { installDebugHandle } from './debug/DebugHandle'
+import { probeFrame } from './debug/FrameProbe'
 import { DEFAULT_LIMITS, FrameBudget, type FrameMetrics } from './debug/FrameBudget'
 import { PerfHUD } from './debug/PerfHUD'
 import { StressTest } from './debug/StressTest'
@@ -906,6 +907,7 @@ function bootstrap(): void {
         const left = exitInterior()
         return left === null ? 'not inside' : `left ${left.id}`
       },
+      probe: (options) => probeFrame(renderer, options),
       teleport: (x: number, z: number) => {
         if (player === null) return 'no player'
         player.teleport(x, z)

@@ -9,6 +9,7 @@ import type { EventBus, GameEvents } from '../core/EventBus'
 import type { Input } from '../core/Input'
 import type { Loop } from '../core/Loop'
 import type { DistrictAudit, SeedAudit } from './DistrictAudit'
+import type { FrameProbe, ProbeOptions } from './FrameProbe'
 import type { FrameBudget } from './FrameBudget'
 import type { PerfHUD } from './PerfHUD'
 import type { StressTest } from './StressTest'
@@ -48,6 +49,8 @@ export interface DebugHandles {
   enterInterior: (plotId: string) => string
   exitInterior: () => string
   teleport: (x: number, z: number) => string
+  /** Renders one fixed-step frame and reports its luminance and any NaN. */
+  probe: (options?: ProbeOptions) => FrameProbe
   /**
    * Runs N simulation steps with a fixed screen-space input, then snaps the
    * camera. Lets a headless check walk into a door and observe the transition.

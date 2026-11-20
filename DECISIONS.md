@@ -556,3 +556,28 @@ content, then gets recorded here. Every dependency records what it replaced.
 - **New sprites: `menu-board`, `lamp-cage`, `bowls`, `counter-screen`.** A room is read at 8 m
   rather than 90, so its dressing is small and specific; the hanging bulb carries its own cord out
   of frame because interiors have no ceiling to hang it from.
+- **A room is not cut away.** The disc is sized for facades — 0.29 NDC of a 22.5 m-tall view is
+  roughly a 6.5 m hole — so indoors it ate the floor the player was standing on and the near
+  wall, showing the void the room is built in. Interior geometry is the only thing built in plain
+  style, so that style index doubles as the flag: a plain box never calls `cutOccluder()`, in
+  either the albedo or the glow pass. The trade-off is that standing within about half a metre of
+  a camera-facing wall can put the character behind it; the answer to that is a shorter near wall
+  or a per-scene cut radius, not reinstating a disc that eats the floor. Sprites still cut
+  indoors, so a sign in front of the player dissolves the way street furniture does.
+
+## Verification
+
+- **The frame has a probe, because the numbers so far could not see.** Draw calls and instance
+  attributes cannot tell a furnished room from a black screen. `window.nightshift.probe()`
+  renders one frame at a fixed 1/60 s step, reads the finished 480x270 composite back through
+  `PostFX.readComposite()`, and reports mean luminance, crushed-black share, the names of any
+  non-finite camera value or composite uniform, draw calls and triangles. The measurements are
+  the ones the palette pass already used: Rec.709 luma, and pixels below 2/255 as crushed. The
+  step is fixed so two probes of one scene are comparable — rain and grain move with time.
+- **The NaN check is not hypothetical.** Calling `renderer.render()` with no `dt` — which is what
+  a stray console probe does — turns `elapsed` into NaN, which turns the camera's Y into NaN,
+  which turns `uCamPos` into NaN; from then on the frame is black, with no exception thrown and
+  no change in draw calls. The probe names the fields rather than leaving a black rectangle to
+  interpret.
+- **`summariseFrame` and `nonFiniteNames` are pure and tested** in `tests/probe.test.ts`,
+  because the readback needs a GPU but the arithmetic does not.
