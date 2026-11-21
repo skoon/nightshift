@@ -540,10 +540,10 @@ content, then gets recorded here. Every dependency records what it replaced.
   no falloff, so a wall, a floor and a counter were one flat colour and the two lamps in
   `interiors.json` only reached sprites. The plain branch now reads the shared 8-slot pool — the
   same uniform objects `Lighting.apply` writes once a frame, not a copy — with the sprite shader's
-  own law: a range window, squared, and a wrapped lambert. There is no ambient term indoors, so
-  the lamps are the light; the tint is the albedo, and a worktop is brighter than its own front
-  face because it faces the bulb rather than because a constant says tops are brighter. Sharing
-  the law is the point: a person standing in a corner now dims with the wall behind them instead
+  own law: a range window, squared, and a wrapped lambert. The tint is the albedo, and a worktop
+  is brighter than its own front face because it faces the bulb rather than because a constant
+  says tops are brighter. Sharing the law is the point:
+  a person standing in a corner now dims with the wall behind them instead
   of floating on a flat backdrop. Measured by projecting a world point through the live camera
   and averaging a 3x3 px patch over nine frames with sprites hidden, so a prop cannot be mistaken
   for a wall: Kudo's counter top under its bulb averages 71.7 luma against 10.3 on the far floor
@@ -554,7 +554,22 @@ content, then gets recorded here. Every dependency records what it replaced.
   browns. Frame mean luminance fell from 34.0, 41.6 and 32.6 to 20.5, 21.7 and 19.5, which is what
   dropping ambient means and is the honest cost of the change. Crushed black stays at 0.00-0.02%,
   and the change costs no draw call, no triangle and no shader warning (10 calls, 5,912
-  triangles).
+  triangles). Handing the lamps to the rooms and then looking at them changed the answer: with no
+  bounce at all the frames were unreadable, and the numbers had not shown it. Kudo read as a warm
+  counter floating in brown mud, the Clinic as a grey box with one pale bench, and the Stack — the
+  darkest of the three at a 19.5 mean — lost its bunks and its counter into the floor. A 0.2 floor
+  albedo times a 0.05 pool is paint, not a floor. So the plain branch now carries
+  `INDOOR_BOUNCE = 0.34`, the light a lamp throws back off the room's own surfaces, and the
+  authored lamps went up to carry their pools over it: Kudo 1.6 and 0.8, Clinic 2.2 and 0.85, the
+  Stack 1.55 twice. It is not the old 0.64 ambient coming back — it sits under the pools instead of
+  level with them, and a counter still reads roughly six times its far corner. Two content fixes
+  came out of the same look. The Clinic's second lamp moved from `(-3.4, 2, 2)` at 0.5 over 7 m to
+  `(3.6, 2.2, -2.6)` at 0.85 over 9.5 m, with a second `lamp-cage` sprite so the pool has a fixture
+  above it: the old lamp hung 8.9 m from the bench, outside its own 7 m range, which is why the
+  bench only ever had a 1.6x pool. Its floor also darkened from 0.26, 0.31, 0.33 to 0.20, 0.24,
+  0.26, because pale grey walls over a pale grey floor was the muddiest of the three rooms. Frame
+  means after the pass: 28.5 Kudo, 35.9 Clinic, 29.2 Stack; crushed black 0.00%; 10 calls and
+  5,916 triangles, one more box for the cage and no extra draw call.
 - **A counter is 0.86 m tall because of the camera.** At 50 degrees of pitch, anything standing
   `d` metres behind a box of height `h` is hidden below `h + 1.19 d`. A 1 m counter therefore hid
   Kudo completely at 0.6 m behind it, which is exactly the complaint that the people were not

@@ -42,8 +42,8 @@
         { "id": "kudo", "sprite": "npc-stocky", "x": 0.2, "z": -3.16, "scale": 1.05, "tint": [1, 0.95, 0.9] }
       ],
       "lights": [
-        { "x": 0.7, "y": 2.4, "z": -2, "intensity": 1.2, "range": 12 },
-        { "x": 4.2, "y": 2.2, "z": 2.6, "intensity": 0.55, "range": 8 }
+        { "x": 0.7, "y": 2.4, "z": -2, "intensity": 1.6, "range": 12 },
+        { "x": 4.2, "y": 2.2, "z": 2.6, "intensity": 0.8, "range": 8 }
       ],
       "entry": { "x": 0, "z": 0 },
       "exit": { "x": 0, "z": 3.8 }
@@ -55,7 +55,7 @@
       "width": 12,
       "depth": 9,
       "wallColor": [0.46, 0.52, 0.53],
-      "floorColor": [0.26, 0.31, 0.33],
+      "floorColor": [0.2, 0.24, 0.26],
       "fixtures": [
         { "x": -4, "z": -2.4, "width": 1.9, "depth": 0.85, "height": 0.4, "tint": [0.22, 0.26, 0.28] },
         { "x": -4, "z": -2.4, "y": 0.4, "width": 1.8, "depth": 0.75, "height": 0.2, "tint": [0.62, 0.68, 0.7] },
@@ -78,6 +78,7 @@
         { "sprite": "sign-clinic", "x": -5.44, "z": 1.2, "y": 1.15, "scale": 0.9, "facing": [1, 0], "emissive": 0.45 },
         { "sprite": "vent", "x": -5.44, "z": -3, "y": 0.2, "scale": 1.2, "facing": [1, 0], "emissive": 0.1 },
         { "sprite": "lamp-cage", "x": 0, "z": 0, "y": 1.75, "scale": 1.1, "emissive": 0.9 },
+        { "sprite": "lamp-cage", "x": 3.6, "z": -2.6, "y": 1.75, "scale": 0.9, "emissive": 0.9 },
         { "sprite": "crate", "x": 4.6, "z": 2.6, "scale": 0.9, "emissive": 0.1 },
         { "sprite": "crate", "x": 3.9, "z": 3.2, "scale": 0.8, "emissive": 0.1 },
         { "sprite": "trash", "x": -4.6, "z": 2.9, "scale": 1, "emissive": 0.1 }
@@ -86,8 +87,8 @@
         { "id": "medic", "sprite": "npc-tall", "x": 3.4, "z": -3.55, "scale": 1.05, "tint": [0.92, 1, 1] }
       ],
       "lights": [
-        { "x": 0, "y": 2.4, "z": -1, "intensity": 1.1, "range": 11 },
-        { "x": -3.4, "y": 2, "z": 2, "intensity": 0.5, "range": 7 }
+        { "x": 0, "y": 2.4, "z": -1, "intensity": 2.2, "range": 11 },
+        { "x": 3.6, "y": 2.2, "z": -2.6, "intensity": 0.85, "range": 9.5 }
       ],
       "entry": { "x": 0, "z": 0 },
       "exit": { "x": 0, "z": 3.4 }
@@ -141,8 +142,8 @@
         { "id": "stack-clerk", "sprite": "npc-tall", "x": 0, "z": -3.14, "scale": 1.05, "tint": [0.95, 0.98, 1] }
       ],
       "lights": [
-        { "x": -2.4, "y": 2.35, "z": 0, "intensity": 0.85, "range": 10 },
-        { "x": 3.2, "y": 2.35, "z": -0.2, "intensity": 0.85, "range": 10 }
+        { "x": -2.4, "y": 2.35, "z": 0, "intensity": 1.55, "range": 11 },
+        { "x": 3.2, "y": 2.35, "z": -0.2, "intensity": 1.55, "range": 11 }
       ],
       "entry": { "x": 0, "z": 0 },
       "exit": { "x": 0, "z": 2.9 }

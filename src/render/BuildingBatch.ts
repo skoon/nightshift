@@ -164,6 +164,13 @@ const FACADE_SAMPLE = /* glsl */ `
   vec2 atlasUv = vec2(local.x, (vStyle + local.y) * ${(1 / FACADE_STYLES).toFixed(3)});
 `
 
+/**
+ * Light bouncing around inside a room, as a fraction of a lamp at its hottest.
+ * Warm but colourless: the lamps carry the colour, this only keeps geometry
+ * legible between them.
+ */
+const INDOOR_BOUNCE = 0.34
+
 const ALBEDO_FRAGMENT = /* glsl */ `
   uniform sampler2D uAlbedo;
   uniform vec3 uAmbient;
@@ -185,13 +192,20 @@ const ALBEDO_FRAGMENT = /* glsl */ `
    *
    * Same law as the sprite shader — a window that closes at the light's range,
    * squared, with a wrapped lambert — so a wall and a person standing against it
-   * dim together instead of the people floating on a flat backdrop. There is no
-   * ambient term: indoors the lamps are the light, which is what lets a counter
-   * pool and a far corner fall away from it.
+   * dim together instead of the people floating on a flat backdrop.
+   *
+   * INDOOR_BOUNCE is not an ambient term in the facade sense: it is the little
+   * light a lamp throws off the room's own surfaces, and it is deliberately much
+   * lower than the old flat 0.64 ambient. Zero made the first pass unreadable —
+   * a 0.2 floor albedo times a 0.05 pool is paint, not a floor, and every wall
+   * away from a bulb went to black. Kept low enough that the pools still own the
+   * frame: a counter sits around six times its far corner, not level with it.
+   * 0.34 is where the eye stops calling a dark-albedo floor a hole and still sees
+   * which side of the room the lamp is on.
    */
   vec3 plainLighting() {
     vec3 surfaceNormal = normalize(vNormal);
-    vec3 light = vec3(0.0);
+    vec3 light = vec3(${INDOOR_BOUNCE.toFixed(2)});
     for (int i = 0; i < 8; i++) {
       if (i >= uLightCount) break;
       vec3 delta = uLightPos[i] - vWorld;
