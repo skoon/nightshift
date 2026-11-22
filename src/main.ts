@@ -46,6 +46,7 @@ import { ObjectiveView, bearingArrow, type ObjectiveTone } from './ui/Objective'
 import { SlotPanel } from './ui/SlotPanel'
 import { TitleView } from './ui/TitleView'
 import type { District, Plot } from './world/Block'
+import { Crowd } from './world/Crowd'
 import { generateDistrict } from './world/DistrictGen'
 import { DistrictView } from './world/DistrictView'
 import { INTERIOR_WALLS, loadInteriors, type InteriorScene } from './world/Interior'
@@ -129,6 +130,7 @@ function bootstrap(): void {
   let district: District | null = null
   let districtSeed = DEFAULT_SEED
   let player: Player | null = null
+  let crowd: Crowd | null = null
   let activeInterior: InteriorScene | null = null
   let outside: OutsideRef | null = null
 
@@ -554,6 +556,10 @@ function bootstrap(): void {
       emissive: 0.5,
       cuttable: false,
     })
+    // The street's population goes into the same batch as the props and the
+    // player: thirty-odd people and cars cost instances, not draw calls.
+    const population = new Crowd(renderer.sprites, generated, seed)
+    crowd = population
     renderer.sprites.end()
     paintMarkers()
     controller.attachSprite(instance)
@@ -565,7 +571,8 @@ function bootstrap(): void {
     console.info(
       `[NIGHTSHIFT] district (seed ${seed}): ${generated.blocks.length} blocks, ` +
         `${generated.plots.length} plots, ${generated.props.length} props, ` +
-        `${generated.lamps.length} lamps, ${generated.repairs} repairs`,
+        `${generated.lamps.length} lamps, ${generated.repairs} repairs, ` +
+        `${population.pedestrianCount} pedestrians, ${population.vehicleCount} vehicles`,
     )
     refreshNearby()
     ambient.onDistrictLoad()
@@ -853,6 +860,9 @@ function bootstrap(): void {
       if (player !== null) {
         const blocked = titleView.isOpen || briefing.isOpen || ended || panel.isOpen || dialogueView.isOpen
         player.update(step, blocked ? ZERO_INPUT : input.sample(), basis)
+        // The crowd walks whether or not the player is driving it: a street that
+        // freezes whenever a panel opens reads as a diorama.
+        crowd?.update(step, basis)
         ambient.setPaused(blocked || activeInterior !== null)
         ambient.update(step)
         followPlayer()

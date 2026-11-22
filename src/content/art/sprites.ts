@@ -14,7 +14,9 @@ export interface SpriteDef {
   readonly rows: readonly string[]
 }
 
+import { PEDESTRIAN_SPRITES, type PedestrianSpriteId } from './pedestrians'
 import { PLAYER_SPRITES, type PlayerSpriteId } from './player'
+import { VEHICLE_SPRITES, type VehicleSpriteId } from './vehicles'
 
 const SCENERY_SPRITES = [
   {
@@ -467,7 +469,12 @@ const SCENERY_SPRITES = [
 
 export type ScenerySpriteId = (typeof SCENERY_SPRITES)[number]['id']
 
-/** Scenery plus the player's directional frames, in one atlas. */
-export const SPRITES: readonly SpriteDef[] = [...SCENERY_SPRITES, ...PLAYER_SPRITES]
+/** Scenery, the street's population and the player's frames, in one atlas. */
+export const SPRITES: readonly SpriteDef[] = [
+  ...SCENERY_SPRITES,
+  ...PEDESTRIAN_SPRITES,
+  ...VEHICLE_SPRITES,
+  ...PLAYER_SPRITES,
+]
 
-export type SpriteId = ScenerySpriteId | PlayerSpriteId
+export type SpriteId = ScenerySpriteId | PedestrianSpriteId | VehicleSpriteId | PlayerSpriteId

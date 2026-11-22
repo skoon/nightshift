@@ -620,6 +620,58 @@ content, then gets recorded here. Every dependency records what it replaced.
   1.4x flat lens and 33.98 at its own 1.363x, every reading 0% crushed black, 10 draw calls and
   5,912 triangles.
 
+## The street's population
+
+- **A city of closed doors needs people in it.** The district was fifty-three blocks and three
+  hundred and eighty-one props with nobody on the pavement, so the street read as a dressed set.
+  `world/Crowd.ts` walks twenty-six pedestrians along the pavement strips and drives nine cars
+  down the roads, all of it derived from the `Street` records the generator already emits: no
+  path search, no collision query, no extra draw call. Every agent is one more instance in the
+  batch the props and the player already share, so a populated district probes at 11 draw calls
+  — one more than before, the glow pass now finding lit instances — and 6,058 triangles, or 142
+  over the previous 5,916 for thirty-five billboards. The crowd's state is a pure function of
+  seed, street and time, so seed 7 always populates the same city; `tests/crowd.test.ts` checks
+  the lanes and the street bounds with a recording sink, which is possible because the render
+  write goes through a four-method interface rather than through `SpriteBatch` itself.
+- **A street offers two directions, so the crowd costs four sprites.** The lens never turns and
+  the streets are axis-aligned, so under 45 degrees of yaw a walker on any street faces `se` or
+  `ne`, each mirrored for the opposite lane. That is the whole sprite budget: a long coat and a
+  scarf in `content/art/pedestrians.ts`, idle and stride, 14 x 22 px. It is deliberately not the
+  player's silhouette — at 12 px/m the visor and jacket read as "the protagonist" — and the coat
+  is authored in the concrete ramp, so a tint recolours the whole person without turning their
+  hands neon. Seven tints and a 0.9-1.08 scale spread the crowd; one in five stands still.
+- **A person is anatomy, not a silhouette.** The first crowd and the old player were readable
+  blocks; the current sprites spend the same 14 x 22 px on a head with a fringe, two eyes and a
+  chin, a neck between jaw and collar, a shoulder line two pixels wider than the hips, arms
+  seamed off the torso with the hands showing at the cuff, and legs split down to boots over a
+  contact sole. Both legs are filled in every frame: an incomplete leg is a floating outline,
+  which the eye reads as a broken limb before it reads as motion, so the stride frame moves a
+  leg and lifts a boot instead of dropping pixels. The head is also placed on the figure rather
+  than beside it — the skull, chin and neck share the shoulders' centre line, and the diagonal
+  views lead that line by one pixel to turn the head towards travel. The player's eyes are the
+  two lit neon pixels; the crowd's are dark, so the one
+  figure that is the player still reads as such at a glance. Trousers and coats sit in the
+  light concrete ramp rather than in navy, because a figure that vanishes between two lamp
+  pools is not a crowd, it is a rumour.
+- **Traffic is three-quarter from above, not a side view.** The batch already had a `span`
+  option for cables (width along a world direction, still camera-facing), and it is what a car
+  needs: one view serves both directions and `flip` points the nose down its own lane. But a
+  side view laid on that span read as a decal pinned to the road, because the lens looks down at
+  50 degrees and a flat car shows none of its roof. The sprite now carries the top surface —
+  boot, rear glass, roof, windscreen, bonnet — above the near flank, and that surface tapers as
+  it rises, narrow at the far rim and widest at the beltline, which is the cue that the eye is
+  looking down on a car. The beltline gets the lit shoulder, the wheels are octagons cut into
+  arches under the doors, and the flank is a shade below the roof, so the two planes separate
+  without a second sprite. Cars keep to a quarter of the street either side of the centre line,
+  pedestrians to the middle
+  of the 0.78 m pavement, so the kerb is the division and a wider street widens both by itself.
+  A walker turns at the end rather than teleporting, because a static camera catches that; a car
+  wraps at the district edge, fifty metres out, where it cannot be seen. A car within 6.5 m of
+  another in the same lane matches its speed instead of passing through it. Bodies are drawn in
+  the bone end of the ramp so the six paint tints read as colour rather than as shade, and the
+  glass and lamps use neon indices, so headlights bloom without spending one of the eight light
+  slots the street lamps own.
+
 ## Verification
 
 - **The frame has a probe, because the numbers so far could not see.** Draw calls and instance
