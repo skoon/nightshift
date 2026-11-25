@@ -1,103 +1,451 @@
 /**
- * Procedural speaker portraits.
+ * Authored speaker portraits.
  *
- * The interview settled on generated portraits rather than hand-drawn faces:
- * four speakers and a dozen expressions are not worth an art pipeline, and a
- * face built from the same 16-colour palette as the sprites always matches the
- * district. Each portrait is deterministic, drawn at 1x into a canvas the UI
- * scales up with nearest filtering.
+ * Same idiom as every sprite in the project: rows of palette glyphs, as data.
+ * A portrait is a 24x30 bust plus a 10x6 face patch composited at a fixed
+ * offset, so an expression is six short rows instead of a second bust, and
+ * every expression stays in register with the head it sits on.
+ *
+ * The three values that do the work are the same ones the sprites use: a rim
+ * light on one cheek, a dark side on the other, and the collar line. A face
+ * here is not a drawing of a head, it is a lit surface at 4x.
  */
 
-import { PALETTE } from './palette'
+import { PALETTE, TRANSPARENT } from './palette'
+import { fail } from '../../sim/Validation'
 
-export const PORTRAIT_IDS = ['kudo', 'batten', 'stack', 'signal', 'player'] as const
-export type PortraitId = (typeof PORTRAIT_IDS)[number]
+export const PORTRAIT_BASES = ['kudo', 'batten', 'stack', 'signal', 'player'] as const
+export type PortraitBase = (typeof PORTRAIT_BASES)[number]
 
-export interface PortraitPalette {
-  readonly skin: string
-  readonly shadow: string
-  readonly cloth: string
-  readonly accent: string
-  readonly eyes: string
+export const PORTRAIT_EXPRESSIONS = ['calm', 'hard', 'soft'] as const
+export type PortraitExpression = (typeof PORTRAIT_EXPRESSIONS)[number]
+
+/** `kudo` is the calm face; `kudo-hard` is the same head with a different patch. */
+export type PortraitId = PortraitBase | `${PortraitBase}-${PortraitExpression}`
+
+export const PORTRAIT_WIDTH = 24
+export const PORTRAIT_HEIGHT = 30
+
+/** The face patch sits over the eyes, nose and mouth of every bust. */
+const PATCH_X = 7
+const PATCH_Y = 9
+const PATCH_WIDTH = 10
+const PATCH_HEIGHT = 6
+
+/** The line under a face on a dialogue dossier: what this person is, and their file number. */
+export interface PortraitCard {
+  readonly role: string
+  readonly asset: string
 }
 
-const PALETTES: Readonly<Record<PortraitId, PortraitPalette>> = {
-  kudo: { skin: PALETTE[13] ?? '#c9976a', shadow: PALETTE[9] ?? '#b85e12', cloth: PALETTE[4] ?? '#3d4f63', accent: PALETTE[10] ?? '#ffb347', eyes: PALETTE[11] ?? '#ffe3a3' },
-  batten: { skin: PALETTE[13] ?? '#c9976a', shadow: PALETTE[15] ?? '#8a1f2f', cloth: PALETTE[2] ?? '#1b2430', accent: PALETTE[12] ?? '#c14b7a', eyes: PALETTE[8] ?? '#8df9ff' },
-  stack: { skin: PALETTE[5] ?? '#5a6f85', shadow: PALETTE[6] ?? '#0f2f3a', cloth: PALETTE[3] ?? '#2a3746', accent: PALETTE[7] ?? '#2ee6d6', eyes: PALETTE[7] ?? '#2ee6d6' },
-  signal: { skin: PALETTE[6] ?? '#0f2f3a', shadow: PALETTE[0] ?? '#05080c', cloth: PALETTE[1] ?? '#0f1620', accent: PALETTE[12] ?? '#c14b7a', eyes: PALETTE[8] ?? '#8df9ff' },
-  player: { skin: PALETTE[13] ?? '#c9976a', shadow: PALETTE[2] ?? '#1b2430', cloth: PALETTE[1] ?? '#0f1620', accent: PALETTE[7] ?? '#2ee6d6', eyes: PALETTE[7] ?? '#2ee6d6' },
+export const PORTRAIT_CARDS: Readonly<Record<PortraitBase, PortraitCard>> = {
+  kudo: { role: 'Counter', asset: '03' },
+  batten: { role: 'Inspector', asset: '02' },
+  stack: { role: 'Clerk', asset: '01' },
+  signal: { role: 'Relay', asset: '04' },
+  player: { role: 'Unfiled', asset: '00' },
 }
 
-/** Portraits are authored on a 16x16 grid. */
-export const PORTRAIT_SIZE = 16
-
-function rect(ctx: CanvasRenderingContext2D, colour: string, x: number, y: number, w: number, h: number): void {
-  ctx.fillStyle = colour
-  ctx.fillRect(x, y, w, h)
+interface PortraitDef {
+  readonly base: readonly string[]
+  readonly faces: Readonly<Record<PortraitExpression, readonly string[]>>
 }
 
-/**
- * Draws at 1x; the caller scales the canvas so every pixel lands on a whole
- * number of screen pixels.
- */
-export function drawPortrait(ctx: CanvasRenderingContext2D, id: PortraitId): void {
-  const palette = PALETTES[id]
-  ctx.clearRect(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE)
+const PORTRAITS: Readonly<Record<PortraitBase, PortraitDef>> = {
+  // Cap brim low, coat collar up, amber. The rim light comes from below, like a
+  // counter lamp, so the pale edge is on the chin and the shoulder, not the brow.
+  kudo: {
+    base: [
+      '........................',
+      '........................',
+      '.......2222222222.......',
+      '......222222222222......',
+      '.....22222222222222.....',
+      '....aaaaaaaaaaaaaaaa....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '.....ddddddddddddd9.....',
+      '......ddddddddddd9......',
+      '.......ddddddddd9.......',
+      '.........ddddd9.........',
+      '.........ddddd9.........',
+      '........11333311........',
+      '.......1133333311.......',
+      '......113333333311......',
+      '.....14333333333341.....',
+      '....1433333333333341....',
+      '...143333333333333341...',
+      '...143333333333333341...',
+      '...113333333333333311...',
+    ],
+    faces: {
+      calm: [
+        '..22..22..',
+        '..11..11..',
+        '..........',
+        '....99....',
+        '...1111...',
+        '..........',
+      ],
+      hard: [
+        '...2..2...',
+        '..21..12..',
+        '..11..11..',
+        '....99....',
+        '...1111...',
+        '..........',
+      ],
+      soft: [
+        '..22..22..',
+        '..1b..b1..',
+        '..11..11..',
+        '....99....',
+        '....11....',
+        '..........',
+      ],
+    },
+  },
 
-  // Shoulders.
-  rect(ctx, palette.cloth, 2, 13, 12, 3)
-  rect(ctx, palette.shadow, 2, 13, 12, 1)
+  // Wider jaw, uniform collar, magenta trim. A face that has already decided
+  // something about you: no brim, heavy brow, one scar pixel.
+  batten: {
+    base: [
+      '........................',
+      '......111111111111......',
+      '.....11111111111111.....',
+      '....1111111111111111....',
+      '....1111111111111111....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '....1dddddddddddddd1....',
+      '.....1dddddddddddd1.....',
+      '.........ddddd9.........',
+      '.........ddddd9.........',
+      '......666666666666......',
+      '.....66666666666666.....',
+      '....6666666666666666....',
+      '...c6666666666666666c...',
+      '..cc6666666666666666cc..',
+      '..66666666666666666666..',
+      '..66666666666666666666..',
+      '..11111111111111111111..',
+    ],
+    faces: {
+      calm: [
+        '..22..22..',
+        '..11..11..',
+        '..........',
+        '....99....',
+        '...1111...',
+        '........f.',
+      ],
+      hard: [
+        '.22....22.',
+        '..11..11..',
+        '..1....1..',
+        '....99....',
+        '...1111...',
+        '..........',
+      ],
+      soft: [
+        '..22..22..',
+        '..1b..b1..',
+        '..........',
+        '....99....',
+        '....11....',
+        '..........',
+      ],
+    },
+  },
 
-  if (id === 'signal') {
-    // A face that is mostly transmission: scanline bands over a dark field.
-    rect(ctx, palette.skin, 3, 2, 10, 11)
-    for (let y = 3; y < 12; y += 2) rect(ctx, palette.accent, 4, y, 8, 1)
-    rect(ctx, palette.eyes, 4, 6, 8, 2)
-    rect(ctx, palette.shadow, 3, 12, 10, 2)
-    rect(ctx, palette.accent, 7, 0, 2, 2)
-    return
-  }
+  // A visor band instead of eyes, and a face in the concrete ramp: this is the
+  // Stack's clerk, and her face is made of the same grid as her screen.
+  stack: {
+    base: [
+      '........................',
+      '.......1111111111.......',
+      '......111111111111......',
+      '.....11111111111111.....',
+      '.....15555555555551.....',
+      '.....15555555555551.....',
+      '.....15555555555551.....',
+      '.....15555555555551.....',
+      '.....15555555555551.....',
+      '.....17777777777771.....',
+      '.....17777777777771.....',
+      '.....17777777777771.....',
+      '.....15555555555551.....',
+      '.....15555555555551.....',
+      '.....15555555555551.....',
+      '.....15555555555551.....',
+      '.....15555555555551.....',
+      '.......1555555551.......',
+      '........15555551........',
+      '.........155551.........',
+      '.........155551.........',
+      '.........155551.........',
+      '........66666666........',
+      '.......6666666666.......',
+      '......666666666666......',
+      '.....46666666666664.....',
+      '....4466666666666644....',
+      '....6666666666666666....',
+      '....6666666666666666....',
+      '....1111111111111111....',
+    ],
+    faces: {
+      calm: [
+        '..88..88..',
+        '..8....8..',
+        '..........',
+        '..........',
+        '..........',
+        '..........',
+      ],
+      hard: [
+        '8888888888',
+        '8888888888',
+        '..........',
+        '..........',
+        '..........',
+        '..........',
+      ],
+      soft: [
+        '..8....8..',
+        '..........',
+        '..........',
+        '..........',
+        '..........',
+        '..........',
+      ],
+    },
+  },
 
-  // Head.
-  rect(ctx, palette.shadow, 4, 2, 8, 1)
-  rect(ctx, palette.skin, 3, 3, 10, 9)
-  rect(ctx, palette.shadow, 3, 11, 10, 1)
+  // No face at all: a dark field with scanline bands, an eye line, and one
+  // two-pixel artefact that does not line up with anything.
+  signal: {
+    base: [
+      '........................',
+      '......111111111111......',
+      '.....11111111111111.....',
+      '....1111111111111111....',
+      '....1000000000000001....',
+      '....100b000000000001....',
+      '....1777777777777771....',
+      '....1000000000000001....',
+      '....1000000000000001....',
+      '....1888888888888881....',
+      '....1888888888888881....',
+      '....1000000000000001....',
+      '....1777777777777771....',
+      '....1000000000000001....',
+      '....1000000000000001....',
+      '....1777777777777771....',
+      '....1000000000000001....',
+      '....1000000000000001....',
+      '.....10000000000001.....',
+      '......100000000001......',
+      '......100000000001......',
+      '.......1000000001.......',
+      '........77777777........',
+      '.......1777777771.......',
+      '......177777777771......',
+      '.....11777777777711.....',
+      '....1177777777777711....',
+      '....1777777777777771....',
+      '....1000000000000001....',
+      '....1111111111111111....',
+    ],
+    faces: {
+      calm: [
+        '..........',
+        '..........',
+        '..........',
+        '..........',
+        '..........',
+        '..........',
+      ],
+      hard: [
+        'cccccccccc',
+        'cccccccccc',
+        '..........',
+        '..........',
+        '..........',
+        '..........',
+      ],
+      soft: [
+        'bbbbbbbbbb',
+        'bbbbbbbbbb',
+        '..........',
+        '..........',
+        '..........',
+        '..........',
+      ],
+    },
+  },
 
-  // Eyes (visor for the Stack clerk, plain eyes otherwise).
-  if (id === 'stack') {
-    rect(ctx, palette.eyes, 4, 6, 8, 2)
-  } else {
-    rect(ctx, palette.eyes, 5, 6, 2, 2)
-    rect(ctx, palette.eyes, 9, 6, 2, 2)
-  }
+  // Hood, low visor, cyan. Seen from the same angle as everyone else, so the
+  // player is a peer in the conversation and not a camera.
+  player: {
+    base: [
+      '........................',
+      '......333333333333......',
+      '.....33333333333333.....',
+      '....3322222222222233....',
+      '....3222222222222223....',
+      '....3222222222222223....',
+      '....3222222222222223....',
+      '....3222222222222223....',
+      '....3222222222222223....',
+      '....3222222222222223....',
+      '....3222222222222223....',
+      '....3227777777777223....',
+      '....3227777777777223....',
+      '....3222222222222223....',
+      '....3222222222222223....',
+      '....3222222222222223....',
+      '....3222222222222223....',
+      '....3222222222222223....',
+      '.....32222222222223.....',
+      '......322222222223......',
+      '.........2dddd2.........',
+      '.........2dddd2.........',
+      '........11111111........',
+      '.......1111111111.......',
+      '......111111111111......',
+      '.....81111111111118.....',
+      '....8811111111111188....',
+      '....1111111111111111....',
+      '....1111111111111111....',
+      '....1111111111111111....',
+    ],
+    faces: {
+      calm: [
+        '..........',
+        '..........',
+        '..88..88..',
+        '..........',
+        '..........',
+        '..........',
+      ],
+      hard: [
+        '..........',
+        '..........',
+        '8888888888',
+        '8888888888',
+        '..........',
+        '..........',
+      ],
+      soft: [
+        '..........',
+        '..........',
+        '...8..8...',
+        '..........',
+        '..........',
+        '..........',
+      ],
+    },
+  },
+}
 
-  // Nose and mouth.
-  rect(ctx, palette.shadow, 7, 8, 2, 2)
-  rect(ctx, palette.shadow, 6, 10, 4, 1)
+/** A resolved id always has a base; a raw string may not, which is what `isPortraitId` checks. */
+export function portraitBase(id: PortraitId): PortraitBase
+export function portraitBase(id: string): PortraitBase | null
+export function portraitBase(id: string): PortraitBase | null {
+  const base = id.split('-')[0] ?? ''
+  return (PORTRAIT_BASES as readonly string[]).includes(base) ? (base as PortraitBase) : null
+}
 
-  // Headgear, one silhouette per speaker.
-  if (id === 'kudo') {
-    rect(ctx, palette.accent, 3, 1, 10, 2)
-    rect(ctx, palette.accent, 2, 2, 2, 2)
-    rect(ctx, palette.cloth, 3, 12, 10, 2)
-  } else if (id === 'batten') {
-    rect(ctx, palette.accent, 2, 1, 12, 1)
-    rect(ctx, palette.accent, 6, 0, 4, 1)
-    rect(ctx, palette.shadow, 3, 12, 10, 2)
-  } else {
-    // Player: low visor and hood.
-    rect(ctx, palette.cloth, 2, 0, 12, 3)
-    rect(ctx, palette.cloth, 1, 3, 2, 8)
-    rect(ctx, palette.cloth, 13, 3, 2, 8)
-    rect(ctx, palette.accent, 4, 3, 8, 1)
-    rect(ctx, palette.shadow, 3, 12, 10, 2)
-  }
-
-  // A rim light on the cheek so the face reads against the dark box.
-  rect(ctx, palette.accent, 2, 5, 1, 5)
+export function portraitExpression(id: string): PortraitExpression {
+  const dash = id.indexOf('-')
+  if (dash === -1) return 'calm'
+  const expression = id.slice(dash + 1)
+  return (PORTRAIT_EXPRESSIONS as readonly string[]).includes(expression)
+    ? (expression as PortraitExpression)
+    : 'calm'
 }
 
 export function isPortraitId(value: string): value is PortraitId {
-  return (PORTRAIT_IDS as readonly string[]).includes(value)
+  if (portraitBase(value) === null) return false
+  const dash = value.indexOf('-')
+  if (dash === -1) return true
+  return (PORTRAIT_EXPRESSIONS as readonly string[]).includes(value.slice(dash + 1))
+}
+
+/** All ids a writer can put in `"portrait"`, base ids first. */
+export const PORTRAIT_IDS: readonly PortraitId[] = PORTRAIT_BASES.flatMap((base) => [
+  base,
+  ...PORTRAIT_EXPRESSIONS.map((expression) => `${base}-${expression}` as const),
+])
+
+function paintRows(
+  ctx: CanvasRenderingContext2D,
+  rows: readonly string[],
+  originX: number,
+  originY: number,
+): void {
+  for (let y = 0; y < rows.length; y += 1) {
+    const row = rows[y]
+    if (row === undefined) continue
+    for (let x = 0; x < row.length; x += 1) {
+      const glyph = row[x]
+      if (glyph === undefined || glyph === TRANSPARENT) continue
+      const colour = PALETTE[Number.parseInt(glyph, 16)]
+      if (colour === undefined) continue
+      ctx.fillStyle = colour
+      ctx.fillRect(originX + x, originY + y, 1, 1)
+    }
+  }
+}
+
+/**
+ * Draws at 1x into a 24x30 canvas; the UI scales it by a whole number so every
+ * authored pixel lands on the screen grid.
+ */
+export function drawPortrait(ctx: CanvasRenderingContext2D, id: PortraitId): void {
+  const base = portraitBase(id) ?? 'player'
+  const def = PORTRAITS[base]
+  ctx.clearRect(0, 0, PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
+  paintRows(ctx, def.base, 0, 0)
+  paintRows(ctx, def.faces[portraitExpression(id)], PATCH_X, PATCH_Y)
+}
+
+/**
+ * Art as data still has to tile. A row that is one glyph short is invisible in
+ * review and obvious on screen, so it is rejected at load instead.
+ */
+function checkRows(rows: readonly string[], height: number, width: number, path: string): void {
+  if (rows.length !== height) fail(`${path} has ${rows.length} rows, expected ${height}`)
+  rows.forEach((row, index) => {
+    if (row.length !== width) fail(`${path} row ${index} is ${row.length} glyphs wide, expected ${width}`)
+    if (!/^[0-9a-f.]+$/.test(row)) fail(`${path} row ${index} has a glyph outside 0-f and .`)
+  })
+}
+
+for (const base of PORTRAIT_BASES) {
+  const def = PORTRAITS[base]
+  checkRows(def.base, PORTRAIT_HEIGHT, PORTRAIT_WIDTH, `portrait "${base}"`)
+  for (const expression of PORTRAIT_EXPRESSIONS) {
+    checkRows(def.faces[expression], PATCH_HEIGHT, PATCH_WIDTH, `portrait "${base}-${expression}" face patch`)
+  }
 }

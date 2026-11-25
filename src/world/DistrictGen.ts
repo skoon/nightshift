@@ -281,7 +281,6 @@ export function generateDistrict(seed: number, view: ViewDirection = fixedView()
     ...rows.gaps.map((gap): Street => ({ axis: 'x', centre: gap.centre, width: gap.width })),
   ]
 
-  // Lamps sit at street intersections, so their pools fall where the player walks.
   const intersections: Array<{ x: number; z: number }> = []
   for (const column of columns.gaps) {
     for (const row of rows.gaps) {
@@ -289,20 +288,80 @@ export function generateDistrict(seed: number, view: ViewDirection = fixedView()
     }
   }
 
-  const lamps: StreetLamp[] = []
-  const lampStride = Math.max(1, Math.floor(intersections.length / 6))
-  for (let index = 0; index < intersections.length && lamps.length < 6; index += lampStride) {
+  /**
+   * Eight lamps, and they are all eight lights: four at crossings, four
+   * mid-block. The mid-block posts are the ones that matter — they are what
+   * turns a lit crossing into a lit street, because their pools reach the ones
+   * on either side and the road stops being a run of islands.
+   */
+  const lampSpots: Array<{ x: number; z: number }> = []
+  const addLampSpot = (x: number, z: number): void => {
+    // Two posts on top of each other is not a brighter lamp, it is a doubled
+    // bulb and a wasted slot.
+    for (const spot of lampSpots) {
+      if (Math.hypot(spot.x - x, spot.z - z) < 5) return
+    }
+    lampSpots.push({ x, z })
+  }
+
+  // Crossings first, striding the intersection grid so they spread across the
+  // district rather than clustering in the first street.
+  const crossingStride = Math.max(1, Math.floor(intersections.length / 4))
+  for (
+    let index = 0;
+    index < intersections.length && lampSpots.length < 4;
+    index += crossingStride
+  ) {
     const spot = intersections[index]
     if (spot === undefined) continue
-    lamps.push({
-      x: spot.x,
-      y: 3.6,
-      z: spot.z,
-      intensity: 0.5 + random() * 0.15,
-      range: 12 + random() * 3,
-      flicker: lamps.length === 2 ? 0.3 : 0.02,
-    })
+    addLampSpot(spot.x, spot.z)
   }
+
+  // Mid-block candidacy: the midpoint between two crossings, set in towards one
+  // kerb so the post stands at the pavement edge rather than in the lane.
+  const midblock: Array<{ x: number; z: number }> = []
+  const kerbInset = (width: number): number => Math.max(0.25, width / 2 - 0.9)
+  for (const column of columns.gaps) {
+    for (let index = 0; index + 1 < rows.gaps.length; index += 1) {
+      const from = rows.gaps[index]
+      const to = rows.gaps[index + 1]
+      if (from === undefined || to === undefined) continue
+      midblock.push({
+        x: column.centre + kerbInset(column.width),
+        z: (from.centre + to.centre) / 2,
+      })
+    }
+  }
+  for (const row of rows.gaps) {
+    for (let index = 0; index + 1 < columns.gaps.length; index += 1) {
+      const from = columns.gaps[index]
+      const to = columns.gaps[index + 1]
+      if (from === undefined || to === undefined) continue
+      midblock.push({
+        x: (from.centre + to.centre) / 2,
+        z: row.centre + kerbInset(row.width),
+      })
+    }
+  }
+
+  for (const spot of shuffle(midblock, random)) {
+    if (lampSpots.length >= 8) break
+    if (lampSpots.some((other) => Math.hypot(other.x - spot.x, other.z - spot.z) < 9)) continue
+    addLampSpot(spot.x, spot.z)
+  }
+
+  const lamps: StreetLamp[] = lampSpots.map((spot, index) => ({
+    x: spot.x,
+    // Head height. The post is drawn to meet this, so raising the light is
+    // what makes the lamps taller: one number, one silhouette.
+    y: 5.2,
+    z: spot.z,
+    intensity: 0.5 + random() * 0.15,
+    range: 12 + random() * 3,
+    // One lamp in the row is always a little unwell, so the street is never
+    // perfectly still.
+    flicker: index === 2 ? 0.3 : 0.02,
+  }))
 
   // Start on the nearest crossing rather than in the nearest alley. The fixed
   // camera looks along the block diagonal, so an alley spawn puts a facade
@@ -336,6 +395,7 @@ export function generateDistrict(seed: number, view: ViewDirection = fixedView()
   const props = scatterProps({
     blocks,
     streets,
+    doors: plots.map((plot) => plot.door),
     random: propRandom,
     view,
   })

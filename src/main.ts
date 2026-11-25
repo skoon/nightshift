@@ -511,7 +511,7 @@ function bootstrap(): void {
   const loadDistrict = (seed: number): District => {
     // The props are dressed for the fixed lens, so the scatter gets its angle.
     const generated = generateDistrict(seed, renderer.rig.forward)
-    view.build(generated, interiors)
+    view.build(generated, interiors, DISTRICT_LIGHT)
     view.setLights(generated.lamps, DISTRICT_LIGHT)
 
     district = generated

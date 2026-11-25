@@ -8,6 +8,7 @@
  * has a way out, ids are unique).
  */
 
+import { isPortraitId, type PortraitId } from '../content/art/portraits'
 import { asArray, asId, asNumber, asRecord, asString, fail } from '../sim/Validation'
 
 export interface DialogueRequires {
@@ -38,7 +39,8 @@ export interface DialogueChoice {
 export interface DialogueNode {
   readonly id: string
   readonly speaker: string
-  readonly portrait: string
+  /** Validated on parse, so the view never has to guess who is speaking. */
+  readonly portrait: PortraitId
   readonly text: string
   /** Marks this node seen on entry so later choices can check `seen` / `notSeen`. */
   readonly once: boolean
@@ -51,7 +53,7 @@ export interface DialogueGraph {
   readonly id: string
   readonly title: string
   readonly speaker: string
-  readonly portrait: string
+  readonly portrait: PortraitId
   readonly location: string
   readonly requires: DialogueRequires | null
   readonly start: string
@@ -142,6 +144,11 @@ export function parseDialogueFile(raw: unknown, path: string): DialogueFile {
 
     const speaker = asString(graph.speaker, `${graphPath}.speaker`)
     const portrait = graph.portrait === undefined ? speaker : asString(graph.portrait, `${graphPath}.portrait`)
+    // A portrait that does not exist is a content bug, not a reason to draw
+    // whoever spoke last: reject it here, where the path names the mistake.
+    if (!isPortraitId(portrait)) {
+      fail(`${graphPath}.portrait "${portrait}" is not a portrait id (see content/art/portraits.ts)`)
+    }
 
     const nodes = new Map<string, DialogueNode>()
     for (const [nodeId, nodeRaw] of Object.entries(nodesRaw)) {
@@ -163,10 +170,16 @@ export function parseDialogueFile(raw: unknown, path: string): DialogueFile {
         fail(`${nodePath} has no unconditional choice; a player could be left with nothing to pick`)
       }
 
+      const nodePortrait =
+        node.portrait === undefined ? portrait : asString(node.portrait, `${nodePath}.portrait`)
+      if (!isPortraitId(nodePortrait)) {
+        fail(`${nodePath}.portrait "${nodePortrait}" is not a portrait id (see content/art/portraits.ts)`)
+      }
+
       nodes.set(nodeId, {
         id: nodeId,
         speaker: node.speaker === undefined ? speaker : asString(node.speaker, `${nodePath}.speaker`),
-        portrait: node.portrait === undefined ? portrait : asString(node.portrait, `${nodePath}.portrait`),
+        portrait: nodePortrait,
         text: asString(node.text, `${nodePath}.text`),
         once: node.once === true,
         effects: parseEffect(node.effects, `${nodePath}.effects`),

@@ -172,34 +172,114 @@ export const UI_STYLE = `
 #ns-panel .empty { color: #5a6f85; padding: 4px 0; }
 #ns-dialogue {
   position: fixed;
-  left: 50%; bottom: 56px; transform: translateX(-50%);
+  left: 50%; bottom: 42px; transform: translateX(-50%);
   z-index: 25;
-  width: min(640px, 94vw);
-  display: flex;
-  gap: 12px;
-  padding: 11px 14px 9px;
-  background: linear-gradient(180deg, rgba(11, 20, 27, 0.97), rgba(5, 8, 12, 0.98));
+  width: min(560px, 94vw);
+  /* 42 px of street above and below, so a short window scrolls the sheet
+     instead of pushing the header off the top of the screen. */
+  max-height: calc(100vh - 84px);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, rgba(11, 20, 27, 0.985), rgba(5, 8, 12, 0.99));
   border: 1px solid #ffb347;
-  box-shadow: 0 0 0 1px #1b2430, 0 20px 50px rgba(0, 0, 0, 0.65);
-  font: 11px/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  box-shadow: 0 0 0 1px #1b2430, 0 22px 54px rgba(0, 0, 0, 0.7), 0 0 26px rgba(255, 179, 71, 0.07);
+  font: 11px/1.55 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   color: #e8f1f5;
 }
 #ns-dialogue[hidden] { display: none; }
-#ns-dialogue .portrait { flex: 0 0 auto; }
+
+/* Dossier header: speaker on the left, file number hard right. */
+#ns-dialogue .head {
+  flex: 0 0 auto;
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 5px 11px 4px;
+  border-bottom: 1px solid #2a3746;
+  background: linear-gradient(90deg, rgba(255, 179, 71, 0.09), rgba(255, 179, 71, 0));
+  font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+}
+#ns-dialogue .head .mark { color: #ffb347; letter-spacing: 0; }
+#ns-dialogue .head .speaker { color: #e8f1f5; font-weight: 700; }
+#ns-dialogue .head .case { margin-left: auto; color: #5a6f85; letter-spacing: 0.12em; }
+
+#ns-dialogue .cols { display: flex; align-items: stretch; min-height: 0; }
+
+/* Mugshot column, ruled off from the sheet. */
+#ns-dialogue .portrait {
+  flex: 0 0 auto;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 10px 11px 9px;
+  border-right: 1px solid #2a3746;
+  background: rgba(5, 8, 12, 0.55);
+}
+/* 24x30 art at a whole 4x: every authored pixel is four screen pixels, which
+   is the ratio the busts were drawn for. */
 #ns-dialogue .portrait canvas {
-  width: 64px; height: 64px;
+  width: 96px; height: 120px;
   image-rendering: pixelated;
   background: #05080c;
-  border: 1px solid #2a3746;
+  box-shadow: 0 0 0 1px #2a3746, 0 0 20px rgba(46, 230, 214, 0.08);
 }
-#ns-dialogue .body { flex: 1 1 auto; min-width: 0; }
-#ns-dialogue .speaker { color: #2ee6d6; margin-bottom: 3px; letter-spacing: 0.08em; text-transform: uppercase; }
-#ns-dialogue .text { color: #e8f1f5; min-height: 46px; }
-#ns-dialogue .choices { margin-top: 7px; display: flex; flex-direction: column; gap: 2px; }
-#ns-dialogue .row { display: flex; gap: 8px; color: #ffe3a3; }
-#ns-dialogue .row .key { color: #5a6f85; width: 12px; }
-#ns-dialogue .row.locked { color: #3d4f63; }
-#ns-dialogue .foot { margin-top: 6px; color: #5a6f85; letter-spacing: 0.06em; }
+#ns-dialogue .stamp {
+  align-self: stretch;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 2px 4px 3px;
+  border: 1px solid rgba(255, 179, 71, 0.55);
+  color: #ffe3a3; font-size: 9px; line-height: 1.35;
+  letter-spacing: 0.12em; text-transform: uppercase; text-align: center;
+}
+#ns-dialogue .stamp .who { color: #5a6f85; }
+#ns-dialogue .stamp .role { color: #ffb347; }
+
+#ns-dialogue .body {
+  flex: 1 1 auto; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column;
+  padding: 9px 13px 9px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #2a3746 transparent;
+}
+#ns-dialogue .text { color: #e8f1f5; min-height: 44px; }
+
+/* Options are records, not buttons: rules do the dividing, a tab marks the cursor. */
+#ns-dialogue .choices { margin-top: 8px; border-top: 1px solid #2a3746; }
+#ns-dialogue .row {
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 4px 7px 4px 9px;
+  border-bottom: 1px solid #1b2430;
+  color: #ffe3a3;
+}
+#ns-dialogue .row:last-child { border-bottom: 0; }
+#ns-dialogue .row .line { display: flex; align-items: baseline; gap: 10px; }
+#ns-dialogue .row .label { flex: 1 1 auto; }
+#ns-dialogue .row .key { flex: 0 0 auto; min-width: 12px; text-align: right; color: #5a6f85; }
+#ns-dialogue .row .note { color: #5a6f85; font-size: 10px; line-height: 1.4; letter-spacing: 0.03em; }
+#ns-dialogue .row.sel { background: #0e1a22; box-shadow: inset 2px 0 0 #ffb347; }
+#ns-dialogue .row.sel .label { color: #fff3d0; }
+#ns-dialogue .row.sel .key { color: #ffb347; }
+#ns-dialogue .row.locked .label { color: #6a7f93; text-decoration: line-through; }
+#ns-dialogue .row.locked .note { color: #7a5b6b; }
+#ns-dialogue .row.locked.sel { background: transparent; box-shadow: none; }
+
+/* Outside the scrolling sheet: on a short window the hints are the last thing
+   that should leave the screen. */
+#ns-dialogue .foot {
+  flex: 0 0 auto;
+  padding: 5px 13px 7px;
+  border-top: 1px solid #1b2430;
+  color: #5a6f85; letter-spacing: 0.06em;
+}
+
+/* Below this height the mugshot column is taller than the sheet, and a clipped
+   stamp is worse than no stamp: the header still names the speaker. */
+@media (max-height: 430px) {
+  #ns-dialogue .portrait { display: none; }
+}
+
+/* The one alternate kept wired: a compact card for conversations that should
+   leave the street visible. */
+#ns-dialogue[data-mode="counter"] .portrait canvas { width: 72px; height: 90px; }
+#ns-dialogue[data-mode="counter"] .stamp { display: none; }
+#ns-dialogue[data-mode="counter"] .head .mark { display: none; }
 #ns-title {
   position: fixed;
   inset: 0;

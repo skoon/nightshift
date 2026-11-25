@@ -57,12 +57,12 @@ const TEST_GRAPH = {
   ],
 }
 
-function makeDirector() {
+function makeDirector(raw: unknown = TEST_GRAPH) {
   const bus = new EventBus<GameEvents>()
   const clocks = new Clocks(bus, [{ id: 'trust', label: 'Trust', segments: 5 }])
   const drives = new Drives(bus, clocks, [])
   const resources = new Resources(bus, { condition: 100, energy: 5, cred: 5 }, { condition: 100, energy: 5, cred: 999 })
-  const graphs = parseDialogueFile(TEST_GRAPH, 'test').graphs
+  const graphs = parseDialogueFile(raw, 'test').graphs
   const director = new DialogueDirector(bus, resources, clocks, drives, graphs, new Set(['stand']))
   return { bus, clocks, drives, resources, director }
 }
@@ -77,6 +77,7 @@ test('a thread opens on its start node and gates locked choices with a reason', 
   assertEqual(choices[0]?.available ?? false, true, 'the free line is open')
   assertEqual(choices[1]?.available ?? true, false, 'the paid line is locked at 5 Cred')
   assertEqual(choices[1]?.reason ?? '', 'needs 10 Cred', 'the lock names the requirement')
+  assertEqual(choices[1]?.cost ?? '', '10 Cred', 'and the price line is the same phrase')
   assertThrows(() => session.choose(1), 'is unavailable', 'a locked line cannot be taken')
 })
 
@@ -209,4 +210,118 @@ test('the three shipped threads parse, gate correctly and carry real prose', () 
     return total + nodeWords
   }, 0)
   assert(words >= 4000, `the three threads carry real prose (got ${words} words)`)
+})
+
+test('one clause prices a choice and words its refusal', () => {
+  const { director } = makeDirector()
+  const choices = director.start('test-thread').choices()
+
+  assertEqual(choices[0]?.cost ?? 'x', '', 'an unconditional line asks for nothing')
+  assertEqual(choices[1]?.cost ?? '', '10 Cred', 'the price line is the bare requirement')
+  assertEqual(choices[1]?.reason ?? '', 'needs 10 Cred', 'the refusal is that phrase with a verb')
+  const cost = choices[1]?.cost ?? 'x'
+  const reason = choices[1]?.reason ?? ''
+  assert(reason.endsWith(cost), 'the two sentences are built from the same clause, not kept in step by hand')
+})
+
+test('a requirement is still priced once the player can meet it', () => {
+  const { director, resources } = makeDirector()
+  resources.apply({ cred: 6, energy: 0, condition: 0 }, 'test')
+
+  const paid = director.start('test-thread').choices()[1]
+  assertEqual(paid?.available ?? false, true, '11 Cred covers a 10 Cred line')
+  assertEqual(paid?.reason ?? 'x', '', 'an open line has nothing to refuse')
+  assertEqual(paid?.cost ?? '', '10 Cred', 'and still says what it costs')
+})
+
+test('the seen gate words its ask and its refusal from one clause', () => {
+  const { director } = makeDirector({
+    version: 1,
+    graphs: [
+      {
+        id: 'seen-thread',
+        title: 'Seen',
+        speaker: 'Tester',
+        portrait: 'batten',
+        location: 'stand',
+        requires: null,
+        start: 'open',
+        nodes: {
+          open: {
+            text: 'Before.',
+            choices: [
+              { text: 'Go on', to: 'after' },
+              { text: 'Ask again', to: 'after', requires: { seen: 'after' } },
+            ],
+          },
+          after: { text: 'After.', choices: [{ text: 'Leave', to: 'after' }] },
+        },
+      },
+    ],
+  })
+
+  const locked = director.start('seen-thread').choices()[1]
+  assertEqual(locked?.available ?? true, false, 'the node has not been entered yet')
+  assertEqual(locked?.cost ?? '', 'an earlier scene', 'the ask is a scene, not a node id')
+  assertEqual(locked?.reason ?? '', 'you have not been there yet', 'the refusal is its own sentence')
+})
+
+test('an unknown portrait is rejected at load with the broken path', () => {
+  const fixture = (portrait: string, nodePortrait?: string) => ({
+    version: 1,
+    graphs: [
+      {
+        id: 'face-thread',
+        title: 'Face',
+        speaker: 'Tester',
+        portrait,
+        location: 'stand',
+        requires: null,
+        start: 'start',
+        nodes: {
+          start: {
+            text: 'Hi.',
+            ...(nodePortrait === undefined ? {} : { portrait: nodePortrait }),
+            choices: [{ text: 'Go', to: 'start' }],
+          },
+        },
+      },
+    ],
+  })
+
+  assertThrows(
+    () => parseDialogueFile(fixture('kudo-harding'), 'faces.json'),
+    'is not a portrait id',
+    'a misspelled graph portrait fails at load instead of drawing the player',
+  )
+  assertThrows(
+    () => parseDialogueFile(fixture('kudo', 'batten-hart'), 'faces.json'),
+    'is not a portrait id',
+    'a misspelled node override fails too',
+  )
+  assertThrows(
+    () => parseDialogueFile(fixture('Kudo'), 'faces.json'),
+    'is not a portrait id',
+    'a speaker name is not a portrait id',
+  )
+
+  const valid = parseDialogueFile(fixture('kudo-hard', 'stack-soft'), 'faces.json')
+  assertEqual(valid.graphs[0]?.nodes.get('start')?.portrait ?? '', 'stack-soft', 'valid expressions parse')
+})
+
+test('the shipped threads use the expression patches', () => {
+  const portraits = (raw: unknown): Set<string> => {
+    const graphs = parseDialogueFile(raw, 'shipped.json').graphs
+    return new Set(graphs.flatMap((graph) => [...graph.nodes.values()].map((node) => String(node.portrait))))
+  }
+
+  const kudo = portraits(kudoJson)
+  assert(kudo.has('kudo'), "Kudo still has lines in his calm face")
+  assert(kudo.has('kudo-hard'), "Kudo's thread shows the hard face")
+  assert(kudo.has('kudo-soft'), "Kudo's thread shows the soft face")
+
+  const stack = portraits(stackJson)
+  assert(stack.has('stack'), 'the clerk still has lines in her calm face')
+  assert(stack.has('stack-hard'), 'her thread shows the hard face')
+  assert(stack.has('stack-soft'), 'her thread shows the soft face')
 })

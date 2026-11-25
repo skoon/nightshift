@@ -42,6 +42,13 @@ const TILE_METRES = 3.2
 const FACADE_STYLES = 4
 const STYLE_SIZE = 32
 const STYLE_STOREY = 16
+/**
+ * Shopfront variants, appended to the same texture after the window styles.
+ * They are sampled from the box's own base rather than from the tiled phase, so
+ * a shopfront lands on the pavement instead of wherever the phase put it.
+ */
+const BAND_FIRST = FACADE_STYLES
+const BANDS = FACADE_STYLES + 2
 
 /** One window opening in a style's tile. */
 interface PaneSpec {
@@ -120,6 +127,8 @@ const VERTEX_SHADER = /* glsl */ `
   varying vec3 vNormal;
   varying float vUpness;
   varying float vStyle;
+  varying float vGround;
+  varying float vBand;
   ${CUTAWAY_VARYINGS}
 
   void main() {
@@ -139,6 +148,13 @@ const VERTEX_SHADER = /* glsl */ `
     // stop every window row in the district lining up at the same height.
     vUv = faceUv * (uUvScale * iVariant.w) + iVariant.yz;
     vStyle = iVariant.x;
+    // The shopfront band's own coordinate: height above this box's base, in
+    // tiles of this box's storey grid, so the band is one storey of every
+    // building rather than a world-space slab that floats off the low ones.
+    vGround = (world.y - iOffset.y) * uUvScale * iVariant.w;
+    // Shopfront variant, taken from the same stable hash as the phases, so two
+    // neighbours never open the same frontage.
+    vBand = step(0.5, iVariant.y);
     vTint = iTint;
     vGlow = iGlow;
     vWorld = world;
@@ -158,10 +174,23 @@ const VERTEX_SHADER = /* glsl */ `
   }
 `
 
-/** Resolves the tiled facade coordinate to one style's band in the atlas. */
+/**
+ * Resolves a surface to one style's band in the atlas.
+ *
+ * Below one storey the wall samples a shopfront band, anchored to the building's
+ * base, and above it the window grid tiles exactly as it always has. The band is
+ * one tile tall, so the first window row starts where the shopfront ends; the
+ * window grid's phase can leave a half row just above the fascia, which reads as
+ * a mezzanine rather than as a mistake.
+ */
 const FACADE_SAMPLE = /* glsl */ `
-  vec2 local = clamp(fract(vUv), vec2(0.0), vec2(0.999));
-  vec2 atlasUv = vec2(local.x, (vStyle + local.y) * ${(1 / FACADE_STYLES).toFixed(3)});
+  float groundBand = vGround;
+  float shopfront = step(groundBand, 1.0) * step(vUpness, 0.5);
+  vec2 tiledLocal = clamp(fract(vUv), vec2(0.0), vec2(0.999));
+  vec2 bandLocal = vec2(clamp(fract(vUv.x), 0.0, 0.999), clamp(groundBand, 0.0, 0.999));
+  vec2 local = mix(tiledLocal, bandLocal, shopfront);
+  float style = mix(vStyle, ${BAND_FIRST.toFixed(1)} + vBand, shopfront);
+  vec2 atlasUv = vec2(local.x, (style + local.y) * ${(1 / BANDS).toFixed(3)});
 `
 
 /**
@@ -185,6 +214,8 @@ const ALBEDO_FRAGMENT = /* glsl */ `
   varying vec3 vNormal;
   varying float vUpness;
   varying float vStyle;
+  varying float vGround;
+  varying float vBand;
   ${CUTAWAY_FRAGMENT}
 
   /**
@@ -259,6 +290,8 @@ const GLOW_FRAGMENT = /* glsl */ `
   varying vec3 vGlow;
   varying float vUpness;
   varying float vStyle;
+  varying float vGround;
+  varying float vBand;
   ${CUTAWAY_FRAGMENT}
 
   void main() {
@@ -281,6 +314,10 @@ function makeTexture(canvas: HTMLCanvasElement): CanvasTexture {
   texture.magFilter = NearestFilter
   texture.minFilter = NearestFilter
   texture.generateMipmaps = false
+  // v has to run down the canvas, not up it: the shopfront band is anchored to
+  // the foot of the building, and with the default flip the atlas hands the
+  // band a different slice than the one it was painted into.
+  texture.flipY = false
   // The shader tiles with fract(), so the sampler itself must not repeat: a
   // repeating sampler would bleed from one style's band into the next.
   texture.wrapS = ClampToEdgeWrapping
@@ -298,7 +335,7 @@ function makeTexture(canvas: HTMLCanvasElement): CanvasTexture {
  */
 function buildFacadeTextures(): { albedo: CanvasTexture; glow: CanvasTexture } {
   const width = STYLE_SIZE
-  const height = STYLE_SIZE * FACADE_STYLES
+  const height = STYLE_SIZE * BANDS
   const albedo = document.createElement('canvas')
   const glow = document.createElement('canvas')
   albedo.width = width
@@ -387,6 +424,91 @@ function buildFacadeTextures(): { albedo: CanvasTexture; glow: CanvasTexture } {
     for (const opening of PANE_LAYOUTS[style] ?? []) {
       pane(opening.x, top + opening.y, opening.w, opening.h, opening.lit === true)
     }
+  }
+
+  /**
+   * The ground floor. One band per shopfront variant, three metres of street
+   * frontage: a plinth, glazing or a closed shutter, a fascia with a lit sign,
+   * and a spandrel the first window row sits on.
+   *
+   * Heights are passed in metres above the pavement and map straight to canvas
+   * rows, because the band's v=0 is the foot of the building.
+   */
+  const shopfront = (top: number, variant: number): void => {
+    const ink = PALETTE[1] ?? '#120e1e'
+    const shadow = PALETTE[2] ?? '#201834'
+    const concrete = PALETTE[3] ?? '#33264a'
+    const litStone = PALETTE[4] ?? '#4a3a63'
+    const edge = PALETTE[5] ?? '#655278'
+    const glass = PALETTE[6] ?? '#101a33'
+    const voidInk = PALETTE[0] ?? '#05040c'
+    const amberDeep = PALETTE[9] ?? '#b85e12'
+    const amber = PALETTE[10] ?? '#ffb347'
+    const paleAmber = PALETTE[11] ?? '#ffe3a3'
+    const bone = PALETTE[14] ?? '#e8f1f5'
+
+    // Written in metres above the pavement, which is the band's own v axis.
+    const rect = (x: number, h: number, w: number, tall: number, color: string, glow = 0): void => {
+      const y = top + h
+      albedoCtx.fillStyle = color
+      albedoCtx.fillRect(x, y, w, tall)
+      if (glow <= 0) return
+      glowCtx.fillStyle = `rgb(${Math.round(glow * 255)}, 0, 0)`
+      glowCtx.fillRect(x, y, w, tall)
+    }
+
+    // A street-level frontage has to survive at 12 px per metre, so the lit
+    // zones are wide and tall rather than retail-scale detail: a shutter, a
+    // glazed bay with people-shaped light behind it, and a fascia sign.
+    if (variant === 0) {
+      rect(0, 0, STYLE_SIZE, 2, concrete)
+      rect(0, 2, STYLE_SIZE, 1, edge)
+      rect(0, 3, 2, 18, litStone)
+      rect(14, 3, 2, 18, litStone)
+      rect(28, 3, 2, 18, litStone)
+      rect(0, 3, 1, 18, edge)
+      rect(14, 3, 1, 18, edge)
+      // Closed bay: roller shutter, corrugation read as one-pixel grooves.
+      rect(2, 3, 12, 18, shadow)
+      for (let h = 4; h < 20; h += 3) rect(2, h, 12, 1, concrete)
+      // Lit bay: a wide window with a warm interior filling most of it.
+      rect(16, 3, 5, 18, voidInk)
+      rect(21, 3, 7, 18, glass)
+      rect(21, 3, 7, 1, ink)
+      rect(22, 5, 5, 14, paleAmber, 0.55)
+      rect(23, 8, 3, 8, bone, 0.85)
+      rect(0, 21, STYLE_SIZE, 1, ink)
+      rect(0, 22, STYLE_SIZE, 5, shadow)
+      rect(2, 23, 12, 3, amberDeep)
+      rect(3, 24, 10, 1, paleAmber, 0.95)
+      rect(18, 24, 8, 1, amber, 0.5)
+      rect(0, 27, STYLE_SIZE, 5, shadow)
+      rect(0, 31, STYLE_SIZE, 1, litStone)
+      return
+    }
+
+    // Open frontage: three glazed bays under an awning, door at one end.
+    rect(0, 0, STYLE_SIZE, 2, concrete)
+    rect(0, 2, STYLE_SIZE, 1, edge)
+    for (const x of [0, 8, 16, 24, 30]) rect(x, 3, 2, 18, litStone)
+    rect(2, 3, 6, 18, glass)
+    rect(10, 3, 6, 18, glass)
+    rect(18, 3, 6, 18, glass)
+    rect(2, 5, 6, 14, paleAmber, 0.42)
+    rect(10, 6, 6, 12, amber, 0.55)
+    rect(18, 5, 6, 13, paleAmber, 0.5)
+    rect(11, 9, 4, 7, bone, 0.8)
+    rect(0, 21, STYLE_SIZE, 1, ink)
+    rect(0, 22, STYLE_SIZE, 1, amberDeep, 0.45)
+    rect(0, 23, STYLE_SIZE, 3, concrete)
+    rect(0, 26, STYLE_SIZE, 5, shadow)
+    rect(4, 23, 9, 2, amberDeep)
+    rect(5, 23, 7, 1, paleAmber, 0.9)
+    rect(0, 31, STYLE_SIZE, 1, litStone)
+  }
+
+  for (let variant = 0; variant < BANDS - FACADE_STYLES; variant += 1) {
+    shopfront(STYLE_SIZE * (BAND_FIRST + variant), variant)
   }
 
   return { albedo: makeTexture(albedo), glow: makeTexture(glow) }

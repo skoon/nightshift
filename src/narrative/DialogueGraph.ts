@@ -18,7 +18,10 @@ export interface ChoiceView {
   readonly index: number
   readonly text: string
   readonly available: boolean
+  /** Why the option is closed, empty when it is open. */
   readonly reason: string
+  /** What the option asks of the player, empty when it asks nothing. */
+  readonly cost: string
 }
 
 export interface DialogueSave {
@@ -47,34 +50,75 @@ function seenKey(graphId: string, nodeId: string): string {
   return `${graphId}/${nodeId}`
 }
 
-export function checkRequires(graphId: string, requires: DialogueRequires | null, context: RequirementContext): Check {
-  if (requires === null) return OK
+/**
+ * A requirement read once, in both the voice that refuses it and the voice that
+ * prices it. The dossier shows `asks 4 Cred` on an open row and
+ * `locked · needs 4 Cred` on a shut one; those are the same sentence, so they
+ * are built from the same clause.
+ */
+interface RequirementClause {
+  /** What it asks for: `4 Cred`, `Night 3/6`, `the clinic run`. */
+  readonly asks: string
+  /** The refusal, used when the clause is not met. */
+  readonly reason: string
+  readonly met: boolean
+}
 
-  if (requires.cred !== undefined && context.resources.cred < requires.cred) {
-    return { ok: false, reason: `needs ${requires.cred} Cred` }
+function requirementClauses(
+  graphId: string,
+  requires: DialogueRequires | null,
+  context: RequirementContext,
+): RequirementClause[] {
+  if (requires === null) return []
+  const clauses: RequirementClause[] = []
+
+  if (requires.cred !== undefined) {
+    clauses.push({
+      asks: `${requires.cred} Cred`,
+      reason: `needs ${requires.cred} Cred`,
+      met: context.resources.cred >= requires.cred,
+    })
   }
-  if (requires.condition !== undefined && context.resources.condition < requires.condition) {
-    return { ok: false, reason: `needs ${requires.condition} Condition` }
+  if (requires.condition !== undefined) {
+    clauses.push({
+      asks: `Condition ${requires.condition}`,
+      reason: `needs ${requires.condition} Condition`,
+      met: context.resources.condition >= requires.condition,
+    })
   }
   if (requires.clock !== undefined) {
-    const value = context.clocks.value(requires.clock.id)
-    if (value < requires.clock.min) {
-      const clock = context.clocks.view(requires.clock.id)
-      return { ok: false, reason: `needs ${clock.label} ${requires.clock.min}/${clock.segments}` }
-    }
+    const clock = context.clocks.view(requires.clock.id)
+    const label = `${clock.label} ${requires.clock.min}/${clock.segments}`
+    clauses.push({
+      asks: label,
+      reason: `needs ${label}`,
+      met: context.clocks.value(requires.clock.id) >= requires.clock.min,
+    })
   }
   if (requires.drive !== undefined) {
     const drive = context.drives.list().find((entry) => entry.id === requires.drive)
     if (drive === undefined) fail(`dialogue requirement names unknown drive "${requires.drive}"`)
-    if (!drive.complete) return { ok: false, reason: `needs ${drive.title}` }
+    clauses.push({ asks: drive.title, reason: `needs ${drive.title}`, met: drive.complete })
   }
-  if (requires.seen !== undefined && !context.seen.has(seenKey(graphId, requires.seen))) {
-    return { ok: false, reason: 'you have not been there yet' }
+  if (requires.seen !== undefined) {
+    const key = seenKey(graphId, requires.seen)
+    clauses.push({ asks: 'an earlier scene', reason: 'you have not been there yet', met: context.seen.has(key) })
   }
-  if (requires.notSeen !== undefined && context.seen.has(seenKey(graphId, requires.notSeen))) {
-    return { ok: false, reason: 'that moment has passed' }
+  if (requires.notSeen !== undefined) {
+    const key = seenKey(graphId, requires.notSeen)
+    clauses.push({ asks: 'before that', reason: 'that moment has passed', met: !context.seen.has(key) })
   }
-  return OK
+
+  return clauses
+}
+
+function verdict(clauses: readonly RequirementClause[]): Check {
+  const unmet = clauses.find((clause) => !clause.met)
+  return unmet === undefined ? OK : { ok: false, reason: unmet.reason }
+}
+
+export function checkRequires(graphId: string, requires: DialogueRequires | null, context: RequirementContext): Check {
+  return verdict(requirementClauses(graphId, requires, context))
 }
 
 export class DialogueSession {
@@ -124,9 +168,17 @@ export class DialogueSession {
   }
 
   choices(): ChoiceView[] {
+    const context = this.context()
     return this.node().choices.map((choice, index) => {
-      const check = this.check(choice.requires)
-      return { index, text: choice.text, available: check.ok, reason: check.reason }
+      const clauses = requirementClauses(this.graph.id, choice.requires, context)
+      const check = verdict(clauses)
+      return {
+        index,
+        text: choice.text,
+        available: check.ok,
+        reason: check.reason,
+        cost: clauses.map((clause) => clause.asks).join(' \u00b7 '),
+      }
     })
   }
 
@@ -187,13 +239,12 @@ export class DialogueSession {
     this.bus.emit('dialogue:end', { graphId: this.graph.id })
   }
 
+  private context(): RequirementContext {
+    return { resources: this.resources, clocks: this.clocks, drives: this.drives, seen: this.seen }
+  }
+
   private check(requires: DialogueRequires | null): Check {
-    return checkRequires(this.graph.id, requires, {
-      resources: this.resources,
-      clocks: this.clocks,
-      drives: this.drives,
-      seen: this.seen,
-    })
+    return checkRequires(this.graph.id, requires, this.context())
   }
 }
 

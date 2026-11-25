@@ -15,6 +15,7 @@
 
 import { CAMERA_PITCH_DEGREES, CAMERA_YAW_DEGREES } from '../render/Camera'
 import type { SpriteId } from '../content/art/sprites'
+import type { VehicleSpriteId } from '../content/art/vehicles'
 import type { Block, Prop, Street } from './Block'
 
 export interface ViewDirection {
@@ -26,6 +27,8 @@ export interface ViewDirection {
 export interface PropContext {
   readonly blocks: readonly Block[]
   readonly streets: readonly Street[]
+  /** Doorway positions, so nothing is parked or stacked in front of one. */
+  readonly doors: ReadonlyArray<{ readonly x: number; readonly z: number }>
   readonly random: () => number
   /** Camera forward. Wall dressing is mounted for this one fixed view. */
   readonly view: ViewDirection
@@ -200,6 +203,44 @@ const NEON_TINTS: ReadonlyArray<readonly [number, number, number]> = [
 const SIGN_SPRITES: readonly SpriteId[] = ['sign-noodle', 'sign-clinic', 'holo-ad', 'banner', 'vending']
 const WALL_SPRITES: readonly SpriteId[] = ['vent', 'aircon']
 const GROUND_SPRITES: readonly SpriteId[] = ['crate', 'dumpster', 'barrel', 'trash']
+/** Kerbside pieces: things a pavement carries, not things a doorway carries. */
+const FURNITURE_SPRITES: readonly SpriteId[] = [
+  'hydrant',
+  'cone',
+  'bin-bags',
+  'pallet',
+  'street-plate',
+]
+
+/**
+ * Furniture sits on the pavement against the wall, inside the strip the crowd
+ * walks past and never through. A kerb-height offset rather than a wall-mount:
+ * these stand up on their own feet, so they are billboards on the ground.
+ */
+const KERB_CLEARANCE = 0.5
+const FURNITURE_CLEARANCE = 0.46
+/**
+ * How far a parked car's centre sits from the wall face: 0.78 m of pavement plus
+ * a little over a metre of road. At 1.5 m the billboard's height ate the
+ * shopfront behind it and the car read as standing on the pavement; this puts its
+ * base line on asphalt while the near wheels still sit at the kerb.
+ */
+const PARKED_CAR_INSET = 2.05
+
+/**
+ * Parked paint is dimmer than traffic paint. A moving car's colour is read off
+ * its headlights and its full emissive term; a car that has been sitting under
+ * a lamp for an hour is a quieter object, and that difference is most of what
+ * tells the eye which cars are going somewhere.
+ */
+const PARKED_TINTS: ReadonlyArray<readonly [number, number, number]> = [
+  [1.15, 0.46, 0.4],
+  [1.05, 0.92, 0.66],
+  [0.5, 1.02, 0.98],
+  [0.72, 0.66, 1.18],
+  [1.12, 0.76, 0.38],
+  [0.98, 0.5, 0.8],
+]
 
 /** A wall that lines a street, as a run along the street. */
 interface FacadeRun {
@@ -269,7 +310,7 @@ function wallSides(block: Block): WallSide[] {
 }
 
 export function scatterProps(context: PropContext): Prop[] {
-  const { blocks, streets, random, view } = context
+  const { blocks, streets, doors, random, view } = context
   const props: Prop[] = []
 
   const pick = <T>(items: readonly T[]): T | undefined => items[Math.floor(random() * items.length)]
@@ -387,6 +428,53 @@ export function scatterProps(context: PropContext): Prop[] {
           })
         }
       }
+
+      // Street furniture on the pavement, against the wall. One or two pieces
+      // per wall is the cap: a long facade with five bits of furniture reads as
+      // a junk shop, and the brief is a street, not a scrapyard.
+      if (random() < 0.62) {
+        const pieces = 1 + (random() < 0.4 ? 1 : 0)
+        for (let index = 0; index < pieces; index += 1) {
+          const sprite = pick(FURNITURE_SPRITES)
+          if (sprite === undefined) continue
+          const along = (random() - 0.5) * Math.max(0, side.span - 1.6)
+          props.push({
+            sprite,
+            x: side.x + alongX * along + side.nx * FURNITURE_CLEARANCE,
+            y: 0,
+            z: side.z + alongZ * along + side.nz * FURNITURE_CLEARANCE,
+            scale: 0.9 + random() * 0.25,
+            flip: random() > 0.5,
+            tint: [1.0, 0.94, 0.86],
+            emissive: sprite === 'cone' ? 0.2 : 0.05,
+            facing: [side.nx, side.nz],
+          })
+        }
+      }
+
+      // Bollards come in a short run rather than one at a time: three in a line
+      // is what says "the kerb stops here", and one bollard says nothing. They
+      // are the exception on a wall, because parking on the kerb is legal in
+      // this district — most corners have no bollards at all.
+      if (random() < 0.3) {
+        const run = 3
+        const step = 0.72
+        const start = (random() - 0.5) * Math.max(0, side.span - run * step)
+        for (let index = 0; index < run; index += 1) {
+          const along = start + index * step
+          props.push({
+            sprite: 'bollard',
+            x: side.x + alongX * along + side.nx * KERB_CLEARANCE,
+            y: 0,
+            z: side.z + alongZ * along + side.nz * KERB_CLEARANCE,
+            scale: 1,
+            flip: false,
+            tint: [0.9, 0.92, 1.0],
+            emissive: 0,
+            facing: [side.nx, side.nz],
+          })
+        }
+      }
     }
 
     // Rooftop ad columns put the advertising above the roofline, where it
@@ -452,6 +540,54 @@ export function scatterProps(context: PropContext): Prop[] {
         emissive: 0.08,
         facing: [side.nx, side.nz],
       })
+    }
+  }
+
+  // Parked cars. The kerbs are legal to occupy in this district, so the street
+  // is lined with them: the traffic sprites laid along the kerb, with no Crowd
+  // entry so they never move. One side of a street at a time, because a car on
+  // each kerb of a 3.5 m lane leaves nowhere to drive.
+  for (const street of streets) {
+    const { left, right } = facadesOn(street, blocks)
+    const kerb = random() < 0.5 ? left : right
+    for (const run of kerb) {
+      const length = run.to - run.from
+      if (length < 7 || random() > 0.55) continue
+      // Two cars only where there is room for two: a 3.7 m body needs the gap
+      // between kerb ends, and a pair parked inside each other is a bug you can
+      // see from the next street.
+      const count = length >= 13 && random() < 0.45 ? 2 : 1
+      const inward = Math.sign(street.centre - run.edge) || 1
+      for (let index = 0; index < count; index += 1) {
+        // Middle of the block rather than the ends, so a car does not park on
+        // the zebra crossing at the corner.
+        const share = count === 1 ? 0.5 : index === 0 ? 0.3 : 0.7
+        const along = Math.min(
+          run.to - 2.2,
+          Math.max(run.from + 2.2, run.from + length * share + (random() - 0.5) * 1.2),
+        )
+        const across = run.edge + inward * PARKED_CAR_INSET
+        const x = street.axis === 'z' ? across : along
+        const z = street.axis === 'z' ? along : across
+        // A doorway stays clear: the job marker floats over it, and a car under
+        // the marker reads as part of the car rather than as a place to go.
+        if (doors.some((door) => Math.hypot(door.x - x, door.z - z) < 3.2)) continue
+        const sprite: VehicleSpriteId = random() < 0.68 ? 'car-sedan' : 'car-van'
+        props.push({
+          sprite,
+          x,
+          y: 0,
+          z,
+          scale: 1,
+          flip: random() > 0.5,
+          tint: pick(PARKED_TINTS) ?? ([1, 1, 1] as const),
+          // Just under the traffic's own emissive: a parked car is still lit by
+          // the street, and at 0.12 its paint read as a maroon slab of shadow.
+          emissive: 0.3,
+          // Width runs along the street, so one side view covers both kerbs.
+          span: street.axis === 'z' ? ([0, 1] as const) : ([1, 0] as const),
+        })
+      }
     }
   }
 

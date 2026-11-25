@@ -66,6 +66,7 @@
           ]
         },
         "cot-end": {
+          "portrait": "stack-soft",
           "text": "The shift bell comes too soon. The clerk is still awake when you hand back the blanket. She doesn't ask if you slept, which is the closest thing this building has to manners. The corridor has filled with people who are leaving early to get a seat on the van. Somebody is arguing about a debt. The screen above the window has counted up to a number that looks almost familiar, and the clerk wipes it with her thumb before you can read it.",
           "choices": [
             { "text": "Pay the debt.", "to": "pay", "requires": { "cred": 4 } },
@@ -73,6 +74,7 @@
           ]
         },
         "tunnels": {
+          "portrait": "stack-hard",
           "text": "Everyone wants to talk about the tunnels, she says. Nobody wants to pay for the cable they're chewing. She turns the screen around. A maintenance map, forty years old, one line glowing where the Stack has been losing power every third night. Something down there is drawing off us. The map is more gaps than lines. One of the gaps has been filled in by hand, in ink, and the ink is a different age from the rest. She says the Stack loses the relay row first, then the stairs, then the window, in that order, every third night, and that the order never changes.",
           "choices": [
             { "text": "Show me the maintenance log.", "to": "log" },
@@ -88,6 +90,7 @@
           ]
         },
         "cable": {
+          "portrait": "stack-hard",
           "text": "The engineer who went down to find it didn't come back up. The notice is already typed and waiting for a date. The clerk says this the way she says the price of a cot: a fact with a number attached, no weather in her voice at all. The notice sits in a tray on the counter. Somebody has already filled in the engineer's name and left the date blank. The clerk turns the tray around so you can read the name, and watches you read it, and her face does not change in any way you can use.",
           "effects": { "clock": "signal:+1" },
           "choices": [
@@ -104,6 +107,7 @@
           ]
         },
         "engineer": {
+          "portrait": "stack-hard",
           "text": "She asked the same question, the clerk says. Then she took the torch. The screen ticks over to a new number while you decide whether that was an answer. There is a photograph taped inside the drawer, turned so only the clerk can see it, and she closes the drawer without looking down. The rain has started again on the window. Somewhere above, a cot frame creaks, and the creak goes on longer than a body turning over should.",
           "choices": [
             { "text": "Deal.", "to": "deal-taken" },
@@ -118,6 +122,7 @@
           ]
         },
         "pay": {
+          "portrait": "stack-soft",
           "text": "Four coins go into the slot. The screen subtracts one segment and prints a receipt you can't read in the dark. The clerk tears it off, glances at it, and puts it in a drawer with a hundred others exactly like it. She counts the coins again after you have paid, not because she doubts you, but because that is what the drawer is for. The window's yellow light makes the rain on the glass look like something moving behind it.",
           "effects": { "cred": -4, "clock": "vent-debt:+1" },
           "choices": [
@@ -126,6 +131,7 @@
           ]
         },
         "end-paid": {
+          "portrait": "stack-soft",
           "text": "The door lets you out into a street that has somehow got wetter. The Stack's window glows behind you, counting, and the count is not in your favour, but it is smaller than it was. The awning drips on the step where somebody cut the channel. Across the street the ad tower goes orange, then blue, and a man with no coat on is standing under it with his face turned up, waiting for the colour to come back around.",
           "effects": { "end": true },
           "choices": [
