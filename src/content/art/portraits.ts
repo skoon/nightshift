@@ -26,6 +26,15 @@ export type PortraitId = PortraitBase | `${PortraitBase}-${PortraitExpression}`
 export const PORTRAIT_WIDTH = 24
 export const PORTRAIT_HEIGHT = 30
 
+/**
+ * The dossier shows the plate at 4x. A finished portrait file is authored at
+ * that size, so the drawing lands on the screen without resampling, while the
+ * glyph bust is drawn at 1x and scaled by the same whole number.
+ */
+const PLATE_SCALE = 4
+export const PORTRAIT_ART_WIDTH = PORTRAIT_WIDTH * PLATE_SCALE
+export const PORTRAIT_ART_HEIGHT = PORTRAIT_HEIGHT * PLATE_SCALE
+
 /** The face patch sits over the eyes, nose and mouth of every bust. */
 const PATCH_X = 7
 const PATCH_Y = 9
@@ -428,6 +437,34 @@ export function drawPortrait(ctx: CanvasRenderingContext2D, id: PortraitId): voi
   ctx.clearRect(0, 0, PORTRAIT_WIDTH, PORTRAIT_HEIGHT)
   paintRows(ctx, def.base, 0, 0)
   paintRows(ctx, def.faces[portraitExpression(id)], PATCH_X, PATCH_Y)
+}
+
+/**
+ * Paints the dossier plate: the finished drawing when one covers the id, the
+ * glyph bust when none does. A file is drawn nearest-neighbour across the whole
+ * plate, so authored pixels are never filtered; the procedural path is scaled
+ * by a whole number, which keeps its 24x30 art on the screen grid.
+ */
+export function drawPortraitPlate(
+  ctx: CanvasRenderingContext2D,
+  id: PortraitId,
+  artwork: CanvasImageSource | null = null,
+): void {
+  const width = ctx.canvas.width
+  const height = ctx.canvas.height
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.imageSmoothingEnabled = false
+  ctx.clearRect(0, 0, width, height)
+
+  if (artwork !== null) {
+    ctx.drawImage(artwork, 0, 0, width, height)
+    return
+  }
+
+  const scale = width / PORTRAIT_WIDTH
+  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+  drawPortrait(ctx, id)
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
 }
 
 /**

@@ -14,14 +14,19 @@
  * decided should never wait for prose to finish. Choices appear only once the
  * line is fully revealed, so a press cannot silently pick a reply the player
  * has not read yet.
+ *
+ * The mugshot is the plate from `portraits.ts`: a finished file from
+ * `content/art/portrait-art/` when one covers the id, the glyph bust when none
+ * does. A file that decodes while the dossier is open repaints it in place.
  */
 
+import type { PortraitArt } from '../content/art/portraitArt'
 import {
-  drawPortrait,
+  drawPortraitPlate,
   portraitBase,
+  PORTRAIT_ART_HEIGHT,
+  PORTRAIT_ART_WIDTH,
   PORTRAIT_CARDS,
-  PORTRAIT_HEIGHT,
-  PORTRAIT_WIDTH,
   type PortraitId,
 } from '../content/art/portraits'
 import type { ChoiceView, DialogueDirector, DialogueSession } from '../narrative/DialogueGraph'
@@ -48,8 +53,12 @@ export class DialogueView {
   private ended = false
   private lastNodeId = ''
   private cursor = 0
+  private shownPortrait: PortraitId | null = null
 
-  constructor(private readonly director: DialogueDirector) {
+  constructor(
+    private readonly director: DialogueDirector,
+    private readonly portraits: PortraitArt,
+  ) {
     installUiStyle()
 
     this.root = document.createElement('div')
@@ -64,7 +73,7 @@ export class DialogueView {
       </div>
       <div class="cols">
         <div class="portrait">
-          <canvas width="${PORTRAIT_WIDTH}" height="${PORTRAIT_HEIGHT}" data-portrait></canvas>
+          <canvas width="${PORTRAIT_ART_WIDTH}" height="${PORTRAIT_ART_HEIGHT}" data-portrait></canvas>
           <div class="stamp"><span class="who" data-stamp-name></span><span class="role" data-role></span></div>
         </div>
         <div class="body">
@@ -84,6 +93,9 @@ export class DialogueView {
     this.choicesNode = mustElement(this.root, '[data-choices]')
     this.foot = mustElement(this.root, '[data-foot]')
     this.canvas = mustElement(this.root, '[data-portrait]')
+    this.portraits.onReady(() => {
+      if (this.shownPortrait !== null && !this.root.hidden) this.paintPortrait(this.shownPortrait)
+    })
   }
 
   get isOpen(): boolean {
@@ -212,9 +224,10 @@ export class DialogueView {
   }
 
   private paintPortrait(id: PortraitId): void {
+    this.shownPortrait = id
     const context = this.canvas.getContext('2d')
     if (context === null) return
-    drawPortrait(context, id)
+    drawPortraitPlate(context, id, this.portraits.imageFor(id))
   }
 
   private startTyping(): void {

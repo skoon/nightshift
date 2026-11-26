@@ -11,7 +11,7 @@ content, then gets recorded here. Every dependency records what it replaced.
 | Colour grade | **Sodium amber + wet cyan** — amber light pools against cyan/violet signage on wet asphalt. The warm/cool split is what makes an orthographic scene read as deep at 480x270. |
 | UI register | **Diegetic terminal** — 5x7 bitmap font, thin rules, flat dark panels, faint scanline grain. HUD reads as a rig display the character owns. |
 | Dice | **Tactile pip dice in sockets** — physical-looking d6 tiles dropped into slot sockets, tinted green/amber/red by outcome band so risk is legible before committing. |
-| Portraits | **Procedural pixel portraits** — per-speaker recipes (silhouette, visor glow, palette, cyberware flags) baked into the atlas. |
+| Portraits | **Glyph busts, overridable by file** — a finished PNG in `content/art/portrait-art/` replaces one speaker or one expression; the procedural bust stays as the fallback. |
 | District framing | **Alley-tight, fog-capped** — narrow streets, ~25 m sightlines, signs stacked vertically past frame top. Fewest objects on screen and the fog hides the district edge. |
 
 ## M0 — Scaffold and performance harness
@@ -273,9 +273,12 @@ content, then gets recorded here. Every dependency records what it replaced.
 - **Save state is plain data.** `DialogueSave` carries the graph, current node, seen set, flags and
   finished threads. Restoring a mid-conversation save resumes on the exact node with the same
   choices and no repeated effects.
-- **Portraits are procedural.** `drawPortrait` paints five 16x16 faces from the sprite palette at
-  1x, and the UI scales the canvas with nearest filtering. Forty lines of canvas code beat a
-  portrait pipeline for five speakers.
+- **Portraits are glyph busts until a file replaces them.** `drawPortrait` paints five 24x30
+  busts from the sprite palette at 1x; `drawPortraitPlate` prefers a drawing from
+  `content/art/portrait-art/` and draws it nearest-neighbour across the 96x120 plate. The folder
+  is the manifest — Vite globs it, an unknown file name fails at load with the file named, and a
+  file that will not decode leaves the glyph bust in place. `kudo.png` covers every Kudo
+  expression and `kudo-hard.png` overrides one, so art can land one drawing at a time.
 - **Keyboard only, with a typewriter.** Choices appear only after the line is fully revealed, `1-9`
   picks, any other key skips the reveal, and `Esc` always leaves, even mid-sentence. The closing
   line still gets read: the first `Space` finishes it, the second dismisses the box.

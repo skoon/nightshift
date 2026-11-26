@@ -30,3 +30,11 @@ The art lives in `src/content/art/portraits.ts`: a 24x30 glyph bust per base
 plus a 10x6 face patch per expression. The parser rejects an id that is not in
 that table at load, with the failing JSON path, so a typo is a startup error and
 not a portrait of somebody else.
+
+## Pre-rendered portraits
+
+Finished art goes in `src/content/art/portrait-art/`, named for the id it
+replaces: `kudo.png` covers every Kudo expression, `kudo-hard.png` covers only
+the hard face and wins over the base file. The folder is globbed at build time,
+so a PNG is the whole publishing step, and anything without a file keeps drawing
+the glyph bust. Sizes and rules are in that folder's README.

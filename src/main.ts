@@ -14,6 +14,8 @@ import balanceJson from './content/balance.json'
 import slotsJson from './content/district-01/slots.json'
 import barksJson from './content/district-01/barks.json'
 import drivesJson from './content/drives.json'
+import { PortraitArt } from './content/art/portraitArt'
+import { PORTRAIT_FILES } from './content/art/portraitFiles'
 import { AudioDirector } from './audio/AudioDirector'
 import { EventBus, type GameEvents } from './core/EventBus'
 import { Input, type MoveInput } from './core/Input'
@@ -25,6 +27,7 @@ import { installDebugHandle } from './debug/DebugHandle'
 import { probeFrame } from './debug/FrameProbe'
 import { DEFAULT_LIMITS, FrameBudget, type FrameMetrics } from './debug/FrameBudget'
 import { PerfHUD } from './debug/PerfHUD'
+import { PortraitSheet } from './debug/PortraitSheet'
 import { StressTest } from './debug/StressTest'
 import { Atmosphere, parseAtmosphere } from './render/Atmosphere'
 import { INTERIOR_COVERAGE } from './render/Camera'
@@ -164,7 +167,10 @@ function bootstrap(): void {
     dialogueGraphs,
     new Set(sim.locations.map((location) => location.id)),
   )
-  const dialogueView = new DialogueView(dialogue)
+  // Finished portraits are files, not code: the dossier prefers a drawing from
+  // content/art/portrait-art/ and falls back to the glyph bust underneath it.
+  const portraitArt = new PortraitArt(PORTRAIT_FILES)
+  const dialogueView = new DialogueView(dialogue, portraitArt)
 
   // The pool is filled from barks.json before the first frame, so ambient
   // chatter exists whether or not the optional proxy ever answers.
@@ -906,6 +912,13 @@ function bootstrap(): void {
   })
 
   if (import.meta.env.DEV) {
+    // Every portrait on one sheet: a finished file can be checked without
+    // finding the speaker who wears it.
+    const portraitSheet = new PortraitSheet(portraitArt)
+    window.addEventListener('keydown', (event) => {
+      if (event.code === 'KeyP' && !event.repeat) portraitSheet.toggle()
+    })
+
     installDebugHandle({
       renderer,
       loop,

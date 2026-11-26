@@ -211,8 +211,8 @@ export const UI_STYLE = `
   border-right: 1px solid #2a3746;
   background: rgba(5, 8, 12, 0.55);
 }
-/* 24x30 art at a whole 4x: every authored pixel is four screen pixels, which
-   is the ratio the busts were drawn for. */
+/* The plate is 96x120: the 24x30 bust at 4x, and the size a finished portrait
+   file is authored at, so both reach the screen without resampling. */
 #ns-dialogue .portrait canvas {
   width: 96px; height: 120px;
   image-rendering: pixelated;
@@ -277,7 +277,7 @@ export const UI_STYLE = `
 
 /* The one alternate kept wired: a compact card for conversations that should
    leave the street visible. */
-#ns-dialogue[data-mode="counter"] .portrait canvas { width: 72px; height: 90px; }
+#ns-dialogue[data-mode="counter"] .portrait canvas { width: 48px; height: 60px; }
 #ns-dialogue[data-mode="counter"] .stamp { display: none; }
 #ns-dialogue[data-mode="counter"] .head .mark { display: none; }
 #ns-title {
