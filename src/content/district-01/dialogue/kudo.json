@@ -1,0 +1,247 @@
+{
+  "id": "kudo",
+  "nodes": {
+    "start": {
+      "speaker": "kudo",
+      "text": "You're the one been sleeping behind the vents.",
+      "once": true,
+      "else": "hub",
+      "onEnter": { "flags": ["met-kudo"] },
+      "choices": [
+        { "text": "I'll be gone by morning.", "to": "deflect" },
+        { "text": "I need work.", "to": "work" },
+        { "text": "That broth smells older than the dock.", "to": "broth" }
+      ]
+    },
+    "deflect": {
+      "speaker": "kudo",
+      "text": "Everybody's gone by morning. Then it's night again, and here they all are, sitting on my stools, telling me they'll be gone by morning. Sit down. You're dripping on the pylon.",
+      "route": [{ "to": "look" }]
+    },
+    "work": {
+      "speaker": "kudo",
+      "text": "Work. Straight to it. No small talk, no rating, no tip. You'd have done well on the platform, back when there was a platform worth doing well on.",
+      "route": [{ "to": "look" }]
+    },
+    "broth": {
+      "speaker": "kudo",
+      "text": "Older than the dock being dry. My mother started this pot the week they turned the pumps on. Bones in, water in, never empty. People say that about their broth. Mine is true, I've just stopped being able to prove it.",
+      "route": [{ "to": "look" }]
+    },
+    "look": {
+      "speaker": "chassis",
+      "text": "DIAGNOSTIC: subject is assessing your shoulder joints, your hands, and the serial plate under your collar, in that order. Recommend: let him.",
+      "route": [{ "to": "offer" }]
+    },
+    "offer": {
+      "speaker": "kudo",
+      "text": "Six stools. Used to be six stools and four hundred orders a night through the app. The app decided my ratings dipped. The ratings dipped because the app sent my riders to a tower that's been underwater since spring. Now it's six stools, and a license renewal due at the district office in a week that I can't pay out of six stools. The sink is in the back. The dishes are in the sink.",
+      "choices": [
+        { "text": "I'll wash.", "to": "agree" },
+        { "text": "Why not just get back on the app?", "to": "platform" },
+        { "text": "Why not move somewhere dry?", "to": "why-move" }
+      ]
+    },
+    "platform": {
+      "speaker": "kudo",
+      "text": "You can't get back on. There's no back. There's a form that routes to a queue that routes to a model that has decided, on average, that a man who sells broth under a pylon is a risk. The only people who can change its mind are the moderators, and the moderators are whoever the staffing kiosk rents out that hour. Maybe you, someday. Ha.",
+      "choices": [
+        { "text": "Maybe me.", "to": "agree" },
+        { "text": "And the license?", "to": "license" }
+      ]
+    },
+    "license": {
+      "speaker": "kudo",
+      "text": "Paper. Real paper, stamped. The tenants' room has the only printer in the Sump the district office still talks to. The clerk likes my broth more than she likes her job. If somebody with time and legs chased the forms, it might get stamped before the week's out. I have neither time nor legs. I have a pot.",
+      "route": [{ "to": "agree" }]
+    },
+    "why-move": {
+      "speaker": "kudo",
+      "text": "Dry where? Up the stacks they charge you for the view. Out past the seawall they charge you for the air. Down here they only charge for the water the pumps take out, and Pump Station 7 is so broken they've half forgotten to bill. Ask the woman who runs it, if she'll talk to you. She won't talk to me. I owe her for a bowl from 2063.",
+      "onEnter": { "flags": ["heard-of-oye"] },
+      "route": [{ "to": "agree" }]
+    },
+    "agree": {
+      "speaker": "kudo",
+      "text": "Good. I pay in cred when there's cred, and broth when there isn't, and I don't ask where you sleep because I already know. One more thing. You sleep behind the vents because the vent is warm. It's warm because it's my back wall. So, technically, you've been my tenant for a month. Rent's due.",
+      "choices": [
+        { "text": "How much?", "to": "rent" },
+        { "text": "(Roll up your sleeves.)", "to": "sleeves" }
+      ]
+    },
+    "rent": {
+      "speaker": "kudo",
+      "text": "Forty bowls a night, clean. Get going. The sink won't wait and neither will that clerk.",
+      "end": true
+    },
+    "sleeves": {
+      "speaker": "narrator",
+      "text": "Kudo watches you take the first bowl out of the water and turn it under the light the way he does. He says nothing, which you will learn is a compliment.",
+      "end": true
+    },
+    "hub": {
+      "speaker": "kudo",
+      "text": "Stool's free.",
+      "route": [
+        { "if": { "all": [{ "drive": "counter", "status": "complete" }, { "flag": "has-back-room", "set": false }] }, "to": "payoff" },
+        { "if": { "clock": "kudo-trust", "min": 4 }, "to": "hub-warm" },
+        { "if": { "clock": "kudo-trust", "min": 2 }, "to": "hub-mid" },
+        { "to": "hub-cold" }
+      ]
+    },
+    "hub-cold": {
+      "speaker": "kudo",
+      "text": "You again. The sink missed you. Nobody else did.",
+      "choices": [
+        { "text": "How's the renewal?", "to": "renewal-status" },
+        { "text": "Who patches chassis around here?", "to": "ide-tip" },
+        { "text": "Tell me about the pumps.", "to": "oye-tip" },
+        { "text": "Nothing. Just sitting.", "to": "sit" }
+      ]
+    },
+    "hub-mid": {
+      "speaker": "kudo",
+      "text": "There's a bowl if you want one. On the house. Don't get used to the house.",
+      "choices": [
+        { "text": "How's the renewal?", "to": "renewal-status" },
+        { "text": "Who patches chassis around here?", "to": "ide-tip" },
+        { "text": "Tell me about the pumps.", "to": "oye-tip" },
+        { "text": "Why do you stay, Kudo?", "to": "why-stay", "requires": { "clock": "kudo-trust", "min": 3 } },
+        { "text": "Nothing. Just sitting.", "to": "sit" }
+      ]
+    },
+    "hub-warm": {
+      "speaker": "kudo",
+      "text": "Ah. My best employee. My only employee. Sit, sit, the stool's still warm from the last one I chased off for you.",
+      "choices": [
+        { "text": "How's the renewal?", "to": "renewal-status" },
+        { "text": "Why do you stay, Kudo?", "to": "why-stay", "requires": { "clock": "kudo-trust", "min": 3 } },
+        { "text": "What's in the back room?", "to": "back-room-tease", "requires": { "clock": "kudo-trust", "min": 5 } },
+        { "text": "Who patches chassis around here?", "to": "ide-tip" },
+        { "text": "Nothing. Just sitting.", "to": "sit" }
+      ]
+    },
+    "renewal-status": {
+      "speaker": "kudo",
+      "text": "The renewal.",
+      "route": [
+        { "if": { "clock": "renewal", "min": 4 }, "to": "renewal-done" },
+        { "if": { "clock": "renewal", "min": 2 }, "to": "renewal-half" },
+        { "to": "renewal-none" }
+      ]
+    },
+    "renewal-none": {
+      "speaker": "kudo",
+      "text": "Not stamped. Not filed. Not, as far as the district office knows, a thing that exists. The tenants' room has the printer. The staffing kiosk has the review queue. Somebody has to go stand in front of one of them.",
+      "route": [{ "to": "hub" }]
+    },
+    "renewal-half": {
+      "speaker": "kudo",
+      "text": "Half stamped. The clerk sent a note saying she'll need the broth recipe as proof of continuous operation. I'm sending her a bowl. A recipe is how you lose a pot.",
+      "route": [{ "to": "hub" }]
+    },
+    "renewal-done": {
+      "speaker": "kudo",
+      "text": "Paid. Stamped. Filed. And somebody, I wonder who, fixed my reviews so a delivery rider found me tonight for the first time since spring. He ordered for a whole tower. I had to borrow bowls from the skewer man.",
+      "route": [{ "to": "hub" }]
+    },
+    "ide-tip": {
+      "speaker": "kudo",
+      "text": "Doc Ide, in the alley behind the clinic sign that doesn't light. She'll fix anything with a serial number and ask nothing about where the serial number came from. Don't pay her in cred. She has cred. Pay her in favors, she keeps a list on the wall.",
+      "once": true,
+      "else": "ide-tip-again",
+      "onEnter": { "flags": ["heard-of-ide"] },
+      "route": [{ "to": "hub" }]
+    },
+    "ide-tip-again": {
+      "speaker": "kudo",
+      "text": "Ide. Alley. The sign that doesn't light. I'm not drawing you a map.",
+      "route": [{ "to": "hub" }]
+    },
+    "oye-tip": {
+      "speaker": "kudo",
+      "text": "Pump Station 7 keeps the water off your feet. The utility owns it and wants it to fail, because a flooded district is cheap and an insured one pays out. Oye runs it anyway, on parts she steals from the utility's own warehouse. Clearing the intakes is the worst work in the Sump. She pays well because nobody comes back twice.",
+      "once": true,
+      "else": "oye-tip-again",
+      "onEnter": { "flags": ["heard-of-oye"] },
+      "route": [{ "to": "hub" }]
+    },
+    "oye-tip-again": {
+      "speaker": "kudo",
+      "text": "Oye. The pumps. You'll hear the station before you see it. If the noise stops, run uphill.",
+      "route": [{ "to": "hub" }]
+    },
+    "why-stay": {
+      "speaker": "kudo",
+      "text": "Because the pylon hums in B flat and so does the pot. Because the tide's on the other side of that wall and somebody should be here with something hot when it comes in. Because my mother sat on that stool you're on and told the man from the utility to get his own bowl. I'm not brave. I just don't have anywhere I'd rather be scared.",
+      "once": true,
+      "else": "why-stay-again",
+      "onEnter": { "flags": ["kudo-asked-why"] },
+      "choices": [
+        { "text": "That's a good reason.", "to": "why-stay-good" },
+        { "text": "I don't have a place like that.", "to": "why-stay-none" }
+      ]
+    },
+    "why-stay-good": {
+      "speaker": "kudo",
+      "text": "It's not a reason. It's a habit with a story attached. Same thing, after enough years.",
+      "route": [{ "to": "hub" }]
+    },
+    "why-stay-none": {
+      "speaker": "kudo",
+      "text": "You have a vent. It's a start. My mother started with a pot and a pump that worked on Tuesdays.",
+      "route": [{ "to": "hub" }]
+    },
+    "why-stay-again": {
+      "speaker": "kudo",
+      "text": "I told you. B flat. Eat your broth.",
+      "route": [{ "to": "hub" }]
+    },
+    "back-room-tease": {
+      "speaker": "kudo",
+      "text": "Storage. A cot. A heater that works if you hit it on the left. My mother's shrine to a singer nobody remembers. It's not for rent. It's for people I trust, and I trust you about as far as the stamp on that renewal. Get it stamped.",
+      "route": [{ "to": "hub" }]
+    },
+    "sit": {
+      "speaker": "narrator",
+      "text": "The monorail crosses overhead and the stools tremble in sequence, one through six. Kudo skims the pot. Neither of you says anything. It is the best part of the night.",
+      "end": true
+    },
+    "payoff": {
+      "speaker": "kudo",
+      "text": "Hold out your hand.",
+      "once": true,
+      "else": "hub-warm",
+      "onEnter": { "flags": ["has-back-room"] },
+      "route": [{ "to": "payoff-key" }]
+    },
+    "payoff-key": {
+      "speaker": "narrator",
+      "text": "He puts a key in it. Brass, on a loop of red string, worn smooth on one side by a thumb that wasn't his.",
+      "route": [{ "to": "payoff-words" }]
+    },
+    "payoff-words": {
+      "speaker": "kudo",
+      "text": "Back room. The heater works if you hit it on the left. Don't move the shrine. Don't eat the pickles on the top shelf, they're older than you and they've earned their rest. You start at dusk and you sleep inside. That's the deal. That was always going to be the deal. I just needed to see you wash forty bowls first.",
+      "choices": [
+        { "text": "Thank you, Kudo.", "to": "payoff-thanks" },
+        { "text": "What about the vent?", "to": "payoff-vent" }
+      ]
+    },
+    "payoff-thanks": {
+      "speaker": "kudo",
+      "text": "Don't thank me. Thank the clerk. Thank whoever fixed my reviews. Then go to sleep somewhere with a door.",
+      "route": [{ "to": "payoff-end" }]
+    },
+    "payoff-vent": {
+      "speaker": "kudo",
+      "text": "Leave it for the next one. There's always a next one. Somebody should be there to tell them the stool's free.",
+      "route": [{ "to": "payoff-end" }]
+    },
+    "payoff-end": {
+      "speaker": "chassis",
+      "text": "DIAGNOSTIC: new location registered as RESIDENCE. Field previously blank. No action required.",
+      "end": true
+    }
+  }
+}

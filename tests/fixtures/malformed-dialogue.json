@@ -1,0 +1,24 @@
+{
+  "id": "malformed",
+  "nodes": {
+    "opening": {
+      "speaker": "kudo",
+      "text": "No start node, so nothing can enter this graph.",
+      "choices": [
+        { "text": "Go nowhere.", "to": "nowhere" },
+        { "text": "Need trust.", "to": "gated", "requires": { "clock": "no-such-clock", "min": 2 } }
+      ]
+    },
+    "gated": {
+      "speaker": "kudo",
+      "text": "Every way out of here is locked.",
+      "choices": [
+        { "text": "Only with cred.", "to": "dead-end", "requires": { "resource": "cred", "min": 5 } },
+        { "text": "Only with a flag.", "to": "dead-end", "requires": { "flag": "undeclared-flag" } }
+      ]
+    },
+    "dead-end": { "speaker": "kudo", "text": "Nothing follows this line." },
+    "repeat": { "speaker": "kudo", "text": "Once, with nowhere to go after.", "once": true, "end": true },
+    "island": { "speaker": "kudo", "text": "Nobody points here.", "end": true }
+  }
+}

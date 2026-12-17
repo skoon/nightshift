@@ -1,0 +1,15 @@
+{
+  "id": "kudo-back-room",
+  "nodes": {
+    "start": {
+      "speaker": "narrator",
+      "text": "When you come off the stools tonight the back-room light is on, and the door is open an inch. Kudo doesn't mention it. He doesn't close it, either.",
+      "route": [{ "to": "kudo" }]
+    },
+    "kudo": {
+      "speaker": "kudo",
+      "text": "Don't read anything into the door. The hinge sticks. Get the renewal stamped and we'll talk about hinges.",
+      "end": true
+    }
+  }
+}

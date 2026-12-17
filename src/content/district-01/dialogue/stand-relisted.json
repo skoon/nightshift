@@ -1,0 +1,15 @@
+{
+  "id": "stand-relisted",
+  "nodes": {
+    "start": {
+      "speaker": "narrator",
+      "text": "A delivery rider in a dripping yellow cape pulls up under the pylon, checks her screen, checks the stall, and checks her screen again. Then she orders twelve bowls for a tower that, for the first time since spring, has found its way back to Kudo.",
+      "route": [{ "to": "kudo" }]
+    },
+    "kudo": {
+      "speaker": "kudo",
+      "text": "Twelve. Twelve! Where am I going to find twelve bowls? Go ask the skewer man. No. Go. Run.",
+      "end": true
+    }
+  }
+}

@@ -1,0 +1,220 @@
+{
+  "id": "ide",
+  "nodes": {
+    "start": {
+      "speaker": "ide",
+      "text": "Sit. Not that chair, that chair is for people who are bleeding. Are you bleeding? Coolant counts.",
+      "once": true,
+      "else": "hub",
+      "onEnter": { "flags": ["met-ide"] },
+      "choices": [
+        { "text": "Not yet.", "to": "not-yet" },
+        { "text": "Kudo sent me.", "to": "kudo-sent", "requires": { "flag": "heard-of-ide" } },
+        { "text": "I heard you don't ask questions.", "to": "questions" }
+      ]
+    },
+    "not-yet": {
+      "speaker": "ide",
+      "text": "Good answer. Honest, with a forecast. Hold still, I'm going to look at you, and the red eye is going to look at you harder.",
+      "route": [{ "to": "scan" }]
+    },
+    "kudo-sent": {
+      "speaker": "ide",
+      "text": "Kudo sends me strays like other people send postcards. The last one was a dog with a gyroscope. The dog's doing fine. Hold still.",
+      "route": [{ "to": "scan" }]
+    },
+    "questions": {
+      "speaker": "ide",
+      "text": "I don't ask questions out loud. The eye asks them quietly and I read the answers off your firmware. It's more efficient and people lie less. Hold still.",
+      "route": [{ "to": "scan" }]
+    },
+    "scan": {
+      "speaker": "chassis",
+      "text": "DIAGNOSTIC: unauthorised read on ports 2 through 9. Recommend: refuse. Note: you have no means to refuse.",
+      "route": [{ "to": "leased" }]
+    },
+    "leased": {
+      "speaker": "ide",
+      "text": "You're leased. Of course you're leased, everyone with a plate like that is leased. Staffing agency, went under, I can see the hole where their certificate used to be. Your lease didn't die with them. It got sold. Three times. The current holder is a recovery firm, and recovery firms don't send letters.",
+      "onEnter": { "flags": ["beacon-read"] },
+      "choices": [
+        { "text": "What do they send?", "to": "beacon" },
+        { "text": "Who holds it now?", "to": "holder" }
+      ]
+    },
+    "holder": {
+      "speaker": "ide",
+      "text": "Halvard Recovery. Two trucks and a contract with every insurer in the city. They bought your paper at a discount because you're overdue, and they'll make their money back by collecting you and leasing you out again, cleaned. Cleaned means the version of you that walked in here doesn't walk out.",
+      "route": [{ "to": "beacon" }]
+    },
+    "beacon": {
+      "speaker": "ide",
+      "text": "They send a ping. There's a beacon in your firmware, under the boot loader, older than your face. Every few hours it calls home, and every time it calls, their map gets a little sharper. When it's sharp enough, the trucks come down the ramp. The tall antenna on the pylon shrine carries it best, if you want to hear it for yourself.",
+      "choices": [
+        { "text": "Can you take it out?", "to": "take-out" },
+        { "text": "How long do I have?", "to": "how-long" }
+      ]
+    },
+    "how-long": {
+      "speaker": "ide",
+      "text": "Depends how loud you are. Every time you give your lease number to somebody who logs it, every time you stand on a bright street with a utility drone overhead, it gets sharper. Every night you stay dark, it blurs a little. Weeks. Fewer if you're stupid.",
+      "route": [{ "to": "take-out" }]
+    },
+    "take-out": {
+      "speaker": "ide",
+      "text": "Take it out, no. It's welded into the part of you that knows how to stand up. Patch it, yes. I can teach it to call a number that doesn't answer. It's slow work and the parts are hard to find, and I don't take cred for it, because cred is traceable and I'm not.",
+      "choices": [
+        { "text": "Then what do you take?", "to": "favors" },
+        { "text": "Why would you help me?", "to": "why-help" }
+      ]
+    },
+    "why-help": {
+      "speaker": "ide",
+      "text": "I'm not helping you. I'm trading with you. Helping is what people call it when they want the bill to be emotional. Mine won't be.",
+      "route": [{ "to": "favors" }]
+    },
+    "favors": {
+      "speaker": "ide",
+      "text": "Favors. That wall. Every name on it owes me something, and every line next to a name is a thing they did to pay it down. Fetch me parts. Hold the light when I cut. When your column's full, I patch your beacon and your name comes off the wall. That's the whole economy down here. It's older than cred and it never crashes.",
+      "choices": [
+        { "text": "Deal.", "to": "deal" },
+        { "text": "And if the trucks come first?", "to": "trucks" }
+      ]
+    },
+    "trucks": {
+      "speaker": "ide",
+      "text": "Then you run, and I tell them I've never seen you, and if they bring you back here in pieces I'll put the pieces back for free. Once. Don't make me do it twice, I'll start to feel something.",
+      "route": [{ "to": "deal" }]
+    },
+    "deal": {
+      "speaker": "ide",
+      "text": "Good. There's a man who sells servo seals out of a fridge two alleys over. Tell him I sent you and don't tell him anything else, especially not your lease number. Go.",
+      "end": true
+    },
+    "hub": {
+      "speaker": "ide",
+      "text": "You're back. Chair on the left.",
+      "route": [
+        { "if": { "drive": "paper", "status": "complete" }, "to": "hub-after" },
+        { "if": { "clock": "beacon", "min": 6 }, "to": "hub-urgent" },
+        { "to": "hub-normal" }
+      ]
+    },
+    "hub-normal": {
+      "speaker": "ide",
+      "text": "Speak, or hold something. I have three patients and two hands.",
+      "choices": [
+        { "text": "How close is the beacon?", "to": "beacon-status" },
+        { "text": "How's my column on the wall?", "to": "favor-status" },
+        { "text": "Who held my paper before Halvard?", "to": "history" },
+        { "text": "Why a clinic down here?", "to": "ide-why", "requires": { "clock": "ide-favors", "min": 2 } },
+        { "text": "Nothing. I'll go.", "to": "leave" }
+      ]
+    },
+    "hub-urgent": {
+      "speaker": "ide",
+      "text": "Close the door. Close it. Your beacon's been shouting all week, I can hear it from here and I'm not even looking. They're near.",
+      "choices": [
+        { "text": "How near?", "to": "beacon-status" },
+        { "text": "How's my column on the wall?", "to": "favor-status" },
+        { "text": "What do I do?", "to": "urgent-advice" }
+      ]
+    },
+    "urgent-advice": {
+      "speaker": "ide",
+      "text": "Stay off the bright streets. The repeater behind Soap & Signal can sing your own frequency back at it, if someone tunes it right. And bring me parts, faster, because the patch is the only thing that ends this. Everything else just moves the date.",
+      "route": [{ "to": "hub" }]
+    },
+    "hub-after": {
+      "speaker": "ide",
+      "text": "My favorite former debtor. You look quiet. Firmware-quiet. It suits you.",
+      "choices": [
+        { "text": "Is it really gone?", "to": "after-gone" },
+        { "text": "Why a clinic down here?", "to": "ide-why" },
+        { "text": "Just visiting.", "to": "leave" }
+      ]
+    },
+    "after-gone": {
+      "speaker": "ide",
+      "text": "The beacon's still there. It's calling a number in a building that was demolished in 2058. As far as Halvard's map knows, you walked into the sea. Don't give anyone your lease number and you'll stay drowned.",
+      "route": [{ "to": "hub" }]
+    },
+    "beacon-status": {
+      "speaker": "ide",
+      "text": "Let me listen.",
+      "route": [
+        { "if": { "clock": "beacon", "min": 6 }, "to": "beacon-close" },
+        { "if": { "clock": "beacon", "min": 3 }, "to": "beacon-mid" },
+        { "to": "beacon-far" }
+      ]
+    },
+    "beacon-far": {
+      "speaker": "ide",
+      "text": "Faint. Their map has you somewhere in the Sump, which is like knowing a fish is somewhere in the sea. Keep it that way.",
+      "route": [{ "to": "hub" }]
+    },
+    "beacon-mid": {
+      "speaker": "ide",
+      "text": "Sharper than I'd like. They know your street. Maybe your side of the street. Don't sleep in the same place twice in a row, and for the love of anything, stop telling people your number.",
+      "route": [{ "to": "hub" }]
+    },
+    "beacon-close": {
+      "speaker": "ide",
+      "text": "They know which vent. If you hear diesel on the ramp, don't be curious about it.",
+      "route": [{ "to": "hub" }]
+    },
+    "favor-status": {
+      "speaker": "ide",
+      "text": "Let me look at the wall.",
+      "route": [
+        { "if": { "clock": "ide-favors", "min": 4 }, "to": "favor-nearly" },
+        { "if": { "clock": "ide-favors", "min": 2 }, "to": "favor-some" },
+        { "to": "favor-none" }
+      ]
+    },
+    "favor-none": {
+      "speaker": "ide",
+      "text": "Your column is a name and a lot of white paint. The fridge man still has seals. My lamp still needs holding.",
+      "route": [{ "to": "hub" }]
+    },
+    "favor-some": {
+      "speaker": "ide",
+      "text": "You're on the wall properly now. Some lines. Enough that I've started ordering the patch parts on credit, which is to say I've told a man I'll owe him.",
+      "route": [{ "to": "hub" }]
+    },
+    "favor-nearly": {
+      "speaker": "ide",
+      "text": "Nearly full. The parts are on the shelf. A couple more nights of you being useful and I'll put you under.",
+      "route": [{ "to": "hub" }]
+    },
+    "history": {
+      "speaker": "ide",
+      "text": "First, the agency, Brightline Staffing, who built you to stock warehouses and fold laundry and smile on the third frame. Then a bank, for eleven days, who never looked at you. Then a fund that bundled you with four hundred other leases and sold the bundle at a loss. Then Halvard. Nobody in that chain ever met you. You're the only one of them who's been to the Sump.",
+      "once": true,
+      "else": "history-again",
+      "route": [{ "to": "hub" }]
+    },
+    "history-again": {
+      "speaker": "ide",
+      "text": "Agency, bank, fund, Halvard. It doesn't get better with repetition. Paper never does.",
+      "route": [{ "to": "hub" }]
+    },
+    "ide-why": {
+      "speaker": "ide",
+      "text": "I was a surgeon for an insurer, up the stacks. My job was deciding which arms were worth reattaching. Arms are always worth reattaching. The insurer disagreed, on average. Down here nobody has an average. They have an arm.",
+      "once": true,
+      "else": "ide-why-again",
+      "route": [{ "to": "hub" }]
+    },
+    "ide-why-again": {
+      "speaker": "ide",
+      "text": "Arms. Averages. I told you. Hand me that clamp.",
+      "route": [{ "to": "hub" }]
+    },
+    "leave": {
+      "speaker": "narrator",
+      "text": "The red eye follows you to the door and then, with what looks like reluctance, goes back to the patient in the bleeding chair.",
+      "end": true
+    }
+  }
+}

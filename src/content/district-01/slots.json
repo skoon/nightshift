@@ -1,0 +1,170 @@
+[
+  {
+    "id": "kudo-dishes", "location": "kudo-stand", "label": "Wash dishes for Kudo", "risk": "safe", "unlockIf": null,
+    "outcomes": {
+      "positive": { "cred": 3, "clock": "kudo-trust:+1", "text": "Forty bowls, a stockpot and the ladle he swears is older than the dock. Kudo checks one against the light, says nothing, and slides you three cred and the end of the broth." },
+      "neutral": { "cred": 1, "clock": "kudo-trust:+1", "text": "You chip a rim. He sees. He hands you a cloth for the next one anyway, which from Kudo is a speech." },
+      "negative": { "energy": -1, "text": "The sink backs up with sump water at the worst moment and you spend the hour bailing instead of washing. Kudo pays you in silence, which is to say not at all." }
+    }
+  },
+  {
+    "id": "kudo-deliver", "location": "kudo-stand", "label": "Run bowls to the towers on foot", "risk": "standard", "unlockIf": { "flag": "met-kudo" },
+    "outcomes": {
+      "positive": { "cred": 4, "clock": "kudo-trust:+1", "text": "Twelve stairwells, nine doors, every bowl still hot. Two customers ask where he went. You tell them: same pylon, no app. They write it down on paper, like it is a secret." },
+      "neutral": { "cred": 2, "text": "Half the orders were for the wrong tower. The platform's old map still routes his regulars to an address that has been underwater since spring." },
+      "negative": { "condition": -5, "clock": "heat:+1", "text": "A building guard runs your face against the platform's courier list and doesn't find it. You leave by the service chute, minus a bowl and a strip of synth-skin." }
+    }
+  },
+  {
+    "id": "renewal-forms", "location": "tenants-room", "label": "Chase Kudo's renewal paperwork", "risk": "standard", "unlockIf": { "flag": "met-kudo" },
+    "outcomes": {
+      "positive": { "clock": "renewal:+2", "text": "The tenants' room has a printer that still talks to the district office. You find the form, the form behind the form, and the clerk who stamps both for a bowl of Kudo's broth." },
+      "neutral": { "clock": "renewal:+1", "text": "One stamp out of the three. The clerk's queue resets at midnight, along with everyone's patience." },
+      "negative": { "clock": "heat:+1", "text": "You file under the wrong license class and the system flags the stall for inspection. A drone will come look at the pylon. Kudo will hear about it." }
+    }
+  },
+  {
+    "id": "kiosk-review", "location": "staffing-kiosk", "label": "Work the platform's review queue", "risk": "dangerous", "unlockIf": { "flag": "met-kudo" },
+    "outcomes": {
+      "positive": { "clock": "renewal:+2", "cred": 2, "text": "The kiosk farms out review moderation by the minute. You clear a thousand junk ratings and, in the middle of them, quietly restore Kudo's. The stand blinks back onto the map at four stars." },
+      "neutral": { "clock": "renewal:+1", "text": "You get one of his reviews reinstated before the queue rotates you to a different district. It is something." },
+      "negative": { "condition": -10, "clock": "heat:+1", "text": "The moderation shim was not built for your firmware. It reaches back down the cable and reads you. Something in your chest gets warm in a way it should not." }
+    }
+  },
+  {
+    "id": "courier-run", "location": "courier-depot", "label": "Run a short-haul parcel", "risk": "standard", "unlockIf": null,
+    "outcomes": {
+      "positive": { "cred": 5, "text": "In and out across the Sump before the rain changes direction. The depot pays per drop and you drop fast." },
+      "neutral": { "cred": 3, "text": "The parcel is heavier than the label says and smells of fish. You deliver it. You do not ask." },
+      "negative": { "condition": -5, "cred": 1, "text": "A loose grate on Fourth takes your foot to the ankle. The parcel arrives. You arrive limping." }
+    }
+  },
+  {
+    "id": "courier-night", "location": "courier-depot", "label": "Take a no-questions night run", "risk": "dangerous", "unlockIf": null,
+    "outcomes": {
+      "positive": { "cred": 10, "text": "A sealed case, an unlit address in the high stacks, a woman who counts the cash twice and you once. Ten cred. Your diagnostics politely decline to log the trip." },
+      "neutral": { "cred": 5, "clock": "heat:+1", "text": "Delivered. On the way back a utility drone takes your picture, briefly and without much interest." },
+      "negative": { "condition": -12, "clock": "heat:+1", "text": "Somebody wanted the case more than the client did. You keep it. You keep most of your left arm, too." }
+    }
+  },
+  {
+    "id": "laundry-fold", "location": "laundromat", "label": "Fold for the night attendant", "risk": "safe", "unlockIf": null, "usesPerCycle": 2,
+    "outcomes": {
+      "positive": { "cred": 2, "energy": 1, "text": "Warm towels, a working heater and a radio playing a station that went off the air in 2061. You come out pressed and a little recharged." },
+      "neutral": { "cred": 2, "text": "Sheets, more sheets, and one jacket with a pocket full of somebody else's receipts." },
+      "negative": { "cred": 1, "text": "Dryer four eats a whole load and spits it out grey. The attendant docks you half and apologises for the dryer, not for the docking." }
+    }
+  },
+  {
+    "id": "laundry-signal", "location": "laundromat", "label": "Tune the repeater in the back", "risk": "standard", "unlockIf": { "flag": "met-ide" },
+    "outcomes": {
+      "positive": { "clock": "beacon:-2", "text": "Soap & Signal earns the second half of its name behind the dryers: a pirate repeater Ide uses to whisper. You tune it to sing your beacon's own frequency back at it. The ping stutters and loses you for a while." },
+      "neutral": { "clock": "beacon:-1", "text": "The repeater holds for an hour before the dryer cycle drowns it. An hour is an hour." },
+      "negative": { "clock": "beacon:+1", "text": "Wrong band. For a few seconds the repeater broadcasts exactly where you are to anybody listening, and somebody is." }
+    }
+  },
+  {
+    "id": "ide-errand", "location": "ide-clinic", "label": "Fetch parts for Ide", "risk": "standard", "unlockIf": { "flag": "met-ide" },
+    "outcomes": {
+      "positive": { "clock": "ide-favors:+2", "text": "A crate of grey-market servo seals from a man who sells them out of a fridge. Ide counts them, nods, and marks something on the wall beside your name." },
+      "neutral": { "clock": "ide-favors:+1", "text": "Half the seals are counterfeit. Ide sorts them by sound, tapping each one on her teeth. Half a favor, then." },
+      "negative": { "clock": "beacon:+1", "text": "The fridge man asks for your lease number to put on the receipt. Old habits. You give it before you think. Somewhere, a map updates." }
+    }
+  },
+  {
+    "id": "ide-assist", "location": "ide-clinic", "label": "Hold the light for a procedure", "risk": "dangerous", "unlockIf": { "all": [{ "flag": "met-ide" }, { "clock": "ide-favors", "min": 2 }] },
+    "outcomes": {
+      "positive": { "clock": "ide-favors:+2", "cred": 4, "text": "A dock worker's hand, rebuilt finger by finger under your lamp. You do not shake. Ide tells you so, which she has never said to anyone, according to the dock worker." },
+      "neutral": { "clock": "ide-favors:+1", "text": "The patient wakes halfway and you hold him down instead of the lamp. It goes fine. It goes loud." },
+      "negative": { "condition": -10, "clock": "heat:+1", "text": "The patient's employer arrives mid-procedure to collect the hardware. You stand in the door. You are, briefly, the hardware that gets collected." }
+    }
+  },
+  {
+    "id": "shrine-tend", "location": "pylon-shrine", "label": "Tend the pylon shrine", "risk": "safe", "unlockIf": null,
+    "outcomes": {
+      "positive": { "condition": 3, "text": "Sweep the offerings, relight the cable-candles, straighten the paper cranes someone folds out of utility bills. Your diagnostics report nothing wrong for the first time in days." },
+      "neutral": { "energy": 1, "text": "You sit on the step for the hour. The pylon hums in a key that matches your fan. Nobody needs anything from you." },
+      "negative": { "energy": -1, "text": "The old woman who usually tends it is there first and would like you to know it. You sweep anyway. She supervises." }
+    }
+  },
+  {
+    "id": "shrine-listen", "location": "pylon-shrine", "label": "Listen for the beacon on the pylon", "risk": "standard", "unlockIf": { "flag": "beacon-read" },
+    "outcomes": {
+      "positive": { "clock": "beacon:-1", "text": "The pylon is the tallest antenna in the Sump. Pressed against it you can hear your own beacon calling, and the answering pings, and how far away they are. Farther than you feared. You walk the long way home to keep it that way." },
+      "neutral": { "text": "Static, rain and a monorail going over. Whatever is listening for you is quiet tonight." },
+      "negative": { "clock": "beacon:+1", "text": "You hear the answer too late: something already close, already patient. You stay off the main streets the rest of the night." }
+    }
+  },
+  {
+    "id": "market-haul", "location": "night-market", "label": "Haul crates on market row", "risk": "standard", "unlockIf": null,
+    "outcomes": {
+      "positive": { "cred": 5, "text": "Ice, then fish, then the ice again because the fish arrived early. The stallholders pay you in cred and in gossip, and both turn out useful." },
+      "neutral": { "cred": 3, "text": "Steady work. The skewer man throws in a burnt one for free." },
+      "negative": { "energy": -1, "cred": 1, "text": "A crate of melons, a wet ramp, gravity. You pay for two melons out of your wages." }
+    }
+  },
+  {
+    "id": "market-hawk", "location": "night-market", "label": "Hawk umbrellas in the downpour", "risk": "safe", "unlockIf": null,
+    "outcomes": {
+      "positive": { "cred": 3, "text": "The rain turns sideways at midnight and you sell out in eleven minutes." },
+      "neutral": { "cred": 2, "text": "It rains the way it always rains. People buy umbrellas the way they always buy them: one, reluctantly." },
+      "negative": { "cred": 1, "text": "The rain stops for exactly the hour you are selling umbrellas. The Sump has a sense of humour." }
+    }
+  },
+  {
+    "id": "pump-intake", "location": "pump-station", "label": "Clear an intake grate", "risk": "dangerous", "unlockIf": { "flag": "met-oye" },
+    "outcomes": {
+      "positive": { "cred": 6, "clock": "intakes:+2", "text": "Chest-deep in the black water, cutting tangled cable off the grate by feel. When it clears, the pull nearly takes your legs. Upstairs, Oye's needles swing back toward green." },
+      "neutral": { "cred": 3, "clock": "intakes:+1", "text": "You get half the grate before the flow gets too strong to stand in. Half a grate is a lot of water not in somebody's kitchen." },
+      "negative": { "condition": -15, "text": "The grate clears all at once with you against it. Oye cuts the pump in time. Mostly in time." }
+    }
+  },
+  {
+    "id": "pump-log", "location": "pump-station", "label": "Fix the numbers in the utility log", "risk": "standard", "unlockIf": { "flag": "oye-showed-ledger" },
+    "outcomes": {
+      "positive": { "clock": "intakes:+1", "text": "The utility reads the station's log remotely and decides from it what to repair, which is to say nothing. You make the log say what Oye's needles say. A maintenance ticket opens for the first time in a year." },
+      "neutral": { "clock": "heat:+1", "text": "The edit holds, but the audit trail shows an edit. Someone at the utility will see it eventually." },
+      "negative": { "clock": "heat:+2", "text": "The log locks you out mid-entry and pages a supervisor. Oye pulls the plug from the wall. It may not have been fast enough." }
+    }
+  },
+  {
+    "id": "rooftop-watch", "location": "rooftop", "label": "Watch for utility drones", "risk": "safe", "unlockIf": { "flag": "met-oye" },
+    "outcomes": {
+      "positive": { "clock": "heat:-1", "energy": 1, "text": "From the roof you can see the drones' whole route. You signal the pump crew twice and the drones photograph an empty, perfectly legal station. The view is not bad either." },
+      "neutral": { "clock": "heat:-1", "text": "One drone, one warning, one tarp pulled over one illegal pump. Routine." },
+      "negative": { "energy": -1, "text": "Hours of rain and nothing. Your joints report the humidity in detail." }
+    }
+  },
+  {
+    "id": "tenants-meeting", "location": "tenants-room", "label": "Organise the tenants' pump fund", "risk": "safe", "unlockIf": { "flag": "heard-of-oye" },
+    "outcomes": {
+      "positive": { "clock": "intakes:+1", "text": "You explain the pumps the way Oye explained them to you, with your hands. By the end there's a jar on the table and a list of names who will carry sandbags." },
+      "neutral": { "cred": 1, "text": "Mostly arguments about whose turn it is to bring tea. One person hands you a coin for your trouble." },
+      "negative": { "clock": "heat:+1", "text": "Someone in the room works for the utility's community liaison office, and takes notes." }
+    }
+  },
+  {
+    "id": "lattice-floor", "location": "golden-lattice", "label": "Work the floor at the Golden Lattice", "risk": "dangerous", "unlockIf": null,
+    "outcomes": {
+      "positive": { "cred": 8, "text": "You walk the pachinko aisles resetting jammed machines and the regulars tip you for luck. A synth on the floor is considered lucky. Nobody says why." },
+      "neutral": { "cred": 3, "text": "The floor manager pays you in tokens and lets you change half of them back." },
+      "negative": { "condition": -5, "clock": "heat:+1", "text": "A machine pays out a jackpot while you have your hand in it and the manager decides you are a thief. You leave through the kitchen." }
+    }
+  },
+  {
+    "id": "vent-rest", "location": "the-vent", "label": "Power down behind the vents", "risk": "safe", "unlockIf": null,
+    "outcomes": {
+      "positive": { "energy": 2, "text": "The laundromat's exhaust runs warm through the wall at your back. You sleep the clean, dreamless sleep of a machine with nothing scheduled." },
+      "neutral": { "energy": 1, "text": "Half rest. The vent cycles, the rain finds the gap in the tarp, and you count the drops in binary." },
+      "negative": { "condition": -3, "text": "Cold water pools under you while you are powered down and your diagnostics wake you with a list." }
+    }
+  },
+  {
+    "id": "staffing-gig", "location": "staffing-kiosk", "label": "Take a gig from the kiosk", "risk": "standard", "unlockIf": null,
+    "outcomes": {
+      "positive": { "cred": 6, "text": "Four hours of inventory in a warehouse that smells of new plastic. The kiosk pays on time, which is its only virtue." },
+      "neutral": { "cred": 3, "text": "The gig was real but the hours were half of what was posted. The kiosk thanks you for your flexibility." },
+      "negative": { "cred": 1, "condition": -4, "text": "You lift something the posting described as light. Your rating goes up a point. Your shoulder goes the other way." }
+    }
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "id": "intro",
+  "nodes": {
+    "start": {
+      "speaker": "narrator",
+      "text": "Lantern Sump. A neighborhood built in a drained dry dock below the tide line, kept dry by pumps that a private utility bills by the liter. It rains here every night. The sea is on the other side of the wall, and everybody can hear it.",
+      "route": [{ "to": "you" }]
+    },
+    "you": {
+      "speaker": "narrator",
+      "text": "You are a synthetic contractor. Your staffing agency went under in the middle of your contract and left you in the Sump with a chassis lease, a firmware subscription and a rating, all of which keep billing you. For a month you've slept behind a warm vent on the noodle row.",
+      "route": [{ "to": "boot" }]
+    },
+    "boot": {
+      "speaker": "chassis",
+      "text": "DIAGNOSTIC: power at sixty-one percent. Lease: overdue. Firmware: overdue. Rating: three point two and falling. Residence: none. Recommend: find work. Recommend: find food. Recommend: find a door.",
+      "choices": [
+        { "text": "(Get up.)", "to": "up" },
+        { "text": "(Lie there a while longer.)", "to": "lie" }
+      ]
+    },
+    "lie": {
+      "speaker": "chassis",
+      "text": "DIAGNOSTIC: lying here does not reduce any outstanding balance. Noted: it does not increase them either. Allowing four more minutes.",
+      "route": [{ "to": "up" }]
+    },
+    "up": {
+      "speaker": "narrator",
+      "text": "On the other side of the vent wall somebody is ladling broth and talking to six empty stools. Each night is a shift: roll your dice, spend them on work around the Sump, eat, and end the shift before the bills come due. Walking is free. Work is not.",
+      "end": true
+    }
+  }
+}

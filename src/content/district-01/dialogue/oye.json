@@ -1,0 +1,197 @@
+{
+  "id": "oye",
+  "nodes": {
+    "start": {
+      "speaker": "oye",
+      "text": "If you're from the utility, the pumps are fine, the log is accurate and I've never seen you. If you're not from the utility, grab a wrench.",
+      "once": true,
+      "else": "hub",
+      "onEnter": { "flags": ["met-oye", "heard-of-oye"] },
+      "choices": [
+        { "text": "I'm not from the utility.", "to": "not-utility" },
+        { "text": "Kudo says you won't talk to him.", "to": "kudo-bowl", "requires": { "flag": "met-kudo" } },
+        { "text": "(Grab a wrench.)", "to": "wrench" }
+      ]
+    },
+    "not-utility": {
+      "speaker": "oye",
+      "text": "Everybody says that. The last utility inspector said it while wearing the utility's jacket. I let him hold the wrench anyway. He held it wrong. You're holding nothing, which is worse.",
+      "route": [{ "to": "station" }]
+    },
+    "kudo-bowl": {
+      "speaker": "oye",
+      "text": "Kudo thinks I'm angry about a bowl of broth from 2063. I'm angry he remembers the year. Tell him the station's still running, that's all he wants to know. It's all anybody down here wants to know.",
+      "route": [{ "to": "station" }]
+    },
+    "wrench": {
+      "speaker": "oye",
+      "text": "Good. That one's for the left valve. Don't touch the right valve, the right valve is load-bearing in ways I've stopped trying to explain. Now hold that while I tell you what you've walked into.",
+      "route": [{ "to": "station" }]
+    },
+    "station": {
+      "speaker": "oye",
+      "text": "Pump Station 7. Six pumps, built for a dock that was supposed to be temporary. They move the sea out of the Sump every night, about the volume of the Sump. Three of them work. Two work if I talk to them. One is a museum. And the utility, which owns all six, has scheduled zero repairs in fourteen months.",
+      "choices": [
+        { "text": "Why would they let it fail?", "to": "why-fail" },
+        { "text": "What do you need?", "to": "need" }
+      ]
+    },
+    "why-fail": {
+      "speaker": "oye",
+      "text": "Because a dry district pays them by the liter and a flooded one pays them by the policy. The insurance on the Sump is older than the pumps. If the water comes in, the utility claims the land as a loss, buys it back at flood price, drains it properly and sells it up the stacks. They don't have to do anything. They just have to keep not doing anything.",
+      "choices": [
+        { "text": "How do you know?", "to": "ledger" },
+        { "text": "What do you need?", "to": "need" }
+      ]
+    },
+    "ledger": {
+      "speaker": "oye",
+      "text": "Because I keep a ledger, on paper, of every reading these needles have ever given me, and I keep a copy of the log the utility reads remotely. They don't match. Somebody upstairs edits the log so the station looks fine on their screen while it drowns on mine. Here. Look at the columns. My handwriting and their lies, side by side.",
+      "onEnter": { "flags": ["oye-showed-ledger"] },
+      "route": [{ "to": "ledger-look" }]
+    },
+    "ledger-look": {
+      "speaker": "chassis",
+      "text": "DIAGNOSTIC: variance between columns exceeds tolerance on 214 of 220 rows. Probability of instrument error: low. Probability of intent: high.",
+      "route": [{ "to": "need" }]
+    },
+    "need": {
+      "speaker": "oye",
+      "text": "I need the intakes cleared. Every grate on the seaward side is choked with cable, net and whatever the high stacks threw in the canal this week. Somebody has to go down there in the dark, chest-deep, with a cutter, while the pumps are pulling. I pay well. I pay well because people don't come back twice.",
+      "choices": [
+        { "text": "I'll go down.", "to": "agree" },
+        { "text": "Why do you do this?", "to": "oye-why-first" }
+      ]
+    },
+    "oye-why-first": {
+      "speaker": "oye",
+      "text": "Ask me again after you've been down there. You'll either understand, or you won't ask.",
+      "route": [{ "to": "agree" }]
+    },
+    "agree": {
+      "speaker": "oye",
+      "text": "Boots are by the door. They won't fit, nothing fits. Clip on to the rail. If the pull takes you, let go of the cutter, not the rail. Cutters I can replace.",
+      "end": true
+    },
+    "hub": {
+      "speaker": "oye",
+      "text": "Listen. Hear that? That's three pumps. Some nights it's two.",
+      "route": [
+        { "if": { "drive": "high-water", "status": "complete" }, "to": "hub-holding" },
+        { "if": { "clock": "heat", "min": 3 }, "to": "hub-heat" },
+        { "to": "hub-normal" }
+      ]
+    },
+    "hub-normal": {
+      "speaker": "oye",
+      "text": "Water's coming either way. What do you want to know while it does?",
+      "choices": [
+        { "text": "How are the intakes?", "to": "intake-status" },
+        { "text": "Tell me about the utility.", "to": "utility" },
+        { "text": "Show me the ledger.", "to": "ledger", "requires": { "flag": "oye-showed-ledger", "set": false } },
+        { "text": "Why do you do this?", "to": "oye-why", "requires": { "clock": "intakes", "min": 2 } },
+        { "text": "The tenants could help.", "to": "tenants" },
+        { "text": "Nothing. Back to work.", "to": "leave" }
+      ]
+    },
+    "hub-heat": {
+      "speaker": "oye",
+      "text": "Drones over the canal three times tonight. Somebody upstairs is paying attention, and attention is the one thing this station can't afford. Whatever you're doing, do less of it where they can see.",
+      "choices": [
+        { "text": "How do I lose them?", "to": "lose-them" },
+        { "text": "How are the intakes?", "to": "intake-status" },
+        { "text": "Back to work.", "to": "leave" }
+      ]
+    },
+    "lose-them": {
+      "speaker": "oye",
+      "text": "Go up on the roof and watch their routes. Signal the crew when one's coming and we'll pull the tarps over the pumps that aren't supposed to be running. They photograph a dead station and go home. It's the most boring heroism there is.",
+      "route": [{ "to": "hub" }]
+    },
+    "hub-holding": {
+      "speaker": "oye",
+      "text": "You hear that? Five. Five pumps. I haven't heard five since my father ran this place.",
+      "choices": [
+        { "text": "Will it hold?", "to": "holding-hold" },
+        { "text": "Why do you do this?", "to": "oye-why" },
+        { "text": "Just listening.", "to": "leave" }
+      ]
+    },
+    "holding-hold": {
+      "speaker": "oye",
+      "text": "Tonight. And with the log saying what the needles say, the utility has to open repair tickets or explain in writing why it didn't. They hate writing. It'll hold for a while. A while is all anything holds for. That's not sad, it's maintenance.",
+      "route": [{ "to": "hub" }]
+    },
+    "intake-status": {
+      "speaker": "oye",
+      "text": "Let me read the needles.",
+      "route": [
+        { "if": { "clock": "intakes", "min": 4 }, "to": "intakes-good" },
+        { "if": { "clock": "intakes", "min": 2 }, "to": "intakes-some" },
+        { "to": "intakes-bad" }
+      ]
+    },
+    "intakes-bad": {
+      "speaker": "oye",
+      "text": "Choked. The pumps are pulling against a wall of net. Every hour like this cooks a bearing. Go down, or stand there and listen to them cook.",
+      "route": [{ "to": "hub" }]
+    },
+    "intakes-some": {
+      "speaker": "oye",
+      "text": "Two grates clear and the needles moved for the first time this month. Don't get proud. The canal refills them by Thursday.",
+      "route": [{ "to": "hub" }]
+    },
+    "intakes-good": {
+      "speaker": "oye",
+      "text": "The seaward side is breathing. Pump four came back on its own an hour ago. I swear it sounded embarrassed.",
+      "route": [{ "to": "hub" }]
+    },
+    "utility": {
+      "speaker": "oye",
+      "text": "Sump Water Holdings. They don't have an office, they have a reception desk with a plant, and the plant is plastic. They bill by the liter, they repair by exception and they model the flood the way other companies model a product launch. I've never met a person who works there who knows where the Sump is.",
+      "once": true,
+      "else": "utility-again",
+      "route": [{ "to": "hub" }]
+    },
+    "utility-again": {
+      "speaker": "oye",
+      "text": "Plastic plant. Liters. Insurance. I've said it all and it's still true.",
+      "route": [{ "to": "hub" }]
+    },
+    "tenants": {
+      "speaker": "oye",
+      "text": "The tenants' room. They could carry sandbags and pass a jar around for parts, if somebody walked them through what the pumps do. Not me. They think I'm the utility. I've got the hardhat for it.",
+      "route": [{ "to": "hub" }]
+    },
+    "oye-why": {
+      "speaker": "oye",
+      "text": "My father ran this station. He kept a ledger too. When they found him, the ledger was on the bench, open, and the last line said all six pumps green. He'd been down at the intakes himself because nobody else would go. So. I go. Or I find people who'll go, and I pay them well, and I keep the ledger honest. That's all it is. It's not brave. It's bookkeeping.",
+      "once": true,
+      "else": "oye-why-again",
+      "choices": [
+        { "text": "I'm sorry.", "to": "oye-sorry" },
+        { "text": "I'll keep going down.", "to": "oye-keep" }
+      ]
+    },
+    "oye-sorry": {
+      "speaker": "oye",
+      "text": "So was the utility. They sent a plant. Plastic.",
+      "route": [{ "to": "hub" }]
+    },
+    "oye-keep": {
+      "speaker": "oye",
+      "text": "I know. That's why I told you. I don't tell the ones who won't.",
+      "route": [{ "to": "hub" }]
+    },
+    "oye-why-again": {
+      "speaker": "oye",
+      "text": "Bookkeeping. Hand me the cutter.",
+      "route": [{ "to": "hub" }]
+    },
+    "leave": {
+      "speaker": "narrator",
+      "text": "The station shudders as pump two catches, misses, catches. Oye puts her hand flat on the housing until it settles, like calming an animal.",
+      "end": true
+    }
+  }
+}

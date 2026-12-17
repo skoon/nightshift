@@ -1,0 +1,14 @@
+{
+  "id": "rooftop", "name": "The Rooftop", "w": 10, "d": 8, "floor": "tar", "walls": "concrete", "open": true,
+  "exit": { "x": 8.8, "z": 7.2 },
+  "npcs": [],
+  "props": [
+    { "sprite": "ac", "x": 2, "z": 1, "block": [1.2, 0.8] },
+    { "sprite": "plant", "x": 5, "z": 0.8 },
+    { "sprite": "crate", "x": 1, "z": 6.5, "block": [0.9, 0.9] }
+  ],
+  "anchors": [{ "location": "rooftop", "x": 5, "z": 4 }],
+  "lights": [
+    { "x": 5, "y": 2.4, "z": 4, "color": "#ff3d8b", "radius": 7, "intensity": 0.9 }
+  ]
+}

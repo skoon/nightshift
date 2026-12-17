@@ -1,0 +1,9 @@
+{
+  "frameMs": 33.3,
+  "drawCalls": 150,
+  "triangles": 120000,
+  "activeLights": 8,
+  "textureBytes": 100663296,
+  "warmupMs": 1000,
+  "repeatReportMs": 5000
+}

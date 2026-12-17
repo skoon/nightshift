@@ -1,0 +1,8 @@
+[
+  { "id": "kudo-trust", "label": "Kudo's trust", "segments": 7, "onFill": "kudo-back-room" },
+  { "id": "renewal", "label": "Stall renewal", "segments": 4, "onFill": "stand-relisted" },
+  { "id": "ide-favors", "label": "Favors owed to Ide", "segments": 6, "onFill": "beacon-patched" },
+  { "id": "beacon", "label": "Repo beacon", "segments": 8, "onFill": "repo-arrives" },
+  { "id": "intakes", "label": "Intakes cleared", "segments": 6, "onFill": "station-holds" },
+  { "id": "heat", "label": "Heat", "segments": 4, "hidden": true, "onFill": "heat-boils" }
+]

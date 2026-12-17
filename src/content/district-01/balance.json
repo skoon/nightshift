@@ -1,0 +1,12 @@
+{
+  "start": { "condition": 72, "energy": 3, "cred": 6 },
+  "limits": { "conditionMax": 100, "energyMax": 5 },
+  "pool": { "conditionPerDie": 20, "min": 1, "max": 5 },
+  "bands": {
+    "safe": { "negative": [1, 1], "neutral": [2, 4], "positive": [5, 6] },
+    "standard": { "negative": [1, 2], "neutral": [3, 4], "positive": [5, 6] },
+    "dangerous": { "negative": [1, 3], "neutral": [4, 5], "positive": [6, 6] }
+  },
+  "upkeep": { "energyPerCycle": 1, "starvingConditionLoss": 10 },
+  "clock": { "shiftStartHour": 20, "hoursPerDie": 2 }
+}

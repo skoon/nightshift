@@ -1,0 +1,210 @@
+[
+  {
+    "id": "the-vent",
+    "name": "The Vent",
+    "blurb": "A warm grate behind the noodle row. Yours, as much as anything is.",
+    "plot": "door",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "vent-rest"
+    ],
+    "shop": []
+  },
+  {
+    "id": "kudo-stand",
+    "name": "Kudo's Counter",
+    "blurb": "Six stools under the monorail pylon. Broth since before the pumps.",
+    "plot": "stall",
+    "interior": null,
+    "speaker": "kudo",
+    "dialogue": "kudo",
+    "slots": [
+      "kudo-dishes",
+      "kudo-deliver"
+    ],
+    "shop": [
+      {
+        "id": "bowl",
+        "label": "Bowl of Kudo's broth",
+        "cost": 4,
+        "effects": {
+          "energy": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "courier-depot",
+    "name": "Courier Depot",
+    "blurb": "Parcels in, parcels out, ratings everywhere.",
+    "plot": "door",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "courier-run",
+      "courier-night"
+    ],
+    "shop": []
+  },
+  {
+    "id": "ide-clinic",
+    "name": "Doc Ide's Clinic",
+    "blurb": "Three chairs, one surgeon, no questions on the intake form.",
+    "plot": "door",
+    "interior": "clinic",
+    "speaker": "ide",
+    "dialogue": "ide",
+    "slots": [
+      "ide-errand",
+      "ide-assist"
+    ],
+    "shop": [
+      {
+        "id": "patch",
+        "label": "Synth-skin patch",
+        "cost": 7,
+        "effects": {
+          "condition": 6
+        }
+      },
+      {
+        "id": "maintenance",
+        "label": "Full chassis service",
+        "cost": 18,
+        "effects": {
+          "condition": 18
+        }
+      }
+    ]
+  },
+  {
+    "id": "pump-station",
+    "name": "Pump Station 7",
+    "blurb": "The reason the Sump is dry. For now.",
+    "plot": "door",
+    "interior": "pump",
+    "speaker": "oye",
+    "dialogue": "oye",
+    "slots": [
+      "pump-intake",
+      "pump-log"
+    ],
+    "shop": []
+  },
+  {
+    "id": "laundromat",
+    "name": "Soap & Signal",
+    "blurb": "Washers, a dead arcade cabinet and the best free wifi in the dock.",
+    "plot": "door",
+    "interior": "laundromat",
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "laundry-fold",
+      "laundry-signal"
+    ],
+    "shop": []
+  },
+  {
+    "id": "golden-lattice",
+    "name": "The Golden Lattice",
+    "blurb": "A pachinko parlor where the steel balls rattle all night and nobody looks up.",
+    "plot": "door",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "lattice-floor"
+    ],
+    "shop": []
+  },
+  {
+    "id": "night-market",
+    "name": "Night-Market Row",
+    "blurb": "Skewers, chargers, umbrellas and rumours, priced by the hour.",
+    "plot": "stall",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "market-haul",
+      "market-hawk"
+    ],
+    "shop": [
+      {
+        "id": "skewers",
+        "label": "Skewers, two",
+        "cost": 2,
+        "effects": {
+          "energy": 1
+        }
+      },
+      {
+        "id": "cell",
+        "label": "Charge cell, used",
+        "cost": 5,
+        "effects": {
+          "energy": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "pylon-shrine",
+    "name": "Pylon Shrine",
+    "blurb": "Incense, cable ties and a saint nobody can name.",
+    "plot": "kiosk",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "shrine-tend",
+      "shrine-listen"
+    ],
+    "shop": []
+  },
+  {
+    "id": "rooftop",
+    "name": "The Rooftop",
+    "blurb": "Above the tide line, for once.",
+    "plot": "door",
+    "interior": "rooftop",
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "rooftop-watch"
+    ],
+    "shop": []
+  },
+  {
+    "id": "tenants-room",
+    "name": "Tenants' Room",
+    "blurb": "Folding chairs, a kettle and minutes nobody reads.",
+    "plot": "door",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "renewal-forms",
+      "tenants-meeting"
+    ],
+    "shop": []
+  },
+  {
+    "id": "staffing-kiosk",
+    "name": "Staffing Kiosk",
+    "blurb": "A screen that knows your rating better than you do.",
+    "plot": "kiosk",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "kiosk-review",
+      "staffing-gig"
+    ],
+    "shop": []
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "name": "nightshift",
+  "version": "0.1.0",
+  "description": "NIGHTSHIFT \u2014 HD-2D cyberpunk cycle-survival slice (Claude entry)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "predev": "node tools/gen-audio.ts",
+    "dev": "vite",
+    "prebuild": "node tools/gen-audio.ts",
+    "audio": "node tools/gen-audio.ts",
+    "build": "npm run check && vite build && node tools/check-bundle.ts",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "check": "tsc --noEmit && node tools/check-no-any.ts",
+    "wordcount": "node tools/wordcount.ts",
+    "proxy": "node proxy/bark-proxy.ts"
+  },
+  "dependencies": {
+    "howler": "^2.2.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@types/howler": "^2.2.13",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "pump", "name": "Pump Station 7", "w": 12, "d": 9, "floor": "metal", "walls": "corrugated",
+  "exit": { "x": 10.5, "z": 8.3 },
+  "npcs": [{ "speaker": "oye", "x": 4, "z": 3, "facing": 7 }],
+  "props": [
+    { "sprite": "dumpster", "x": 2, "z": 1.2, "block": [1.7, 1] },
+    { "sprite": "crate", "x": 9, "z": 1, "block": [0.9, 0.9] },
+    { "sprite": "crate", "x": 9.9, "z": 1.2, "block": [0.9, 0.9] },
+    { "sprite": "barrier", "x": 6, "z": 6 }
+  ],
+  "anchors": [{ "location": "pump-station", "x": 4, "z": 4 }],
+  "lights": [
+    { "x": 4, "y": 2.8, "z": 3, "color": "#ff9f3a", "radius": 7, "intensity": 1.1 },
+    { "x": 9.5, "y": 2.8, "z": 6.5, "color": "#38e7ff", "radius": 5, "intensity": 0.8 }
+  ]
+}

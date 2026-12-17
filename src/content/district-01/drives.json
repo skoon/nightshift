@@ -1,0 +1,26 @@
+[
+  {
+    "id": "counter",
+    "label": "A Seat at the Counter",
+    "summary": "Kudo's stall license renewal is due and the delivery platform has delisted him. Earn his trust and get the stand back on the map.",
+    "clocks": ["kudo-trust", "renewal"],
+    "unlockIf": null,
+    "completeWhen": { "all": [{ "clock": "kudo-trust", "min": 7 }, { "clock": "renewal", "min": 4 }] }
+  },
+  {
+    "id": "paper",
+    "label": "Who Holds the Paper",
+    "summary": "Your lease has been sold three times. The current holder's repo beacon is closing in. Doc Ide can patch it, for favors.",
+    "clocks": ["ide-favors", "beacon"],
+    "unlockIf": { "flag": "met-ide" },
+    "completeWhen": { "clock": "ide-favors", "min": 6 }
+  },
+  {
+    "id": "high-water",
+    "label": "High Water",
+    "summary": "Pump Station 7 is the only thing keeping the Sump dry, and the utility wants it to fail. Oye needs the intakes cleared.",
+    "clocks": ["intakes"],
+    "unlockIf": { "flag": "met-oye" },
+    "completeWhen": { "clock": "intakes", "min": 6 }
+  }
+]

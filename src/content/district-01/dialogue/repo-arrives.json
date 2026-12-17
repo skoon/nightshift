@@ -1,0 +1,21 @@
+{
+  "id": "repo-arrives",
+  "nodes": {
+    "start": {
+      "speaker": "narrator",
+      "text": "Diesel on the ramp. Two trucks, Halvard Recovery stenciled on the doors, and a man with a scanner walking straight toward you like he already knows the way.",
+      "onEnter": { "condition": -20, "flags": ["repo-came"] },
+      "route": [{ "to": "grab" }]
+    },
+    "grab": {
+      "speaker": "chassis",
+      "text": "DIAGNOSTIC: remote shutdown command received. Authority: lease holder. Compliance: mandatory. Compliance: partial. Compliance: you are running.",
+      "route": [{ "to": "escape" }]
+    },
+    "escape": {
+      "speaker": "narrator",
+      "text": "You leave a shoulder plate and most of your dignity in the man's hands and lose them in the market row, where every stall sells an umbrella and every umbrella looks the same. The beacon is still calling. Ide can still finish the patch, if you can still pay for it.",
+      "end": true
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "station-holds",
+  "nodes": {
+    "start": {
+      "speaker": "narrator",
+      "text": "The last grate clears with a sound like a held breath let go. Above you, through the floor, one pump and then another and then another catches and holds, until the whole station is singing in a chord you've never heard it make.",
+      "onEnter": { "flags": ["station-holding"] },
+      "route": [{ "to": "oye" }]
+    },
+    "oye": {
+      "speaker": "oye",
+      "text": "Five. Do you hear it? Come up out of the water. Come up and look at the needles. I want somebody else to see them so I know I'm not making it up.",
+      "end": true
+    }
+  }
+}

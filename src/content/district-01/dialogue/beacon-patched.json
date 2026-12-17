@@ -1,0 +1,21 @@
+{
+  "id": "beacon-patched",
+  "nodes": {
+    "start": {
+      "speaker": "ide",
+      "text": "Your column's full. Lie down. This is going to feel like nothing, and then like falling, and then like nothing again. If you see a light, it's my lamp.",
+      "onEnter": { "flags": ["beacon-clean"] },
+      "route": [{ "to": "under" }]
+    },
+    "under": {
+      "speaker": "chassis",
+      "text": "DIAGNOSTIC: boot loader modified. Beacon target: unreachable. Retrying. Unreachable. Retrying. Unreachable. Retry schedule extended to: never.",
+      "route": [{ "to": "after" }]
+    },
+    "after": {
+      "speaker": "ide",
+      "text": "Done. Your name's off the wall. As far as Halvard knows, you walked into the sea. Go and be quiet somewhere. You've earned it, which is a sentence I don't say.",
+      "end": true
+    }
+  }
+}

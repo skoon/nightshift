@@ -1,0 +1,16 @@
+{
+  "id": "heat-boils",
+  "nodes": {
+    "start": {
+      "speaker": "narrator",
+      "text": "A utility drone holds station over the noodle row for a full minute, its lens turning slowly, before it moves on. The next morning there's a fine posted to your rating for loitering in a flood-risk zone.",
+      "onEnter": { "cred": -5, "flags": ["utility-watching"] },
+      "route": [{ "to": "diag" }]
+    },
+    "diag": {
+      "speaker": "chassis",
+      "text": "DIAGNOSTIC: you are now of interest. Recommend: be less interesting. The rooftop has a view of the drone routes.",
+      "end": true
+    }
+  }
+}
