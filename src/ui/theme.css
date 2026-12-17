@@ -173,6 +173,21 @@
 .panel.map .places { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4em; }
 .panel.map .place { text-align: left; }
 .panel.map .place.here { border-color: var(--cyan); }
+.panel.map .minimap { position: relative; width: min(22em, 100%); aspect-ratio: 1; margin: 0.4em auto 0.8em; }
+.panel.map .minimap canvas { width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 0 6px rgba(56, 231, 255, 0.2)); }
+.panel.map .marker {
+  position: absolute; transform: translate(-50%, -50%); min-width: 1.35em; height: 1.35em; padding: 0 0.2em;
+  display: grid; place-items: center; font: bold 0.7em/1 var(--mono); border-radius: 3px; border: 1px solid;
+}
+.panel.map .marker.known { color: #04141a; background: var(--cyan); border-color: #bff7ff; box-shadow: 0 0 6px rgba(56, 231, 255, 0.7); cursor: pointer; }
+.panel.map .marker.unknown { color: var(--ink-dim); background: rgba(20, 16, 36, 0.85); border-color: var(--ink-faint); }
+.panel.map .marker.here { background: var(--amber); border-color: #ffe0b0; box-shadow: 0 0 8px rgba(255, 179, 71, 0.8); }
+.panel.map .you {
+  position: absolute; transform: translate(-50%, -50%); width: 1.5em; height: 1.5em; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 0.2em, transparent 0.24em); border: 2px solid #fff;
+  box-shadow: 0 0 8px #fff; animation: you-pulse 1.2s ease-in-out infinite;
+}
+@keyframes you-pulse { 50% { box-shadow: 0 0 14px #fff; border-color: rgba(255, 255, 255, 0.55); } }
 
 /* End cards */
 .panel.end-card h2 { font-size: 1.6em; letter-spacing: 0.12em; }

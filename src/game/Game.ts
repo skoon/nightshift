@@ -15,6 +15,7 @@ import { AudioSystem } from '../audio/AudioSystem';
 import { EndView } from '../ui/EndView';
 import { MapView } from '../ui/MapView';
 import { mapModel } from '../ui/screens';
+import { MINIMAP_PX, minimapModel, minimapPixels } from '../ui/minimap';
 import type { TitleChoice } from '../ui/TitleView';
 import { exitPosition } from '../world/Interior';
 import { clearSave, loadGame, saveGame, type SaveV1 } from '../core/SaveGame';
@@ -91,6 +92,8 @@ export class Game {
   private readonly cycleView: CycleView;
   private readonly endView: EndView;
   private readonly mapView: MapView;
+  /** The district never changes during a session, so its mini-map image is drawn once. */
+  private minimapImage: Uint8ClampedArray | null = null;
   private readonly dialogueView: DialogueView;
   private readonly labels: Labels = makeLabels(SIM_CONTENT, FLAGS);
   private readonly memory = new Map<string, DialogueMemory>();
@@ -418,7 +421,13 @@ export class Game {
 
   private openMap(): void {
     const here = this.scenes.current === 'exterior' ? null : (LOCATIONS.find((l) => l.interior === this.scenes.current)?.id ?? null);
-    this.mapView.open(mapModel(LOCATIONS, this.discovered, here), (id) => this.travelTo(id));
+    const d = this.district;
+    const m = mapModel(LOCATIONS, this.discovered, here);
+    // Indoors the player's position is in room coordinates, so the map highlights the place instead.
+    const player = this.scenes.current === 'exterior' ? this.player.pos : null;
+    const mini = minimapModel(LOCATIONS, d.plots, m.places, here, player, d.sizeM, MINIMAP_PX);
+    this.minimapImage ??= minimapPixels(d.tiles, d.tilesW, d.sizeM, MINIMAP_PX);
+    this.mapView.open(m, mini, this.minimapImage, (id) => this.travelTo(id));
   }
 
   /** Map travel: fade to the street outside the place's door. */

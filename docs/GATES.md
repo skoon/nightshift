@@ -148,3 +148,18 @@ One fresh reviewer (Opus) read the whole branch against the brief, the plan and 
 | Door sound never played (`world:sceneChanged` was never emitted) | emitted on every scene switch | browser: 0 events before, 2 after |
 
 After the fixes: 54 test files and 453 tests pass, `npm run check` is clean, and the build is 0.21 MB gzip. Deferred minors and the rulings the reviewer questioned are listed in the final hand-off.
+
+## Map dialog mini-map (2026-12-17)
+
+Pressing M now shows District 01 as a diamond that matches the camera's angle, with every location marked. Known places show their travel key; unvisited places show an unnamed "?". A dot marks you on the street; indoors, the place you're in is highlighted instead.
+
+| Check | Result |
+|---|---|
+| Unit tests (`tests/ui/minimap.test.ts`) | 15: projection orientation and corners, district image, markers, the ten-or-more key case, indoors and outdoors, a missing plot throws |
+| Full suite and build | 55 files, 473 tests; `check-no-any` clean; bundle 0.21 MB gzip |
+| New run, M | 12 "?" markers, none with a name or tooltip |
+| Visit the Rooftop, then M | "1 · The Rooftop" known and highlighted, no "you" dot indoors |
+| Key 1 from the map | travels to the Rooftop's street door; the "you" ring sits around its marker, which stays readable and clickable |
+| Cost | the image is built once per session and the markers only when M is pressed; nothing per frame |
+
+![mini-map](gates/minimap.jpg)
