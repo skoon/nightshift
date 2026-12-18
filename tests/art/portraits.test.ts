@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import speakers from '../../src/content/district-01/speakers.json';
+import { SPEAKERS as speakers } from '../../src/content';
 import { portraitLook } from '../../src/art/portraits';
 
 describe('portraits', () => {

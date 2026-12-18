@@ -1,0 +1,350 @@
+{
+  "id": "sel",
+  "nodes": {
+    "start": {
+      "speaker": "sel",
+      "text": "Don't stand in front of door three, it opens when it feels like it and it hasn't felt like it in a year. If you're here for the lift, the queue starts outside. If you're here for me, pass me the multimeter.",
+      "once": true,
+      "else": "hub",
+      "onEnter": {
+        "flags": [
+          "met-sel"
+        ]
+      },
+      "choices": [
+        {
+          "text": "(Pass the multimeter.)",
+          "to": "meter"
+        },
+        {
+          "text": "Why is there a queue for one lift?",
+          "to": "queue"
+        },
+        {
+          "text": "Are you the lift tech?",
+          "to": "tech"
+        }
+      ]
+    },
+    "meter": {
+      "speaker": "sel",
+      "text": "Thanks. You held it the right way up, which puts you ahead of the last three people who offered. Watch this needle. When the lift's fine, it reads nine. When the lift decides you're not fine, it reads zero and the doors stay shut.",
+      "route": [
+        {
+          "to": "ratings"
+        }
+      ]
+    },
+    "queue": {
+      "speaker": "sel",
+      "text": "Because six lifts serve Tower 4 and five of them have been told not to stop for anybody under three stars. The sixth is mine. I took the reader out of it with a screwdriver and a bad attitude. So everybody under three stars waits for my lift, and everybody over three stars gets the other five to themselves.",
+      "route": [
+        {
+          "to": "ratings"
+        }
+      ]
+    },
+    "tech": {
+      "speaker": "sel",
+      "text": "Was. The building's management company laid off every lift tech in the Spines when they put the tenancy readers in. The lifts maintain themselves now, says the contract. The lifts have been maintaining themselves into the shaft walls. I still have keys. Nobody asked for them back.",
+      "route": [
+        {
+          "to": "ratings"
+        }
+      ]
+    },
+    "ratings": {
+      "speaker": "sel",
+      "text": "Your tenancy rating sits in the lift's relay. Late rent, a noise complaint, a parcel you sent back: down goes the number, and up goes the number of stairs between you and your own front door. Floor sixty-one is a long way on foot. Most of the people who live up there have stopped coming down.",
+      "choices": [
+        {
+          "text": "What does it take to fix?",
+          "to": "fix"
+        },
+        {
+          "text": "Who decided this?",
+          "to": "who"
+        }
+      ]
+    },
+    "who": {
+      "speaker": "sel",
+      "text": "A pricing model. A person signed it, but the person didn't read it, and the model doesn't read anything. It just learned that buildings with rating-gated lifts get better reviews from the tenants who can use the lifts. That's the whole argument. The people who can't use them don't get asked.",
+      "route": [
+        {
+          "to": "fix"
+        }
+      ]
+    },
+    "fix": {
+      "speaker": "sel",
+      "text": "Three ways. Rewire the relays one lift at a time, which I can do with a second pair of hands. Climb the shaft and reset the controller, which nobody should do and I've done twice. Or walk into the rating office and appeal every rating in the tower until the numbers come up on their own, which takes longer than climbing and hurts more.",
+      "choices": [
+        {
+          "text": "I'll take the second pair of hands.",
+          "to": "agree"
+        },
+        {
+          "text": "Why do you bother?",
+          "to": "why-first"
+        }
+      ]
+    },
+    "why-first": {
+      "speaker": "sel",
+      "text": "Get the lifts running and ask me again. I'll take you up. It'll be easier to show you than tell you.",
+      "route": [
+        {
+          "to": "agree"
+        }
+      ]
+    },
+    "agree": {
+      "speaker": "sel",
+      "text": "Good. Gloves are in the toolbox. Insulated ones, not the nice ones. And if a lift opens its doors while you're inside the panel, don't get in. It's not offering.",
+      "end": true
+    },
+    "hub": {
+      "speaker": "sel",
+      "text": "Mind door three.",
+      "route": [
+        {
+          "if": {
+            "drive": "going-up",
+            "status": "complete"
+          },
+          "to": "hub-done"
+        },
+        {
+          "if": {
+            "clock": "lift-access",
+            "min": 6
+          },
+          "to": "hub-near"
+        },
+        {
+          "if": {
+            "clock": "lift-access",
+            "min": 3
+          },
+          "to": "hub-some"
+        },
+        {
+          "to": "hub-stuck"
+        }
+      ]
+    },
+    "hub-stuck": {
+      "speaker": "sel",
+      "text": "Lift four got as far as floor thirty and decided it had seen enough. A woman's been sitting in it since nine, eating her shopping. I've slid her a sandwich through the gap. She's fine. She says the view's good.",
+      "choices": [
+        {
+          "text": "How many lifts are running?",
+          "to": "status"
+        },
+        {
+          "text": "Tell me about the ratings again.",
+          "to": "ratings-again"
+        },
+        {
+          "text": "Why do you bother, Sel?",
+          "to": "why",
+          "requires": {
+            "clock": "lift-access",
+            "min": 4
+          }
+        },
+        {
+          "text": "Back to work.",
+          "to": "leave"
+        }
+      ]
+    },
+    "hub-some": {
+      "speaker": "sel",
+      "text": "Two lifts stopping for everyone now. The queue's down to the stairwell door. Somebody brought a chair to sit in it, out of habit.",
+      "choices": [
+        {
+          "text": "How many lifts are running?",
+          "to": "status"
+        },
+        {
+          "text": "Tell me about the ratings again.",
+          "to": "ratings-again"
+        },
+        {
+          "text": "Why do you bother, Sel?",
+          "to": "why",
+          "requires": {
+            "clock": "lift-access",
+            "min": 4
+          }
+        },
+        {
+          "text": "Back to work.",
+          "to": "leave"
+        }
+      ]
+    },
+    "hub-near": {
+      "speaker": "sel",
+      "text": "Five lifts. The doors open for anyone. You should see their faces. Half of them don't get in. They just like that it asked.",
+      "choices": [
+        {
+          "text": "How many lifts are running?",
+          "to": "status"
+        },
+        {
+          "text": "Tell me about the ratings again.",
+          "to": "ratings-again"
+        },
+        {
+          "text": "Why do you bother, Sel?",
+          "to": "why",
+          "requires": {
+            "clock": "lift-access",
+            "min": 4
+          }
+        },
+        {
+          "text": "Back to work.",
+          "to": "leave"
+        }
+      ]
+    },
+    "hub-done": {
+      "speaker": "sel",
+      "text": "All six. All floors. Every lift in Tower 4 stops for whoever's standing there, and the reader in each one is in a bucket in my workshop. I'm going to put flowers in the bucket.",
+      "choices": [
+        {
+          "text": "Will it hold?",
+          "to": "done-hold"
+        },
+        {
+          "text": "Why do you bother, Sel?",
+          "to": "why"
+        },
+        {
+          "text": "Just listening to the cables.",
+          "to": "leave"
+        }
+      ]
+    },
+    "done-hold": {
+      "speaker": "sel",
+      "text": "Until the management company sends a tech with readers in a box. They don't have any techs. They laid them off. So: a while. A while is a long time in a lift.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "status": {
+      "speaker": "sel",
+      "text": "Let me listen to the shafts.",
+      "route": [
+        {
+          "if": {
+            "clock": "lift-access",
+            "min": 6
+          },
+          "to": "status-good"
+        },
+        {
+          "if": {
+            "clock": "lift-access",
+            "min": 3
+          },
+          "to": "status-some"
+        },
+        {
+          "to": "status-bad"
+        }
+      ]
+    },
+    "status-bad": {
+      "speaker": "sel",
+      "text": "One working. Mine. The rest are expensive boxes with good manners.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "status-some": {
+      "speaker": "sel",
+      "text": "Three hum, two click, one sulks. Clicking is progress. Sulking is the controller.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "status-good": {
+      "speaker": "sel",
+      "text": "Five of six and the sixth is just being dramatic. One more push.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "ratings-again": {
+      "speaker": "sel",
+      "text": "Your number is in the relay. Your number is the door. Fix the relay, the door doesn't care about your number. That's the whole job. It's not clever. It's just nobody's allowed to do it.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "why": {
+      "speaker": "sel",
+      "text": "Floor sixty-one. My mother's flat. She took a noise complaint for singing four years ago, the rating dropped below three, and the lift stopped opening for her. She's seventy-eight. She's been down to the street twice since, both times carried. So, yes, I fix lifts for strangers. And every time one of them opens for someone who isn't supposed to deserve it, I think it might be her, and it isn't, and then one day it will be.",
+      "once": true,
+      "else": "why-again",
+      "choices": [
+        {
+          "text": "Let's get her down.",
+          "to": "why-a"
+        },
+        {
+          "text": "Does she know?",
+          "to": "why-b"
+        }
+      ]
+    },
+    "why-a": {
+      "speaker": "sel",
+      "text": "Lift six goes to sixty-one now. I went up yesterday. She asked what took so long. I said the rating office. She said that was no excuse. She's right.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "why-b": {
+      "speaker": "sel",
+      "text": "She knows I'm a lift tech. She thinks I still work for the company. I let her. It's the only thing in the building I've ever lied to.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "why-again": {
+      "speaker": "sel",
+      "text": "Sixty-one. You know. Hand me the stripper.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "leave": {
+      "speaker": "narrator",
+      "text": "Sel leans into the open panel up to the shoulder, listening to the cables the way some people listen to a radio. Overhead, somewhere in the shaft, something heavy starts to move.",
+      "end": true
+    }
+  }
+}

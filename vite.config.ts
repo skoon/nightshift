@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import { contentPlugin } from './tools/vite-plugin-content.ts';
 
 export default defineConfig({
-  plugins: [contentPlugin(resolve(import.meta.dirname, 'src/content/district-01'))],
+  plugins: [contentPlugin(resolve(import.meta.dirname, 'src/content'))],
   build: {
     target: 'es2022',
     assetsInlineLimit: 0,

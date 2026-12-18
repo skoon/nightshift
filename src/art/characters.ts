@@ -36,6 +36,9 @@ export const CHARACTERS: readonly Look[] = [
   { id: 'kudo', skin: P.skin1, hair: P.bone, hairStyle: 'headband', coat: P.paper, coatStyle: 'apron', trim: P.red, pants: P.cloth1, shoes: P.night0, accessory: 'none' },
   { id: 'ide', skin: P.skin2, hair: P.night0, hairStyle: 'bun', coat: P.bone, coatStyle: 'labcoat', trim: P.teal, pants: P.cloth0, shoes: P.night1, accessory: 'cybereye', glow: P.red },
   { id: 'oye', skin: P.skin0, hair: P.night0, hairStyle: 'hardhat', coat: P.amber, coatStyle: 'vest', trim: P.lime, pants: P.tile0, shoes: P.rust0, accessory: 'none' },
+  { id: 'marrow', skin: P.skin2, hair: P.night1, hairStyle: 'cap', coat: P.fog, coatStyle: 'apron', trim: P.cyan, pants: P.steel0, shoes: P.ink, accessory: 'none' },
+  { id: 'sel', skin: P.skin1, hair: P.night0, hairStyle: 'headband', coat: P.steel1, coatStyle: 'vest', trim: P.teal, pants: P.cloth0, shoes: P.night0, accessory: 'backpack' },
+  { id: 'tide', skin: P.skin0, hair: P.night0, hairStyle: 'hardhat', coat: P.rust1, coatStyle: 'jacket', trim: P.amber, pants: P.night1, shoes: P.rust0, accessory: 'none' },
 ];
 
 const archetypes: readonly [Omit<Look, 'id' | 'coat' | 'trim'> & { name: string }, [string, string], [string, string]][] = [

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { LoadResult, SaveV1 } from '../../src/core/SaveGame';
+import type { LoadResult, SaveV2 } from '../../src/core/SaveGame';
 import type { LocationDef } from '../../src/sim/types';
-import { mapModel, OTHER_DISTRICTS, restoreFailedModel, titleModel } from '../../src/ui/screens';
+import { mapModel, restoreFailedModel, titleModel } from '../../src/ui/screens';
 
-const save = { version: 1, savedAt: '2026-12-16T00:00:00Z', seed: 1, sim: { cycle: 4, runEnded: null } } as unknown as SaveV1;
+const save = { version: 2, district: 'district-01', savedAt: '2026-12-16T00:00:00Z', seed: 1, sim: { cycle: 4, runEnded: null } } as unknown as SaveV2;
 
 describe('titleModel', () => {
   it('offers Continue with the saved cycle when the save loads', () => {
@@ -15,7 +15,7 @@ describe('titleModel', () => {
   });
 
   it('does not offer to continue a run that already ended (Condition 0)', () => {
-    const dead = { ...save, sim: { cycle: 9, runEnded: { reason: 'condition' } } } as unknown as SaveV1;
+    const dead = { ...save, sim: { cycle: 9, runEnded: { reason: 'condition' } } } as unknown as SaveV2;
     const m = titleModel({ ok: true, save: dead });
     expect(m.canContinue).toBe(false);
     expect(m.continueLabel).toBeNull();
@@ -50,15 +50,25 @@ describe('titleModel', () => {
 const loc = (id: string, name: string): LocationDef => ({ id, name, blurb: '', plot: 'door', interior: null, speaker: null, dialogue: null, slots: [], shop: [] });
 const LOCS = [loc('the-vent', 'The Vent'), loc('kudo-stand', "Kudo's Noodles"), loc('ide-clinic', 'Ide Clinic'), loc('pump-station', 'Pump Station')];
 
+const DISTRICTS = [
+  { id: 'district-01', name: 'District 01 · Lantern Sump' },
+  { id: 'district-02', name: 'District 02 · Cold Market' },
+];
+const ALL = new Set([...LOCS.map((l) => l.id), 'fish-auction']);
+const map = (locations: LocationDef[], discovered: Set<string>, here: string | null, current = 'district-01') =>
+  mapModel(DISTRICTS, current, locations, discovered, here, ALL);
+
 describe('mapModel', () => {
-  it('lists District 01 as current and the other three greyed out', () => {
-    const m = mapModel(LOCS, new Set(), null);
-    expect(m.districts).toEqual([{ name: 'District 01 · Lantern Sump', current: true, open: true }, ...OTHER_DISTRICTS.map((name) => ({ name, current: false, open: false }))]);
-    expect(OTHER_DISTRICTS).toHaveLength(3);
+  it('lists every district and marks the current one', () => {
+    expect(map(LOCS, new Set(), null).districts).toEqual([
+      { id: 'district-01', name: 'District 01 · Lantern Sump', current: true },
+      { id: 'district-02', name: 'District 02 · Cold Market', current: false },
+    ]);
+    expect(map([], new Set(), null, 'district-02').districts.map((d) => d.current)).toEqual([false, true]);
   });
 
   it('lists only discovered places, sorted by name, with travel keys and the one you are at', () => {
-    const m = mapModel(LOCS, new Set(['kudo-stand', 'the-vent', 'ide-clinic']), 'the-vent');
+    const m = map(LOCS, new Set(['kudo-stand', 'the-vent', 'ide-clinic']), 'the-vent');
     expect(m.places).toEqual([
       { id: 'ide-clinic', name: 'Ide Clinic', key: '1', here: false },
       { id: 'kudo-stand', name: "Kudo's Noodles", key: '2', here: false },
@@ -66,13 +76,18 @@ describe('mapModel', () => {
     ]);
   });
 
-  it('throws on a discovered id with no location, rather than drawing a blank row', () => {
-    expect(() => mapModel(LOCS, new Set(['nowhere']), null)).toThrow(/nowhere/);
+  it("lists only the current district's discovered places, keyed 1–9 within it", () => {
+    const m = map([loc('fish-auction', 'The Dawn Auction')], new Set(['kudo-stand', 'fish-auction']), null, 'district-02');
+    expect(m.places).toEqual([{ id: 'fish-auction', name: 'The Dawn Auction', key: '1', here: false }]);
+  });
+
+  it('throws on a discovered id no district has, rather than drawing a blank row', () => {
+    expect(() => map(LOCS, new Set(['nowhere']), null)).toThrow(/nowhere/);
   });
 
   it('gives keys 1–9 only, so a tenth place has no key but is still listed', () => {
     const many = Array.from({ length: 10 }, (_, i) => loc(`p${i}`, `Place ${String(i).padStart(2, '0')}`));
-    const m = mapModel(many, new Set(many.map((l) => l.id)), null);
+    const m = mapModel(DISTRICTS, 'district-01', many, new Set(many.map((l) => l.id)), null, new Set(many.map((l) => l.id)));
     expect(m.places.map((p) => p.key)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', null]);
   });
 });

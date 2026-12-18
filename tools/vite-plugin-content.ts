@@ -19,17 +19,53 @@ const readDir = (dir: string): unknown[] =>
     .sort()
     .map((f) => readJson(join(dir, f)));
 
-export function loadRawContent(dir: string): RawContent {
-  return {
-    flags: readJson(join(dir, 'flags.json')) as Record<string, string>,
-    speakers: readJson(join(dir, 'speakers.json')) as Record<string, unknown>,
-    clocks: readJson(join(dir, 'clocks.json')) as unknown[],
-    drives: readJson(join(dir, 'drives.json')) as unknown[],
-    slots: readJson(join(dir, 'slots.json')) as unknown[],
-    locations: readJson(join(dir, 'locations.json')) as unknown[],
-    dialogue: readDir(join(dir, 'dialogue')),
-    interiors: readDir(join(dir, 'interiors')),
+const listFile = (dir: string): unknown[] => {
+  const v = readJson(dir);
+  if (!Array.isArray(v)) throw new Error(`content: ${dir} must be a JSON array`);
+  return v;
+};
+
+const record = (path: string): Record<string, unknown> => {
+  const v = readJson(path);
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new Error(`content: ${path} must be a JSON object`);
+  return v as Record<string, unknown>;
+};
+
+/** Every district-* folder under `root` plus shared/, concatenated for one cross-checked validation. */
+export function loadRawContent(root: string): RawContent {
+  const folders = readdirSync(root, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && e.name.startsWith('district-'))
+    .map((e) => e.name)
+    .sort();
+  if (folders.length === 0) throw new Error(`content: no district-* folders in ${root}`);
+  const raw: RawContent = { flags: {}, speakers: {}, clocks: [], drives: [], slots: [], locations: [], dialogue: [], interiors: [], districts: [], duplicates: [] };
+  const merge = (into: Record<string, unknown>, from: Record<string, unknown>, kind: string): void => {
+    for (const [k, v] of Object.entries(from)) {
+      if (k in into) raw.duplicates?.push(`${kind} "${k}"`);
+      into[k] = v;
+    }
   };
+  merge(raw.speakers, record(join(root, 'shared', 'speakers.json')), 'speaker');
+  for (const name of folders) {
+    const dir = join(root, name);
+    merge(raw.flags, record(join(dir, 'flags.json')), 'flag');
+    merge(raw.speakers, record(join(dir, 'speakers.json')), 'speaker');
+    const locations = listFile(join(dir, 'locations.json'));
+    raw.clocks.push(...listFile(join(dir, 'clocks.json')));
+    raw.drives.push(...listFile(join(dir, 'drives.json')));
+    raw.slots.push(...listFile(join(dir, 'slots.json')));
+    raw.locations.push(...locations);
+    raw.dialogue.push(...readDir(join(dir, 'dialogue')));
+    raw.interiors.push(...readDir(join(dir, 'interiors')));
+    const params = record(join(dir, 'district.json'));
+    raw.districts?.push({
+      folder: name,
+      meta: readJson(join(dir, 'meta.json')),
+      spawnPlot: params.spawnPlot,
+      locations: locations.map((l) => (typeof l === 'object' && l !== null && 'id' in l ? String(l.id) : '?')),
+    });
+  }
+  return raw;
 }
 
 export function contentErrors(dir: string): string[] {

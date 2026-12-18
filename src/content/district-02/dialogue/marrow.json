@@ -1,0 +1,387 @@
+{
+  "id": "marrow",
+  "nodes": {
+    "start": {
+      "speaker": "marrow",
+      "text": "Close the lid when you lean on it. Every second it's open I'm paying to cool the street, and the street doesn't tip.",
+      "once": true,
+      "else": "hub",
+      "onEnter": {
+        "flags": [
+          "met-marrow"
+        ]
+      },
+      "choices": [
+        {
+          "text": "What is this place?",
+          "to": "bank"
+        },
+        {
+          "text": "You look like you could use a hand.",
+          "to": "hand"
+        },
+        {
+          "text": "Kudo, under the pylon in the Sump. He'd want ice.",
+          "to": "kudo",
+          "requires": {
+            "flag": "met-kudo"
+          },
+          "hiddenUntilMet": true
+        }
+      ]
+    },
+    "bank": {
+      "speaker": "marrow",
+      "text": "An ice bank. Eleven freezers, rented by the shelf. Fishers, the noodle carts, two pharmacies and a man who won't say what's in his cooler and pays double for me not to ask. The whole market keeps its cold in my row, because the tower stopped renting to anyone without a contract.",
+      "route": [
+        {
+          "to": "coils"
+        }
+      ]
+    },
+    "hand": {
+      "speaker": "marrow",
+      "text": "Hands I have. Everybody down here has hands. What I don't have is refrigerant, coils, a compressor under thirty years old, or a Health Office that can count. Pick one of those and we'll talk about hands.",
+      "route": [
+        {
+          "to": "coils"
+        }
+      ]
+    },
+    "kudo": {
+      "speaker": "marrow",
+      "text": "The broth man. My father sold ice to his mother, back when the Sump had a road to us. Kudo paid on the first of the month, every month, and never once said thank you. My father loved him for it. Tell him the bank's still here. Barely.",
+      "route": [
+        {
+          "to": "coils"
+        }
+      ]
+    },
+    "coils": {
+      "speaker": "marrow",
+      "text": "Listen. Nine of the eleven hum. Seven of the nine hum in tune. The coils are frosted dead in the back four, and I've been running the whole row on the front seven like a man carrying his house on a bicycle. If the temperature log goes over the line twice in a month, the Health Office condemns the stock. All of it. Mine and everyone who trusted me with theirs.",
+      "choices": [
+        {
+          "text": "Where do coils come from?",
+          "to": "tower"
+        },
+        {
+          "text": "Who reads the temperature log?",
+          "to": "inspection"
+        }
+      ]
+    },
+    "tower": {
+      "speaker": "marrow",
+      "text": "Cold Storage 9. The tower over us. The bottom floors still belong to the cold-chain company and the top floors belong to nobody, and nobody's floors are full of freezers nobody unplugged. The coils up there are good. The floors under them are not. People go up for brass and come down quicker than they meant to.",
+      "route": [
+        {
+          "to": "inspection"
+        }
+      ]
+    },
+    "inspection": {
+      "speaker": "marrow",
+      "text": "The Health Office. Their inspectors don't get a salary, they get a share of every closure. A condemned bank's stock goes to the dawn auction as 'unfit', and somebody always buys it, and it's always somebody with a cousin in the Office. So they come looking for a warm reading the way a gull comes looking for a dropped bag.",
+      "choices": [
+        {
+          "text": "Why not sell up before they come?",
+          "to": "why-first"
+        },
+        {
+          "text": "I'll keep it cold.",
+          "to": "agree"
+        }
+      ]
+    },
+    "why-first": {
+      "speaker": "marrow",
+      "text": "Ask me again when the back four are humming. Then I'll show you shelf nine, and you won't need to ask.",
+      "route": [
+        {
+          "to": "agree"
+        }
+      ]
+    },
+    "agree": {
+      "speaker": "marrow",
+      "text": "Gloves are on the hook. They're wet, they're always wet. Cut the blocks along the chalk lines. And if a man in a white jacket asks you what the bank's temperature is, the answer is 'cold', and then you walk away.",
+      "end": true
+    },
+    "hub": {
+      "speaker": "marrow",
+      "text": "Lid.",
+      "route": [
+        {
+          "if": {
+            "drive": "keep-cold",
+            "status": "complete"
+          },
+          "to": "hub-done"
+        },
+        {
+          "if": {
+            "clock": "cooler",
+            "min": 6
+          },
+          "to": "hub-humming"
+        },
+        {
+          "if": {
+            "clock": "cooler",
+            "min": 3
+          },
+          "to": "hub-holding"
+        },
+        {
+          "to": "hub-failing"
+        }
+      ]
+    },
+    "hub-failing": {
+      "speaker": "marrow",
+      "text": "Freezer eight went warm at two. I moved its shelves into the other seven and now the other seven are angry with me. Everything here is a favour I'm doing one freezer at the expense of another.",
+      "choices": [
+        {
+          "text": "How are the coils?",
+          "to": "coil-status"
+        },
+        {
+          "text": "Tell me about the inspectors again.",
+          "to": "inspectors"
+        },
+        {
+          "text": "What did the inspection take?",
+          "to": "inspected",
+          "requires": {
+            "flag": "inspected"
+          },
+          "hiddenUntilMet": true
+        },
+        {
+          "text": "Why do you stay, Marrow?",
+          "to": "why-stay",
+          "requires": {
+            "clock": "cooler",
+            "min": 4
+          }
+        },
+        {
+          "text": "Nothing. Back to the ice.",
+          "to": "leave"
+        }
+      ]
+    },
+    "hub-holding": {
+      "speaker": "marrow",
+      "text": "Hear that? The back row's coming round. Not humming yet. Muttering. Muttering I can work with.",
+      "choices": [
+        {
+          "text": "How are the coils?",
+          "to": "coil-status"
+        },
+        {
+          "text": "Tell me about the inspectors again.",
+          "to": "inspectors"
+        },
+        {
+          "text": "What did the inspection take?",
+          "to": "inspected",
+          "requires": {
+            "flag": "inspected"
+          },
+          "hiddenUntilMet": true
+        },
+        {
+          "text": "Why do you stay, Marrow?",
+          "to": "why-stay",
+          "requires": {
+            "clock": "cooler",
+            "min": 4
+          }
+        },
+        {
+          "text": "Nothing. Back to the ice.",
+          "to": "leave"
+        }
+      ]
+    },
+    "hub-humming": {
+      "speaker": "marrow",
+      "text": "Ten of eleven. The pharmacists came by to check their shelves and left without complaining, which I've decided to take as applause.",
+      "choices": [
+        {
+          "text": "How are the coils?",
+          "to": "coil-status"
+        },
+        {
+          "text": "Tell me about the inspectors again.",
+          "to": "inspectors"
+        },
+        {
+          "text": "What did the inspection take?",
+          "to": "inspected",
+          "requires": {
+            "flag": "inspected"
+          },
+          "hiddenUntilMet": true
+        },
+        {
+          "text": "Why do you stay, Marrow?",
+          "to": "why-stay",
+          "requires": {
+            "clock": "cooler",
+            "min": 4
+          }
+        },
+        {
+          "text": "Nothing. Back to the ice.",
+          "to": "leave"
+        }
+      ]
+    },
+    "hub-done": {
+      "speaker": "marrow",
+      "text": "Eleven. All eleven, in tune. My father used to say the bank had a chord. I thought he was being sentimental. He was being accurate.",
+      "choices": [
+        {
+          "text": "Will it hold?",
+          "to": "done-hold"
+        },
+        {
+          "text": "Why do you stay, Marrow?",
+          "to": "why-stay"
+        },
+        {
+          "text": "Just listening.",
+          "to": "leave"
+        }
+      ]
+    },
+    "done-hold": {
+      "speaker": "marrow",
+      "text": "Through the summer. The log reads cold, the inspectors read the log, and a man who reads a log that says cold has nothing to sell at dawn. They'll be back. They're always back. That's not a threat, it's a timetable.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "coil-status": {
+      "speaker": "marrow",
+      "text": "Hand on the side. Feel that?",
+      "route": [
+        {
+          "if": {
+            "clock": "cooler",
+            "min": 6
+          },
+          "to": "coils-good"
+        },
+        {
+          "if": {
+            "clock": "cooler",
+            "min": 3
+          },
+          "to": "coils-some"
+        },
+        {
+          "to": "coils-bad"
+        }
+      ]
+    },
+    "coils-bad": {
+      "speaker": "marrow",
+      "text": "Warm. Not warm-warm. Warm for a freezer. The kind of warm a thermometer on a pole notices from across the aisle.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "coils-some": {
+      "speaker": "marrow",
+      "text": "The back row's frosting at the edges. That's the coils biting. Another few nights and I can stop rotating shelves at three in the morning like a man playing cards with fish.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "coils-good": {
+      "speaker": "marrow",
+      "text": "Cold to the bone. Freezer four even iced its own door shut. I had to kick it open. I've never been so happy to kick anything.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "inspectors": {
+      "speaker": "marrow",
+      "text": "White jackets, thermometer on a pole, paid by the closure. They don't need the bank to be warm, they need one reading. One. So every night is the night, and every night I'm the one who has to be right and they only have to be lucky.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "inspected": {
+      "speaker": "marrow",
+      "text": "Two shelves of the pharmacists' stock, a fine, and a sticker on freezer eight that says MONITORED in red. I scraped the sticker off. That's another fine. Worth it.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "why-stay": {
+      "speaker": "marrow",
+      "text": "Come round the back. Shelf nine, freezer three. Insulin, eye drops, the vaccines the tower clinic won't stock because the margins are wrong. Nobody pays for shelf nine. My father put it there the year the wall went up and told me the bank could close any shelf it liked except that one. So when the inspectors come for a warm reading, they're not coming for my fish.",
+      "once": true,
+      "else": "why-again",
+      "choices": [
+        {
+          "text": "That's why you can't sell.",
+          "to": "why-a"
+        },
+        {
+          "text": "Then we keep it cold.",
+          "to": "why-b"
+        }
+      ]
+    },
+    "why-a": {
+      "speaker": "marrow",
+      "text": "I could sell. Somebody would buy the row and keep the shelves and throw out shelf nine the first week, because it doesn't bill. So I don't sell. That's all. It isn't noble. It's inventory.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "why-b": {
+      "speaker": "marrow",
+      "text": "We. Listen to you. All right. We.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "why-again": {
+      "speaker": "marrow",
+      "text": "Shelf nine. You know. Hand me the tongs.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "leave": {
+      "speaker": "narrator",
+      "text": "Marrow lifts a block onto the scale, reads it, and writes the number on the freezer door in chalk. Below it, rows of older numbers, smudged by gloves, going back years.",
+      "end": true
+    }
+  }
+}

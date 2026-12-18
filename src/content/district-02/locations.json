@@ -1,0 +1,82 @@
+[
+  {
+    "id": "marrow-stall",
+    "name": "Marrow's Ice Bank",
+    "blurb": "Eleven freezers in a row, rented by the shelf. Nine of them hum.",
+    "plot": "stall",
+    "interior": null,
+    "speaker": "marrow",
+    "dialogue": "marrow",
+    "slots": [
+      "marrow-ice",
+      "marrow-coils"
+    ],
+    "shop": []
+  },
+  {
+    "id": "cold-tower",
+    "name": "Cold Storage 9",
+    "blurb": "The tower the market grew under. The lower floors still keep things cold. Nobody asks what.",
+    "plot": "door",
+    "interior": "cold-store",
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "tower-salvage"
+    ],
+    "shop": []
+  },
+  {
+    "id": "fish-auction",
+    "name": "The Dawn Auction",
+    "blurb": "Crates of fish on wet concrete, sold by the shout before the ice gives out.",
+    "plot": "door",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "auction-runner",
+      "auction-stamps"
+    ],
+    "shop": []
+  },
+  {
+    "id": "steam-row",
+    "name": "Steam Row Baths",
+    "blurb": "Hot water piped off the compressors' waste heat. The only warm room in the district.",
+    "plot": "door",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "baths-shift"
+    ],
+    "shop": []
+  },
+  {
+    "id": "frost-shrine",
+    "name": "The Frost Shrine",
+    "blurb": "A saint carved out of a block of ice, recarved every winter. Fish heads for offerings.",
+    "plot": "kiosk",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "frost-tend"
+    ],
+    "shop": []
+  },
+  {
+    "id": "health-kiosk",
+    "name": "Health Office Kiosk",
+    "blurb": "A white booth that issues fines, appeals and the occasional apology, in that order of speed.",
+    "plot": "kiosk",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "kiosk-appeal"
+    ],
+    "shop": []
+  }
+]

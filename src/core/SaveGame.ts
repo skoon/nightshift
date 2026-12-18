@@ -4,10 +4,12 @@ import type { DialogueMemory, DialogueState } from '../narrative/DialogueGraph';
 import type { SimSave } from '../sim/types';
 
 export const SAVE_KEY = 'nightshift.save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
-export interface SaveV1 {
-  version: 1;
+export interface SaveV2 {
+  version: 2;
+  /** The district the player is in; player position and returnPlot are in its coordinates. */
+  district: string;
   savedAt: string;
   seed: number;
   sim: SimSave;
@@ -21,13 +23,16 @@ export interface SaveV1 {
 }
 
 export type SaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-export type LoadResult = { ok: true; save: SaveV1 } | { ok: false; error: string };
+export type LoadResult = { ok: true; save: SaveV2 } | { ok: false; error: string };
 
 type Json = Record<string, unknown>;
-/** version n → n + 1. Empty until a second save format ships. */
-const MIGRATIONS: Readonly<Record<number, (s: Json) => Json>> = {};
+/** version n → n + 1. */
+const MIGRATIONS: Readonly<Record<number, (s: Json) => Json>> = {
+  // v2 added districts; every v1 save was made in the only district there was.
+  1: (s) => ({ ...s, version: 2, district: 'district-01' }),
+};
 
-export function saveGame(s: SaveV1, storage: SaveStorage = localStorage): { ok: true } | { ok: false; error: string } {
+export function saveGame(s: SaveV2, storage: SaveStorage = localStorage): { ok: true } | { ok: false; error: string } {
   try {
     storage.setItem(SAVE_KEY, JSON.stringify(s));
     return { ok: true };
@@ -48,6 +53,7 @@ const isNumRecord = (v: unknown): boolean => isObj(v) && Object.values(v).every(
 function problems(s: Json): string[] {
   const p: string[] = [];
   const need = (ok: boolean, what: string): void => void (ok || p.push(what));
+  need(typeof s.district === 'string', 'district');
   need(typeof s.savedAt === 'string', 'savedAt');
   need(isNum(s.seed), 'seed');
   need(typeof s.scene === 'string', 'scene');
@@ -93,5 +99,5 @@ export function loadGame(storage: SaveStorage = localStorage): LoadResult {
   if (s.version !== SAVE_VERSION) return { ok: false, error: `unsupported save version ${String(s.version)}` };
   const bad = problems(s);
   if (bad.length) return { ok: false, error: `the save can't be read (bad ${bad.join(', ')})` };
-  return { ok: true, save: s as unknown as SaveV1 };
+  return { ok: true, save: s as unknown as SaveV2 };
 }

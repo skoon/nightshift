@@ -1,0 +1,17 @@
+[
+  {
+    "id": "going-up",
+    "label": "Going Up",
+    "summary": "The Spines' lifts only carry tenants with a good rating; everyone else takes the stairs. Sel, a laid-off lift tech, wants every lift back in service for everyone.",
+    "clocks": [
+      "lift-access"
+    ],
+    "unlockIf": {
+      "flag": "met-sel"
+    },
+    "completeWhen": {
+      "clock": "lift-access",
+      "min": 8
+    }
+  }
+]

@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { BALANCE, DIALOGUE, FLAGS, INTERIORS, LOCATIONS, SIM_CONTENT } from '../../src/content/district-01';
+import { BALANCE, DIALOGUE, districtById, FLAGS, INTERIORS, LOCATIONS, SIM_CONTENT } from '../../src/content';
 import { EventBus } from '../../src/core/EventBus';
 import type { GameEvents } from '../../src/core/events';
 import { Rng } from '../../src/core/Rng';
@@ -14,6 +14,7 @@ import { contentErrors } from '../../tools/vite-plugin-content';
 import { dialogueWordCounts } from '../../tools/wordcount';
 
 const DIR = resolve(__dirname, '../../src/content/district-01');
+const D01 = districtById('district-01');
 const labels = makeLabels(SIM_CONTENT, FLAGS);
 
 const flagsIn = (c: Condition | null): string[] => {
@@ -35,17 +36,17 @@ const advances = (s: SlotDef, clock: string): boolean =>
 
 describe('district content', () => {
   it('validates with every reference resolved', () => {
-    expect(contentErrors(DIR)).toEqual([]);
+    expect(contentErrors(resolve(__dirname, '../../src/content'))).toEqual([]);
   });
 
-  it('has 12 locations with 1–3 slots each, about 20 slots, 6 clocks (1 hidden) and 3 drives', () => {
-    expect(LOCATIONS).toHaveLength(12);
-    for (const l of LOCATIONS) expect(l.slots.length, l.id).toBeGreaterThanOrEqual(1);
-    for (const l of LOCATIONS) expect(l.slots.length, l.id).toBeLessThanOrEqual(3);
-    expect(SIM_CONTENT.slots.length).toBeGreaterThanOrEqual(18);
-    expect(SIM_CONTENT.clocks).toHaveLength(6);
-    expect(SIM_CONTENT.clocks.filter((c) => c.hidden)).toHaveLength(1);
-    expect(SIM_CONTENT.drives).toHaveLength(3);
+  it('gives District 01 12 locations with 1–3 slots each, about 20 slots, 6 clocks (1 hidden) and 3 drives', () => {
+    expect(D01.locations).toHaveLength(12);
+    for (const l of D01.locations) expect(l.slots.length, l.id).toBeGreaterThanOrEqual(1);
+    for (const l of D01.locations) expect(l.slots.length, l.id).toBeLessThanOrEqual(3);
+    expect(D01.slots.length).toBeGreaterThanOrEqual(18);
+    expect(D01.clocks).toHaveLength(6);
+    expect(D01.clocks.filter((c) => c.hidden)).toHaveLength(1);
+    expect(D01.drives).toHaveLength(3);
   });
 
   it('advances every drive clock with at least one slot outcome', () => {
@@ -87,7 +88,7 @@ describe('district content', () => {
     expect(DIALOGUE.has('intro')).toBe(true);
   });
 
-  it('carries at least 3,800 words of dialogue', () => {
+  it('carries at least 3,800 words of District 01 dialogue', () => {
     const total = dialogueWordCounts(resolve(DIR, 'dialogue')).reduce((a, r) => a + r.words, 0);
     expect(total).toBeGreaterThanOrEqual(3800);
   });

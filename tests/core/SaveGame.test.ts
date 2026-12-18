@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadGame, saveGame, SAVE_KEY, type SaveStorage, type SaveV1 } from '../../src/core/SaveGame';
+import { loadGame, saveGame, SAVE_KEY, type SaveStorage, type SaveV2 } from '../../src/core/SaveGame';
 
 class MemoryStorage implements SaveStorage {
   readonly data = new Map<string, string>();
@@ -14,8 +14,9 @@ class MemoryStorage implements SaveStorage {
   }
 }
 
-const save = (): SaveV1 => ({
-  version: 1,
+const save = (): SaveV2 => ({
+  version: 2,
+  district: 'district-01',
   savedAt: '2026-12-16T02:00:00.000Z',
   seed: 1234,
   sim: {
@@ -41,7 +42,38 @@ const save = (): SaveV1 => ({
   memory: { kudo: { visited: ['start', 'work'], taken: ['start#3'] } },
 });
 
+const v1 = (): Record<string, unknown> => {
+  const { district: _d, ...rest } = save();
+  return { ...rest, version: 1 };
+};
+
 describe('SaveGame', () => {
+  it('migrates a v1 save to v2 in District 01', () => {
+    const st = new MemoryStorage();
+    st.setItem(SAVE_KEY, JSON.stringify(v1()));
+    const r = loadGame(st);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.save.version).toBe(2);
+    expect(r.save.district).toBe('district-01');
+    expect(r.save).toEqual(save());
+  });
+
+  it('rejects a v2 save with no district', () => {
+    const st = new MemoryStorage();
+    const { district: _d, ...rest } = save();
+    st.setItem(SAVE_KEY, JSON.stringify(rest));
+    const r = loadGame(st);
+    expect(!r.ok && r.error).toMatch(/bad district/);
+  });
+
+  it('round-trips a v2 save in District 03', () => {
+    const st = new MemoryStorage();
+    const s = { ...save(), district: 'district-03', scene: 'exterior', returnPlot: null };
+    expect(saveGame(s, st)).toEqual({ ok: true });
+    expect(loadGame(st)).toEqual({ ok: true, save: s });
+  });
+
   it('round-trips a mid-conversation save deep-equal', () => {
     const st = new MemoryStorage();
     expect(saveGame(save(), st)).toEqual({ ok: true });

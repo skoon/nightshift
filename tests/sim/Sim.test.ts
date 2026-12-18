@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import balance from '../../src/content/district-01/balance.json';
+import balance from '../../src/content/shared/balance.json';
 import { EventBus } from '../../src/core/EventBus';
 import type { GameEvents } from '../../src/core/events';
 import { Rng } from '../../src/core/Rng';
@@ -7,6 +7,8 @@ import { bandFor } from '../../src/sim/DicePool';
 import { poolSize } from '../../src/sim/Resources';
 import { Sim } from '../../src/sim/Sim';
 import type { Balance, SimContent } from '../../src/sim/types';
+import { BALANCE, SIM_CONTENT } from '../../src/content';
+import { slotBlock } from '../../src/sim/Slots';
 
 const B = balance as Balance;
 
@@ -240,6 +242,92 @@ describe('Sim: outcomes, clocks and drives', () => {
     bus.emit('cmd:assignDie', { die: 3, slot: 'wash' });
     expect(of(log, 'sim:clockFilled')).toHaveLength(1);
     expect(of(log, 'sim:driveCompleted')).toHaveLength(1);
+  });
+
+  it('a payoff job into a full clock pays and leaves the clock full', () => {
+    const { sim, bus, log } = setup();
+    bus.emit('cmd:rollDice', {});
+    for (let i = 0; i < 3; i++) bus.emit('cmd:assignDie', { die: i, slot: 'wash' });
+    expect(sim.snapshot().clocks['kudo-trust']).toMatchObject({ value: 3, filled: true });
+    const cred = sim.snapshot().resources.cred;
+    const energy = sim.snapshot().resources.energy;
+    bus.emit('cmd:assignDie', { die: 3, slot: 'wash' });
+    const after = sim.snapshot();
+    expect(after.resources.cred + after.resources.energy).toBeGreaterThan(cred + energy - 2);
+    expect(after.resources.cred !== cred || after.resources.energy !== energy).toBe(true);
+    expect(after.clocks['kudo-trust']).toMatchObject({ value: 3, filled: true });
+    expect(of(log, 'sim:clockFilled')).toHaveLength(1);
+  });
+
+  it('kudo-ice is locked until marrow-supplying and stays open after', () => {
+    const bus = new EventBus<GameEvents>();
+    const sim = new Sim(SIM_CONTENT, BALANCE, Rng.fromSeed('kudo-ice'), bus);
+    const ice = SIM_CONTENT.slots.find((x) => x.id === 'kudo-ice');
+    expect(ice?.location).toBe('kudo-stand');
+    if (!ice) return;
+    expect(slotBlock(ice, sim.snapshot())).toBe('locked');
+    bus.emit('cmd:applyEffects', { effects: { flags: ['marrow-supplying'] }, source: 'marrow-stocked' });
+    expect(slotBlock(ice, sim.snapshot())).toBeNull();
+    for (let c = 0; c < 3; c++) {
+      bus.emit('cmd:rollDice', {});
+      bus.emit('cmd:assignDie', { die: 0, slot: 'kudo-ice' });
+      expect(sim.snapshot().slotUses['kudo-ice']).toBe(1);
+      bus.emit('cmd:endCycle', {});
+      expect(slotBlock(ice, sim.snapshot())).toBeNull();
+    }
+  });
+
+  it('vent-lowpower is locked until sel-patched', () => {
+    const bus = new EventBus<GameEvents>();
+    const sim = new Sim(SIM_CONTENT, BALANCE, Rng.fromSeed('lowpower'), bus);
+    const low = SIM_CONTENT.slots.find((x) => x.id === 'vent-lowpower');
+    expect(low?.location).toBe('the-vent');
+    if (!low) return;
+    expect(slotBlock(low, sim.snapshot())).toBe('locked');
+    bus.emit('cmd:applyEffects', { effects: { flags: ['sel-patched'] }, source: 'lifts-running' });
+    expect(slotBlock(low, sim.snapshot())).toBeNull();
+  });
+
+  describe('pump-parts (the Saltworks payoff)', () => {
+    function shipped(seed: string) {
+      const bus = new EventBus<GameEvents>();
+      const sim = new Sim(SIM_CONTENT, BALANCE, Rng.fromSeed(seed), bus);
+      const parts = SIM_CONTENT.slots.find((x) => x.id === 'pump-parts');
+      if (!parts) throw new Error('no pump-parts slot');
+      return { bus, sim, parts };
+    }
+
+    it('pump-parts needs both tide-shipped and met-oye', () => {
+      const { bus, sim, parts } = shipped('parts-a');
+      expect(parts.location).toBe('pump-station');
+      expect(slotBlock(parts, sim.snapshot())).toBe('locked');
+      bus.emit('cmd:applyEffects', { effects: { flags: ['tide-shipped'] }, source: 'test' });
+      expect(slotBlock(parts, sim.snapshot())).toBe('locked');
+      bus.emit('cmd:applyEffects', { effects: { flags: ['met-oye'] }, source: 'test' });
+      expect(slotBlock(parts, sim.snapshot())).toBeNull();
+    });
+
+    it('pump-parts works once, ever', () => {
+      const { bus, sim, parts } = shipped('parts-b');
+      bus.emit('cmd:applyEffects', { effects: { flags: ['tide-shipped', 'met-oye'] }, source: 'test' });
+      bus.emit('cmd:rollDice', {});
+      bus.emit('cmd:assignDie', { die: 0, slot: 'pump-parts' });
+      expect(sim.snapshot().clocks.intakes?.value).toBe(2);
+      expect(sim.snapshot().flags).toContain('parts-fitted');
+      bus.emit('cmd:endCycle', {});
+      expect(slotBlock(parts, sim.snapshot())).not.toBeNull();
+    });
+
+    it('pump-parts filling intakes fires station-holds', () => {
+      const { bus, sim } = shipped('parts-c');
+      const filled: (string | null)[] = [];
+      bus.on('sim:clockFilled', (p) => filled.push(p.event));
+      bus.emit('cmd:applyEffects', { effects: { flags: ['tide-shipped', 'met-oye'], clock: 'intakes:+4' }, source: 'test' });
+      bus.emit('cmd:rollDice', {});
+      bus.emit('cmd:assignDie', { die: 0, slot: 'pump-parts' });
+      expect(sim.snapshot().clocks.intakes).toMatchObject({ value: 6, filled: true });
+      expect(filled).toEqual(['station-holds']);
+    });
   });
 
   it('sets and clears flags from effects, unlocking gated slots and drives', () => {

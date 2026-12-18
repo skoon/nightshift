@@ -96,6 +96,7 @@
         { "text": "How's the renewal?", "to": "renewal-status" },
         { "text": "Who patches chassis around here?", "to": "ide-tip" },
         { "text": "Tell me about the pumps.", "to": "oye-tip" },
+        { "text": "Marrow sends ice. From the Cold Market.", "to": "marrow-ice", "requires": { "all": [{ "flag": "marrow-supplying" }, { "flag": "kudo-heard-ice", "set": false }] }, "hiddenUntilMet": true, "once": true },
         { "text": "Nothing. Just sitting.", "to": "sit" }
       ]
     },
@@ -107,6 +108,7 @@
         { "text": "Who patches chassis around here?", "to": "ide-tip" },
         { "text": "Tell me about the pumps.", "to": "oye-tip" },
         { "text": "Why do you stay, Kudo?", "to": "why-stay", "requires": { "clock": "kudo-trust", "min": 3 } },
+        { "text": "Marrow sends ice. From the Cold Market.", "to": "marrow-ice", "requires": { "all": [{ "flag": "marrow-supplying" }, { "flag": "kudo-heard-ice", "set": false }] }, "hiddenUntilMet": true, "once": true },
         { "text": "Nothing. Just sitting.", "to": "sit" }
       ]
     },
@@ -118,6 +120,7 @@
         { "text": "Why do you stay, Kudo?", "to": "why-stay", "requires": { "clock": "kudo-trust", "min": 3 } },
         { "text": "What's in the back room?", "to": "back-room-tease", "requires": { "clock": "kudo-trust", "min": 5 } },
         { "text": "Who patches chassis around here?", "to": "ide-tip" },
+        { "text": "Marrow sends ice. From the Cold Market.", "to": "marrow-ice", "requires": { "all": [{ "flag": "marrow-supplying" }, { "flag": "kudo-heard-ice", "set": false }] }, "hiddenUntilMet": true, "once": true },
         { "text": "Nothing. Just sitting.", "to": "sit" }
       ]
     },
@@ -200,6 +203,12 @@
     "back-room-tease": {
       "speaker": "kudo",
       "text": "Storage. A cot. A heater that works if you hit it on the left. My mother's shrine to a singer nobody remembers. It's not for rent. It's for people I trust, and I trust you about as far as the stamp on that renewal. Get it stamped.",
+      "route": [{ "to": "hub" }]
+    },
+    "marrow-ice": {
+      "speaker": "kudo",
+      "onEnter": { "flags": ["kudo-heard-ice"] },
+      "text": "Old Marrow's boy. His father sold my mother ice off a cart and cheated her on the weight every week, and she let him, because the ice was good. Put it in the back. The broth keeps till the second pot now. Don't tell him I said so.",
       "route": [{ "to": "hub" }]
     },
     "sit": {

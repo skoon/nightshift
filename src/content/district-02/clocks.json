@@ -1,0 +1,14 @@
+[
+  {
+    "id": "cooler",
+    "label": "Cooler bank repaired",
+    "segments": 8,
+    "onFill": "marrow-stocked"
+  },
+  {
+    "id": "inspection",
+    "label": "Inspection",
+    "segments": 6,
+    "onFill": "inspection-arrives"
+  }
+]

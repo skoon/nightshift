@@ -91,6 +91,7 @@
         { "text": "Show me the ledger.", "to": "ledger", "requires": { "flag": "oye-showed-ledger", "set": false } },
         { "text": "Why do you do this?", "to": "oye-why", "requires": { "clock": "intakes", "min": 2 } },
         { "text": "The tenants could help.", "to": "tenants" },
+        { "text": "A crate came from the Saltworks.", "to": "tide-parts", "requires": { "all": [{ "flag": "tide-shipped" }, { "flag": "oye-heard-crate", "set": false }] }, "hiddenUntilMet": true, "once": true },
         { "text": "Nothing. Back to work.", "to": "leave" }
       ]
     },
@@ -100,6 +101,7 @@
       "choices": [
         { "text": "How do I lose them?", "to": "lose-them" },
         { "text": "How are the intakes?", "to": "intake-status" },
+        { "text": "A crate came from the Saltworks.", "to": "tide-parts", "requires": { "all": [{ "flag": "tide-shipped" }, { "flag": "oye-heard-crate", "set": false }] }, "hiddenUntilMet": true, "once": true },
         { "text": "Back to work.", "to": "leave" }
       ]
     },
@@ -114,6 +116,7 @@
       "choices": [
         { "text": "Will it hold?", "to": "holding-hold" },
         { "text": "Why do you do this?", "to": "oye-why" },
+        { "text": "A crate came from the Saltworks.", "to": "tide-parts", "requires": { "all": [{ "flag": "tide-shipped" }, { "flag": "oye-heard-crate", "set": false }] }, "hiddenUntilMet": true, "once": true },
         { "text": "Just listening.", "to": "leave" }
       ]
     },
@@ -156,6 +159,12 @@
     "utility-again": {
       "speaker": "oye",
       "text": "Plastic plant. Liters. Insurance. I've said it all and it's still true.",
+      "route": [{ "to": "hub" }]
+    },
+    "tide-parts": {
+      "speaker": "oye",
+      "onEnter": { "flags": ["oye-heard-crate"] },
+      "text": "Grease on the left side of every bearing. Only one person packs a crate like that. Tell Tide I said the coat still looks stupid on him. Then tell him thank you. In that order. Help me get the motor off the cart.",
       "route": [{ "to": "hub" }]
     },
     "tenants": {

@@ -1,0 +1,11 @@
+{
+  "id": "district-02",
+  "name": "District 02 · Cold Market",
+  "setting": "Cold Market: a dense refrigerated market packed under a cold-storage tower. Blue-white light, frost on the stones, steam off every drain. Talk turns on ice, fish, failing compressors, rented freezer shelves and the Health Office inspectors.",
+  "moodClock": "inspection",
+  "sky": {
+    "top": "#04070e",
+    "horizon": "#12263c",
+    "glow": "#3a6a8c"
+  }
+}

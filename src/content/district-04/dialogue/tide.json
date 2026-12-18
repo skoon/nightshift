@@ -1,0 +1,354 @@
+{
+  "id": "tide",
+  "nodes": {
+    "start": {
+      "speaker": "tide",
+      "text": "Badge. No? Then you're not on my floor, you're in my way. Stand behind the yellow line and tell me what you want before the membranes notice you.",
+      "once": true,
+      "else": "hub",
+      "onEnter": {
+        "flags": [
+          "met-tide"
+        ]
+      },
+      "choices": [
+        {
+          "text": "Who runs this place?",
+          "to": "holdings"
+        },
+        {
+          "text": "I'm looking for work.",
+          "to": "work"
+        },
+        {
+          "text": "Oye at Pump Station 7 needs parts.",
+          "to": "oye",
+          "requires": {
+            "flag": "met-oye"
+          },
+          "hiddenUntilMet": true
+        }
+      ]
+    },
+    "holdings": {
+      "speaker": "tide",
+      "text": "Sump Water Holdings. Same people who bill the Sump by the litre for keeping it dry. They take the sea in at this end, make it drinkable, and sell it back to the people it's trying to drown. I'm shift lead. I wear their coat. I'd like that noted.",
+      "route": [
+        {
+          "to": "yard"
+        }
+      ]
+    },
+    "work": {
+      "speaker": "tide",
+      "text": "Everybody is. The plant runs on contract hands, and the contract hands run on soup. I can put you on the floor. What you do while you're on it is the more interesting question.",
+      "route": [
+        {
+          "to": "yard"
+        }
+      ]
+    },
+    "oye": {
+      "speaker": "tide",
+      "text": "Oye. Of course Oye. We were on the same apprentice crew, twenty years ago, before she went to the Sump and I went to the payroll. She hasn't spoken to me since I took the coat. I don't blame her. I'd like to give her a reason to start.",
+      "route": [
+        {
+          "to": "yard"
+        }
+      ]
+    },
+    "yard": {
+      "speaker": "tide",
+      "text": "Here's the thing nobody says on the floor. Behind the plant there's a yard, and in the yard there are pallets of pump parts. Impellers, seals, bearings, a whole motor still in its crate. Every pallet has a requisition from Station 7 stapled to it, and every requisition is stamped DEFERRED.",
+      "choices": [
+        {
+          "text": "Why defer them?",
+          "to": "why-defer"
+        },
+        {
+          "text": "So take them.",
+          "to": "take"
+        }
+      ]
+    },
+    "why-defer": {
+      "speaker": "tide",
+      "text": "Because a deferred repair isn't a cost. It's a line in a spreadsheet that never gets added up. Station 7 floods, the insurance pays, the utility buys the land back cheap. The parts in the yard are the cheapest thing in the whole plan. That's why they're sitting there. They're evidence of how cheap it would have been.",
+      "route": [
+        {
+          "to": "take"
+        }
+      ]
+    },
+    "take": {
+      "speaker": "tide",
+      "text": "I can't walk out the gate with a pallet. I can write parts off. Worn, corroded, failed inspection. Every part I write off goes into a crate in the corner of my floor, and when the crate is full, a van takes it to the Sump and nobody signs for anything. I need hands on the floor, someone to skim the outfall, and someone stupid enough to go over the yard fence.",
+      "choices": [
+        {
+          "text": "I can be all three.",
+          "to": "agree"
+        },
+        {
+          "text": "Why risk it?",
+          "to": "why-first"
+        }
+      ]
+    },
+    "why-first": {
+      "speaker": "tide",
+      "text": "Fill the crate first. Then ask. If I start explaining before the van's gone, I'll talk myself out of it.",
+      "route": [
+        {
+          "to": "agree"
+        }
+      ]
+    },
+    "agree": {
+      "speaker": "tide",
+      "text": "Floor badge. It's got somebody else's face on it. He doesn't need it any more, he went over the wall. Not the fence. The wall. Clip on near the outfall. The sea doesn't care whose badge you're wearing.",
+      "end": true
+    },
+    "hub": {
+      "speaker": "tide",
+      "text": "Yellow line.",
+      "route": [
+        {
+          "if": {
+            "drive": "brine",
+            "status": "complete"
+          },
+          "to": "hub-done"
+        },
+        {
+          "if": {
+            "clock": "parts",
+            "min": 4
+          },
+          "to": "hub-full"
+        },
+        {
+          "if": {
+            "clock": "parts",
+            "min": 2
+          },
+          "to": "hub-some"
+        },
+        {
+          "to": "hub-empty"
+        }
+      ]
+    },
+    "hub-empty": {
+      "speaker": "tide",
+      "text": "The auditor came through at midnight and counted the crate. One bearing. He wrote 'scrap, one' and went home. I almost respected him.",
+      "choices": [
+        {
+          "text": "How full is the crate?",
+          "to": "crate"
+        },
+        {
+          "text": "Tell me about the yard again.",
+          "to": "yard-again"
+        },
+        {
+          "text": "Why risk it, Tide?",
+          "to": "why",
+          "requires": {
+            "clock": "parts",
+            "min": 3
+          }
+        },
+        {
+          "text": "Back to the floor.",
+          "to": "leave"
+        }
+      ]
+    },
+    "hub-some": {
+      "speaker": "tide",
+      "text": "Crate's getting heavy. I've started stacking clipboards on top of it so it looks like paperwork. Nothing hides a thing like paperwork.",
+      "choices": [
+        {
+          "text": "How full is the crate?",
+          "to": "crate"
+        },
+        {
+          "text": "Tell me about the yard again.",
+          "to": "yard-again"
+        },
+        {
+          "text": "Why risk it, Tide?",
+          "to": "why",
+          "requires": {
+            "clock": "parts",
+            "min": 3
+          }
+        },
+        {
+          "text": "Back to the floor.",
+          "to": "leave"
+        }
+      ]
+    },
+    "hub-full": {
+      "speaker": "tide",
+      "text": "One more push and the van goes. I've already told the driver it's brine samples. He said he didn't want to know. Good. Nobody should.",
+      "choices": [
+        {
+          "text": "How full is the crate?",
+          "to": "crate"
+        },
+        {
+          "text": "Tell me about the yard again.",
+          "to": "yard-again"
+        },
+        {
+          "text": "Why risk it, Tide?",
+          "to": "why",
+          "requires": {
+            "clock": "parts",
+            "min": 3
+          }
+        },
+        {
+          "text": "Back to the floor.",
+          "to": "leave"
+        }
+      ]
+    },
+    "hub-done": {
+      "speaker": "tide",
+      "text": "The van went at four. No signature, no manifest, no Tide. Somewhere in the Sump a pump is getting a motor it was promised two years ago.",
+      "choices": [
+        {
+          "text": "Will they notice?",
+          "to": "done-notice"
+        },
+        {
+          "text": "Why risk it, Tide?",
+          "to": "why"
+        },
+        {
+          "text": "Just watching the pans.",
+          "to": "leave"
+        }
+      ]
+    },
+    "done-notice": {
+      "speaker": "tide",
+      "text": "The yard? Eventually. They'll find the requisitions with nothing under them and assume someone else in the company finally approved them. Nobody in the company will admit they didn't. It's the safest kind of theft. The kind that makes everyone look competent.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "crate": {
+      "speaker": "tide",
+      "text": "Let me look under the clipboards.",
+      "route": [
+        {
+          "if": {
+            "clock": "parts",
+            "min": 4
+          },
+          "to": "crate-full"
+        },
+        {
+          "if": {
+            "clock": "parts",
+            "min": 2
+          },
+          "to": "crate-some"
+        },
+        {
+          "to": "crate-empty"
+        }
+      ]
+    },
+    "crate-empty": {
+      "speaker": "tide",
+      "text": "A bearing and a seal. Enough to fix one pump for one night. Oye could do that with string.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "crate-some": {
+      "speaker": "tide",
+      "text": "Two impellers, a coupling and a box of seals the yard thinks went into the sea. Getting there.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "crate-full": {
+      "speaker": "tide",
+      "text": "A motor's worth, nearly. If you're going over the fence again, the pallet on the left is the one with the good bearings.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "yard-again": {
+      "speaker": "tide",
+      "text": "Pallets, requisitions, DEFERRED. Over the fence, through the outfall, or off my floor in a crate. Pick whichever kind of trouble you like the sound of.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "why": {
+      "speaker": "tide",
+      "text": "My sister lives on Fourth Street in the Sump. Ground floor. Every bill the utility sends her has my plant's name on it. I took this job because it paid, and because I thought if somebody from the Sump was inside, it would matter. It didn't. Nobody reads the shift lead's notes. So I stopped writing notes and started writing parts off.",
+      "once": true,
+      "else": "why-again",
+      "choices": [
+        {
+          "text": "Does Oye know it's you?",
+          "to": "why-a"
+        },
+        {
+          "text": "That's a lot to risk for a pump.",
+          "to": "why-b"
+        }
+      ]
+    },
+    "why-a": {
+      "speaker": "tide",
+      "text": "She'll know when she opens the crate. I've packed the bearings the way we were taught on the apprentice crew. Grease on the left. She'll know.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "why-b": {
+      "speaker": "tide",
+      "text": "It's not for a pump. It's for Fourth Street. The pump is just where the water gets decided.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "why-again": {
+      "speaker": "tide",
+      "text": "Fourth Street. You know. Pass me the logbook.",
+      "route": [
+        {
+          "to": "hub"
+        }
+      ]
+    },
+    "leave": {
+      "speaker": "narrator",
+      "text": "Tide taps a gauge until the needle stops shivering, then writes something on the clipboard that is not quite what the needle says.",
+      "end": true
+    }
+  }
+}

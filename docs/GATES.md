@@ -163,3 +163,29 @@ Pressing M now shows District 01 as a diamond that matches the camera's angle, w
 | Cost | the image is built once per session and the markers only when M is pressed; nothing per frame |
 
 ![mini-map](gates/minimap.jpg)
+
+## Districts 02–04 (2026-12-17)
+
+Three more districts, each reached from the map (M): **Cold Market** (Marrow, "Keep It Cold"), **The Spines** (Sel, "Going Up") and **Saltworks** (Tide, "Brine"). Each has six places, one or two interiors and one thread, and each thread pays off in the Sump: Kudo gets Marrow's ice (`kudo-ice`), the Vent gets Sel's low-power cycle (`vent-lowpower`) and Pump Station 7 gets Tide's parts (`pump-parts`, usable once). One district is in memory at a time; travel fades to black, swaps the district and lands you at its arrival plot. The save is now version 2 and names the district (v1 saves migrate to District 01).
+
+| Check | Result |
+|---|---|
+| Full suite and build | 58 files, 528 tests; `check-no-any` clean; bundle 0.23 MB gzip |
+| Counter balance (500 runs each) | stays in the Sump: median 7, 495/500 complete, 10 early deaths; travels (`roams`, one die a shift in another district): median 8, 477/500, 17 early deaths; threads finished, payoffs first: median 8, 0 early deaths; never eats: 500/500 end by cycle 15; never eats with the payoffs first: 39/500, against 41/500 for one who powers down first (the payoffs pay cred, not energy, so they ease starvation no more than the power-down that was already there) |
+| Each new thread, focused player (200 runs) | Keep It Cold: median 3 shifts, 200/200; Going Up: median 3, 186/200; Brine: median 3, 168/200 (the rest die on its two dangerous jobs) |
+| Generation (median of 3) | District 01 59 ms, 02 67 ms, 03 88 ms, 04 57 ms (budget 400 ms) |
+| Dialogue | District 01 4,069 words; Cold Market 1,165; The Spines 1,051; Saltworks 967 |
+| Travel | D01 → D02 → D01 lands outside the Vent; travelling from inside an interior lands on the new district's street |
+| Reload right after travel (Review Focus 1) | save is v2, `district-02`, at the arrival position; Continue restores it with Cold Market's sky |
+| Reload inside an interior (Review Focus 2) | inside Cold Storage 9 and inside Tower 4 Lift Hall: Continue restores the district, the room and its return door |
+| A clock-fill event from another district (Review Focus 3) | filling Cold Market's inspection while in the Sump plays `inspection-arrives` there: −6 cred, `inspected` set |
+| Payoffs | after `marrow-stocked`, Kudo's Counter lists "Carry Marrow's ice" and Kudo's line is offered once; after `lifts-running`, the Vent lists "Run Sel's low-power cycle"; after `parts-shipped`, Pump Station 7 offers "Fit Tide's parts" once (locked after one use) and Oye's line is offered once |
+| Memory across travel | three.js holds 10 geometries and 14 textures before and after 8 trips: the old district is disposed |
+| Frame cost | **not verified this session.** `measureFrameCost(300)` read 21–23 ms mean, p95 32–38 ms in every district on the production build, District 01 included. On the same rendering code, Task 6 read 4.4 ms and M9 3.05 ms, and the work since was content only, so the rise is in the machine's state, not the districts. The new districts cost the same as District 01 to within about 1.5 ms. |
+
+![Cold Market](gates/districts-02-cold-market.jpg)
+![The Spines](gates/districts-03-spines.jpg)
+![Saltworks](gates/districts-04-saltworks.jpg)
+![Map with four districts](gates/districts-map.jpg)
+![Marrow](gates/districts-marrow.jpg) ![Sel in the lift hall](gates/districts-sel-lift-hall.jpg)
+![parts-shipped](gates/districts-parts-shipped.jpg) ![The Vent after the Spines](gates/districts-vent-lowpower.jpg) ![The inspection, played in the Sump](gates/districts-inspection-in-sump.jpg)

@@ -1,0 +1,142 @@
+{
+  "archetypes": [
+    "vendor",
+    "courier",
+    "dockworker",
+    "gambler",
+    "tenant",
+    "pilgrim",
+    "kid",
+    "synth"
+  ],
+  "barks": [
+    {
+      "archetype": "vendor",
+      "text": "Salt by the bag! Good salt, sea salt, utility salt!"
+    },
+    {
+      "archetype": "vendor",
+      "text": "Rain capes, orange, so the trucks see you. Mostly."
+    },
+    {
+      "archetype": "vendor",
+      "text": "Soup's at Gate 3. Mine's cheaper and worse."
+    },
+    {
+      "archetype": "vendor",
+      "text": "Sodium bulbs, two for a cred. Everything looks orange anyway."
+    },
+    {
+      "archetype": "courier",
+      "text": "Delivery to the yard? They don't sign. They scan."
+    },
+    {
+      "archetype": "courier",
+      "text": "Fog's so thick the drones are walking."
+    },
+    {
+      "archetype": "courier",
+      "text": "Took a parcel to the sea wall. The sea signed for it."
+    },
+    {
+      "archetype": "courier",
+      "text": "Every route out here is a truck route. I am not a truck."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "Pans are drying early tonight. Wind's off the sea."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "Plant two's membranes are older than my kids."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "Holdings yard's got new floodlights. Still no new pumps."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "Hear the wall? That's the sea knocking."
+    },
+    {
+      "archetype": "gambler",
+      "text": "Bet you the wall holds. Easy money. Until it isn't."
+    },
+    {
+      "archetype": "gambler",
+      "text": "Card game in the canteen after shift. Stakes are soup."
+    },
+    {
+      "archetype": "gambler",
+      "text": "I bet on the tide every night. The tide always wins."
+    },
+    {
+      "archetype": "gambler",
+      "text": "Lucky salt. Throw it over your shoulder. Not that one."
+    },
+    {
+      "archetype": "tenant",
+      "text": "We live by the pans. Everything I own is a bit salty."
+    },
+    {
+      "archetype": "tenant",
+      "text": "Utility owns the sheds, the pans and the water. We own the coats."
+    },
+    {
+      "archetype": "tenant",
+      "text": "My water bill came in heavier than my water."
+    },
+    {
+      "archetype": "tenant",
+      "text": "Got a flood notice for a flat that's never flooded. Yet."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "Ring the fog bell for the ships. Or for us."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "The chapel's tin. Like the saints. Like the sea's patience."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "Salt keeps. That's the whole prayer."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "Leave a lamp at the wall. For the ones who came in under it."
+    },
+    {
+      "archetype": "kid",
+      "text": "I wrote my name in the salt. The rake ate it."
+    },
+    {
+      "archetype": "kid",
+      "text": "Tide lets me hold the clipboard. It's important."
+    },
+    {
+      "archetype": "kid",
+      "text": "The yard dog's a drone. I named it Biscuit."
+    },
+    {
+      "archetype": "kid",
+      "text": "You can lick the pans. You shouldn't. You can."
+    },
+    {
+      "archetype": "synth",
+      "text": "Salt in the bearings. Again. Always."
+    },
+    {
+      "archetype": "synth",
+      "text": "Orange light messes with my colour calibration."
+    },
+    {
+      "archetype": "synth",
+      "text": "Sea air rusts the warranty right off you."
+    },
+    {
+      "archetype": "synth",
+      "text": "The utility leases my chassis and bills the water I cool it with."
+    }
+  ]
+}

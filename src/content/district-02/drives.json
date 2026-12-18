@@ -1,0 +1,18 @@
+[
+  {
+    "id": "keep-cold",
+    "label": "Keep It Cold",
+    "summary": "Marrow's ice bank keeps the Cold Market's fish from spoiling, and half its freezers are dying. Get the coils running before the Health Office condemns the lot.",
+    "clocks": [
+      "cooler",
+      "inspection"
+    ],
+    "unlockIf": {
+      "flag": "met-marrow"
+    },
+    "completeWhen": {
+      "clock": "cooler",
+      "min": 8
+    }
+  }
+]

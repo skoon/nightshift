@@ -1,0 +1,90 @@
+[
+  {
+    "id": "desal-plant",
+    "name": "Desalination Plant 2",
+    "blurb": "Sea in one end, fresh water out the other, a bill attached to every litre.",
+    "plot": "door",
+    "interior": "desal-floor",
+    "speaker": "tide",
+    "dialogue": "tide",
+    "slots": [
+      "plant-shift",
+      "plant-skim"
+    ],
+    "shop": []
+  },
+  {
+    "id": "evap-pans",
+    "name": "The Pans",
+    "blurb": "Shallow pools of brine drying to salt under the sodium lamps.",
+    "plot": "stall",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "pans-rake"
+    ],
+    "shop": []
+  },
+  {
+    "id": "gate-canteen",
+    "name": "Canteen at Gate 3",
+    "blurb": "One pot, one ladle, one shift's worth of soup. Then the next.",
+    "plot": "stall",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "canteen-ladle"
+    ],
+    "shop": [
+      {
+        "id": "brine-soup",
+        "label": "Brine soup",
+        "cost": 4,
+        "effects": {
+          "energy": 2
+        }
+      }
+    ]
+  },
+  {
+    "id": "sea-wall",
+    "name": "The Sea Wall",
+    "blurb": "The only thing between the Sump and the sea, and it knows it.",
+    "plot": "kiosk",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "wall-watch"
+    ],
+    "shop": []
+  },
+  {
+    "id": "holdings-yard",
+    "name": "Sump Water Holdings Yard",
+    "blurb": "Fenced, floodlit and full of spare parts the utility swears it doesn't have.",
+    "plot": "door",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "yard-lift"
+    ],
+    "shop": []
+  },
+  {
+    "id": "fog-chapel",
+    "name": "Fog Chapel",
+    "blurb": "A tin chapel with a bell that rings ships home. There haven't been ships for a while.",
+    "plot": "door",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "chapel-bell"
+    ],
+    "shop": []
+  }
+]

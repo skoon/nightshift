@@ -1,0 +1,8 @@
+[
+  {
+    "id": "lift-access",
+    "label": "Lifts back in service",
+    "segments": 8,
+    "onFill": "lifts-running"
+  }
+]

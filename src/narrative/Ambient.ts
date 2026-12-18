@@ -25,6 +25,7 @@ export class AmbientPool {
     private readonly statics: readonly Bark[],
     private readonly rng: Rng,
     private readonly archetypes: readonly string[],
+    private readonly setting: string,
   ) {
     if (statics.length === 0) throw new Error('AmbientPool: needs at least one static bark to fall back on');
   }
@@ -62,7 +63,7 @@ export class AmbientPool {
     this.lastRequestCycle = this.cycle;
     void this.source
       // The shift clock runs past midnight (20 → 30); the model and the proxy want a clock hour.
-      .requestBarks({ mood: this.mood, hour: ((hour % 24) + 24) % 24, archetypes: [...this.archetypes], count: POOL_REQUEST })
+      .requestBarks({ mood: this.mood, hour: ((hour % 24) + 24) % 24, archetypes: [...this.archetypes], count: POOL_REQUEST, setting: this.setting })
       .then((barks) => {
         this.live.push(...barks);
         this.pending = false;
@@ -70,7 +71,22 @@ export class AmbientPool {
   }
 }
 
-/** Street mood for the bark request, from the hidden heat clock's value. */
-export function moodForHeat(heat: number): Mood {
-  return heat <= 0 ? 'quiet' : heat === 1 ? 'restless' : heat === 2 ? 'tense' : 'grim';
+/** Street mood for the bark request, from how full the district's mood clock is. */
+export function moodForClock(value: number, segments: number): Mood {
+  const f = value / segments;
+  return f <= 0 ? 'quiet' : f < 0.5 ? 'restless' : f < 0.75 ? 'tense' : 'grim';
+}
+
+/** The bark supply the director holds; it answers from whichever district's pool is in use. */
+export class BarkSwitch {
+  private pool: AmbientPool | null = null;
+
+  use(pool: AmbientPool): void {
+    this.pool = pool;
+  }
+
+  take(archetype: string): Bark {
+    if (!this.pool) throw new Error('BarkSwitch: no bark pool in use');
+    return this.pool.take(archetype);
+  }
 }

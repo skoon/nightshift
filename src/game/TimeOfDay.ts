@@ -1,9 +1,8 @@
 // The night's color arc. Each shift runs from 20:00 toward dawn and every die spent moves the clock 2 h
 // (DECISIONS.md, "Time of day"), so the grade, fog and ambient light follow the hour through five
 // keyframes; between dawn and the next dusk (never seen in play) they blend back so the curve has no seam.
-// The keyframe values live in content/district-01/atmosphere.json so they can be tuned without code.
+// Each district's keyframes live in its content folder's atmosphere.json so they can be tuned without code.
 import * as THREE from 'three';
-import atmosphere from '../content/district-01/atmosphere.json';
 import type { GradeParams } from '../render/PostFX.ts';
 
 export interface Keyframe {
@@ -84,28 +83,26 @@ export function shiftT(hour: number): number {
   return (((hour - SHIFT_START) % 24) + 24) % 24;
 }
 
-export const KEYFRAMES: readonly Keyframe[] = parseAtmosphere(atmosphere);
-
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const lerpColor = (a: THREE.Color, b: THREE.Color, t: number): THREE.Color => a.clone().lerp(b, t);
 
-function bracket(hour: number): { a: Keyframe; b: Keyframe; t: number } {
+function bracket(hour: number, keyframes: readonly Keyframe[]): { a: Keyframe; b: Keyframe; t: number } {
   const t = shiftT(hour);
-  const ts = KEYFRAMES.map((k) => shiftT(k.hour));
-  for (let i = 0; i < KEYFRAMES.length; i++) {
+  const ts = keyframes.map((k) => shiftT(k.hour));
+  for (let i = 0; i < keyframes.length; i++) {
     const t0 = ts[i] as number;
     const t1 = i + 1 < ts.length ? (ts[i + 1] as number) : 24;
     if (t >= t0 && t < t1) {
-      const a = KEYFRAMES[i] as Keyframe;
-      const b = (KEYFRAMES[i + 1] ?? KEYFRAMES[0]) as Keyframe;
+      const a = keyframes[i] as Keyframe;
+      const b = (keyframes[i + 1] ?? keyframes[0]) as Keyframe;
       return { a, b, t: (t - t0) / (t1 - t0) };
     }
   }
   throw new Error(`TimeOfDay: no keyframe bracket for hour ${hour}`);
 }
 
-export function gradeForHour(hour: number): GradeParams {
-  const { a, b, t } = bracket(hour);
+export function gradeForHour(hour: number, keyframes: readonly Keyframe[]): GradeParams {
+  const { a, b, t } = bracket(hour, keyframes);
   const x = a.grade;
   const y = b.grade;
   return {
@@ -125,8 +122,8 @@ export function gradeForHour(hour: number): GradeParams {
   };
 }
 
-export function ambientForHour(hour: number): { sky: THREE.Color; ground: THREE.Color } {
-  const { a, b, t } = bracket(hour);
+export function ambientForHour(hour: number, keyframes: readonly Keyframe[]): { sky: THREE.Color; ground: THREE.Color } {
+  const { a, b, t } = bracket(hour, keyframes);
   return { sky: lerpColor(a.sky, b.sky, t), ground: lerpColor(a.ground, b.ground, t) };
 }
 

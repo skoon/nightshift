@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { BALANCE, SIM_CONTENT } from '../../src/content/district-01';
+import { BALANCE, SIM_CONTENT } from '../../src/content';
 import { EventBus } from '../../src/core/EventBus';
 import type { GameEvents } from '../../src/core/events';
 import { Rng } from '../../src/core/Rng';

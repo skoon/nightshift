@@ -1,0 +1,142 @@
+{
+  "archetypes": [
+    "vendor",
+    "courier",
+    "dockworker",
+    "gambler",
+    "tenant",
+    "pilgrim",
+    "kid",
+    "synth"
+  ],
+  "barks": [
+    {
+      "archetype": "vendor",
+      "text": "Cup noodles! Hot water's free, the cup is not!"
+    },
+    {
+      "archetype": "vendor",
+      "text": "Batteries for the stairs! Your legs'll thank you. Your knees won't."
+    },
+    {
+      "archetype": "vendor",
+      "text": "Laundry pegs, three for a cred. Wind's up tonight."
+    },
+    {
+      "archetype": "vendor",
+      "text": "Green bulbs, half price. Everything's green up here anyway."
+    },
+    {
+      "archetype": "courier",
+      "text": "Sixty floors. Sixty. The lift looked at my rating and laughed."
+    },
+    {
+      "archetype": "courier",
+      "text": "Rule one: never take the parcel to the top first."
+    },
+    {
+      "archetype": "courier",
+      "text": "The stairs are the fast way if you're poor enough."
+    },
+    {
+      "archetype": "courier",
+      "text": "Somebody ordered a sofa to floor fifty. I'm not doing sofas."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "I used to load ships. Now I load lifts. Lifts are worse."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "Queue's out the door again. Lift six is stuck on forty."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "Hear the cables? That's the tower breathing."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "The wind up top will take your hat and your opinions."
+    },
+    {
+      "archetype": "gambler",
+      "text": "Bet you the queue moves before midnight. It won't. Bet anyway."
+    },
+    {
+      "archetype": "gambler",
+      "text": "Antenna Bar's got the match on. Somebody's match."
+    },
+    {
+      "archetype": "gambler",
+      "text": "I've got three stars and a lucky coin. One of those works."
+    },
+    {
+      "archetype": "gambler",
+      "text": "Odds the lift stops on your floor: depends who you are."
+    },
+    {
+      "archetype": "tenant",
+      "text": "My rating dropped for a noise complaint. The noise was me crying."
+    },
+    {
+      "archetype": "tenant",
+      "text": "Four years on floor sixty-one and I've seen the street twice."
+    },
+    {
+      "archetype": "tenant",
+      "text": "They put a rating on the lift. Next they'll put one on the stairs."
+    },
+    {
+      "archetype": "tenant",
+      "text": "Neighbour's tomatoes are doing better than my rent."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "The garden on the roof is closer to something. Not heaven. Weather."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "Pray at the top floor. Saints like a view."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "Every stair is a step. Sounds obvious until floor forty."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "Leave a bulb at the antenna. It hears everything."
+    },
+    {
+      "archetype": "kid",
+      "text": "I race the lift. I win if it's broken. It's always broken."
+    },
+    {
+      "archetype": "kid",
+      "text": "Dropped my shoe down the stairwell. It's still going."
+    },
+    {
+      "archetype": "kid",
+      "text": "Sel showed me how to open the lift with a fork. Don't tell."
+    },
+    {
+      "archetype": "kid",
+      "text": "From the garden you can see the sea. It's grey."
+    },
+    {
+      "archetype": "synth",
+      "text": "Stairs are cheap on wetware. Expensive on joints."
+    },
+    {
+      "archetype": "synth",
+      "text": "My rating's fine. My battery isn't."
+    },
+    {
+      "archetype": "synth",
+      "text": "Signal's great up high. Everything else is far away."
+    },
+    {
+      "archetype": "synth",
+      "text": "Firmware says I've climbed nine hundred floors this month."
+    }
+  ]
+}

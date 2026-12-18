@@ -14,6 +14,44 @@ export interface RawContent {
   locations: unknown[];
   dialogue: unknown[];
   interiors: unknown[];
+  /** One entry per district folder (the build loader fills it; unit fixtures may leave it out). */
+  districts?: RawDistrict[];
+  /** Flag and speaker ids the loader saw in more than one folder, e.g. 'flag "met-x"'. */
+  duplicates?: string[];
+}
+
+export interface RawDistrict {
+  folder: string;
+  meta: unknown;
+  spawnPlot: unknown;
+  /** The ids of the locations declared in this folder. */
+  locations: string[];
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function checkDistrict(d: RawDistrict, clocks: ReadonlySet<string>, locations: readonly unknown[], errs: string[]): void {
+  const w = `district "${d.folder}"`;
+  const m = d.meta;
+  if (!isObj(m)) {
+    errs.push(`${w}: meta must be an object`);
+    return;
+  }
+  unknownFields(m, ['id', 'name', 'setting', 'moodClock', 'sky'], w, errs);
+  if (m.id !== d.folder) errs.push(`${w}: meta id "${String(m.id)}" doesn't match its folder`);
+  for (const k of ['name', 'setting'] as const) if (typeof m[k] !== 'string' || !m[k].trim()) errs.push(`${w}: "${k}" must be a non-empty string`);
+  if (typeof m.moodClock !== 'string' || !clocks.has(m.moodClock)) errs.push(`${w}: unknown moodClock "${String(m.moodClock)}"`);
+  const sky = m.sky;
+  if (!isObj(sky)) errs.push(`${w}: "sky" must be an object`);
+  else {
+    unknownFields(sky, ['top', 'horizon', 'glow'], `${w} sky`, errs);
+    for (const k of ['top', 'horizon', 'glow'] as const) if (typeof sky[k] !== 'string' || !HEX.test(sky[k])) errs.push(`${w}: sky.${k} must be a #rrggbb colour`);
+  }
+  if (typeof d.spawnPlot !== 'string' || !d.locations.includes(d.spawnPlot)) errs.push(`${w}: spawnPlot "${String(d.spawnPlot)}" is not one of its locations`);
+  else {
+    const loc = locations.find((l) => idOf(l) === d.spawnPlot);
+    if (isObj(loc) && loc.interior !== null) errs.push(`${w}: spawnPlot "${d.spawnPlot}" has an interior; arrival must be on the street`);
+  }
 }
 
 const idOf = (v: unknown): string => (isObj(v) && typeof v.id === 'string' ? v.id : '?');
@@ -39,7 +77,7 @@ export function validateContent(c: RawContent): string[] {
   const slotLocation = new Map<string, unknown>();
   const dialogueIds = new Set(c.dialogue.map(idOf));
   const interiorIds = new Set(c.interiors.map(idOf));
-  for (const [list, kind] of [[c.clocks, 'clock'], [c.drives, 'drive'], [c.slots, 'slot'], [c.locations, 'location'], [c.dialogue, 'dialogue']] as const) dupes(list, kind, errs);
+  for (const [list, kind] of [[c.clocks, 'clock'], [c.drives, 'drive'], [c.slots, 'slot'], [c.locations, 'location'], [c.dialogue, 'dialogue'], [c.interiors, 'interior']] as const) dupes(list, kind, errs);
 
   for (const k of c.clocks) {
     const w = `clock "${idOf(k)}"`;
@@ -102,5 +140,7 @@ export function validateContent(c: RawContent): string[] {
     const r = validateDialogue(g, refs);
     if (!r.ok) errs.push(...r.errors);
   }
+  for (const d of c.districts ?? []) checkDistrict(d, refs.clocks, c.locations, errs);
+  for (const dup of c.duplicates ?? []) errs.push(`duplicate ${dup} across districts`);
   return errs;
 }

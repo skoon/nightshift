@@ -73,10 +73,63 @@ describe('validateContent', () => {
   });
 });
 
+describe('district meta', () => {
+  const meta = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+    id: 'district-01',
+    name: 'District 01',
+    setting: 'wet',
+    moodClock: 'kudo-trust',
+    sky: { top: '#000000', horizon: '#111111', glow: '#222222' },
+    ...over,
+  });
+  const withDistrict = (m: Record<string, unknown>, spawnPlot: unknown = 'kudo-stand', folder = 'district-01'): RawContent => ({
+    ...good(),
+    districts: [{ folder, meta: m, spawnPlot, locations: ['kudo-stand'] }],
+  });
+
+  it('accepts a consistent district', () => {
+    expect(validateContent(withDistrict(meta()))).toEqual([]);
+  });
+
+  it('reports a spawnPlot outside the district', () => {
+    expect(validateContent(withDistrict(meta(), 'elsewhere')).join('\n')).toMatch(/district "district-01".*spawnPlot "elsewhere" is not one of its locations/);
+  });
+
+  it('reports a spawnPlot with an interior', () => {
+    const c = withDistrict(meta());
+    (c.locations[0] as { interior: string | null; plot: string }).interior = 'room';
+    (c.locations[0] as { plot: string }).plot = 'door';
+    c.interiors = [{ id: 'room' }];
+    expect(validateContent(c).join('\n')).toMatch(/district "district-01".*spawnPlot "kudo-stand" has an interior/);
+  });
+
+  it('reports an undeclared moodClock', () => {
+    expect(validateContent(withDistrict(meta({ moodClock: 'ghost' }))).join('\n')).toMatch(/district "district-01".*unknown moodClock "ghost"/);
+  });
+
+  it("reports a meta id that doesn't match its folder", () => {
+    expect(validateContent(withDistrict(meta({ id: 'district-09' }))).join('\n')).toMatch(/district "district-01".*meta id "district-09" doesn't match its folder/);
+  });
+
+  it('reports a bad sky colour and an unknown meta field', () => {
+    const errs = validateContent(withDistrict(meta({ sky: { top: 'blue', horizon: '#111111', glow: '#222222' }, extra: 1 }))).join('\n');
+    expect(errs).toMatch(/district "district-01".*sky\.top must be a #rrggbb colour/);
+    expect(errs).toMatch(/district "district-01".*unknown field "extra"/);
+  });
+
+  it('reports flags and speakers declared twice across folders', () => {
+    const c = withDistrict(meta());
+    c.duplicates = ['flag "met-kudo"', 'speaker "kudo"'];
+    const errs = validateContent(c).join('\n');
+    expect(errs).toMatch(/duplicate flag "met-kudo" across districts/);
+    expect(errs).toMatch(/duplicate speaker "kudo" across districts/);
+  });
+});
+
 describe('shipped content', () => {
   it('validates clean through the build plugin loader', async () => {
     const { contentErrors } = await import('../../tools/vite-plugin-content');
     const { resolve } = await import('node:path');
-    expect(contentErrors(resolve(__dirname, '../../src/content/district-01'))).toEqual([]);
+    expect(contentErrors(resolve(__dirname, '../../src/content'))).toEqual([]);
   });
 });

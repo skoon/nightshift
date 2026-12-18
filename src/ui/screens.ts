@@ -26,25 +26,27 @@ export function restoreFailedModel(error: string): TitleModel {
   return { canContinue: false, continueLabel: null, note: `Your saved run couldn't be restored (${error}). It may be from an older build. A new shift will replace it.`, newLabel: 'New shift' };
 }
 
-/** The fast-travel seam (brief §4.4): other districts exist on the map but are not in this slice. */
-export const OTHER_DISTRICTS = ['District 02 · Cold Market', 'District 03 · The Spines', 'District 04 · Saltworks'] as const;
-
 export interface MapModel {
-  districts: { name: string; current: boolean; open: boolean }[];
+  districts: { id: string; name: string; current: boolean }[];
   places: { id: string; name: string; key: string | null; here: boolean }[];
 }
 
-export function mapModel(locations: readonly LocationDef[], discovered: ReadonlySet<string>, here: string | null): MapModel {
-  const places = [...discovered]
-    .map((id) => {
-      const l = locations.find((x) => x.id === id);
-      if (!l) throw new Error(`mapModel: discovered "${id}" has no location`);
-      return l;
-    })
+/**
+ * The map for the district you're in. `locations` is that district's; `allLocationIds` is every
+ * district's, so a place discovered elsewhere is skipped while an id no district has still throws.
+ */
+export function mapModel(
+  districts: readonly { id: string; name: string }[],
+  current: string,
+  locations: readonly LocationDef[],
+  discovered: ReadonlySet<string>,
+  here: string | null,
+  allLocationIds: ReadonlySet<string>,
+): MapModel {
+  for (const id of discovered) if (!allLocationIds.has(id)) throw new Error(`mapModel: discovered "${id}" has no location`);
+  const places = locations
+    .filter((l) => discovered.has(l.id))
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((l, i) => ({ id: l.id, name: l.name, key: i < 9 ? String(i + 1) : null, here: l.id === here }));
-  return {
-    districts: [{ name: 'District 01 · Lantern Sump', current: true, open: true }, ...OTHER_DISTRICTS.map((name) => ({ name, current: false, open: false }))],
-    places,
-  };
+  return { districts: districts.map((d) => ({ id: d.id, name: d.name, current: d.id === current })), places };
 }

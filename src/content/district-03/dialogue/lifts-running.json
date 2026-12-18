@@ -1,0 +1,33 @@
+{
+  "id": "lifts-running",
+  "nodes": {
+    "start": {
+      "speaker": "narrator",
+      "text": "Every lift door in Tower 4 opens at once, on every floor, a long chime running up the tower like a scale played on a piano with sixty keys. Then they close, and come down, and stop for whoever is waiting.",
+      "onEnter": {
+        "flags": [
+          "sel-patched"
+        ]
+      },
+      "route": [
+        {
+          "to": "sel"
+        }
+      ]
+    },
+    "sel": {
+      "speaker": "sel",
+      "text": "Hold still. You're running your servos like they're rented, which they are. There's a low-power cycle in your firmware the lease company never switched on, because a contractor who sleeps well works fewer billable hours. I've switched it on. Find somewhere warm and let it run. You'll wake up with more in the tank.",
+      "route": [
+        {
+          "to": "diag"
+        }
+      ]
+    },
+    "diag": {
+      "speaker": "chassis",
+      "text": "DIAGNOSTIC: power profile updated. New mode available: LOW-POWER CYCLE. Vendor approval: absent. Recommend: use it at the Vent.",
+      "end": true
+    }
+  }
+}

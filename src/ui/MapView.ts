@@ -1,6 +1,6 @@
-// The district map (M): District 01 plus the greyed-out districts of the fast-travel seam, a mini-map
-// with every place marked (unvisited ones as an unnamed "?"), and every place discovered so far.
-// Picking a known place travels there (a fade to its street door).
+// The district map (M): every district (picking another travels there, arriving at its arrival
+// point), a mini-map of the current district with every place marked (unvisited ones as an unnamed
+// "?"), and the places discovered there so far. Picking a known place travels to its street door.
 import { h, keyCap } from './dom';
 import type { MinimapModel } from './minimap';
 import type { Modals } from './Modals';
@@ -29,6 +29,11 @@ function minimapEl(mini: MinimapModel, image: Uint8ClampedArray, travel: (id: st
 
 const ID = 'map';
 
+export interface MapActions {
+  place(id: string): void;
+  district(id: string): void;
+}
+
 export class MapView {
   private close: (() => void) | null = null;
 
@@ -41,16 +46,24 @@ export class MapView {
     return this.close !== null;
   }
 
-  open(m: MapModel, mini: MinimapModel, image: Uint8ClampedArray, onTravel: (id: string) => void): void {
+  open(m: MapModel, mini: MinimapModel, image: Uint8ClampedArray, on: MapActions): void {
     if (this.close) return;
     const travel = (id: string): void => {
       this.close?.();
-      onTravel(id);
+      on.place(id);
+    };
+    const goTo = (id: string): void => {
+      this.close?.();
+      on.district(id);
     };
     const veil = h('div', { class: 'modal-veil' }, [
       h('div', { class: 'panel map' }, [
         h('h2', { text: 'Map' }),
-        h('div', { class: 'districts' }, m.districts.map((d) => h('div', { class: `district${d.current ? ' current' : ''}${d.open ? '' : ' closed'}`, text: d.open ? d.name : `${d.name} · not in this build` }))),
+        h(
+          'div',
+          { class: 'districts' },
+          m.districts.map((d) => (d.current ? h('div', { class: 'district current', text: `${d.name} · here` }) : h('button', { class: 'district', text: d.name, onClick: () => goTo(d.id) }))),
+        ),
         minimapEl(mini, image, travel),
         h('div', { class: 'section', text: 'PLACES YOU KNOW' }),
         m.places.length === 0

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import balance from '../../src/content/district-01/balance.json';
+import balance from '../../src/content/shared/balance.json';
 import { Rng } from '../../src/core/Rng';
 import { bandFor, rollPool, spend } from '../../src/sim/DicePool';
 import type { Balance, Band, Risk } from '../../src/sim/types';

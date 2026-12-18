@@ -13,7 +13,9 @@ export interface Teleportable {
   teleport(p: Vec2, facing?: Facing): void;
 }
 
-type Pending = { to: string; pos: Vec2; facing?: Facing };
+export type Arrival = { pos: Vec2; facing: Facing };
+/** `arrive` (district travel) runs at the black frame and says where to put the player. */
+type Pending = { to: string; pos?: Vec2; facing?: Facing; arrive?: () => Arrival };
 
 export class SceneManager {
   current: 'exterior' | string = 'exterior';
@@ -71,6 +73,15 @@ export class SceneManager {
     this.begin({ to: 'exterior', pos, facing });
   }
 
+  /**
+   * Fades to another district. `arrive` runs once at the black frame: it swaps the district and
+   * returns where the player lands, so the old district is visible until the screen is black.
+   */
+  switchDistrict(arrive: () => Arrival): void {
+    if (this.busy) return;
+    this.begin({ to: 'exterior', arrive });
+  }
+
   private begin(p: Pending): void {
     this.pending = p;
     this.phase = 'out';
@@ -86,7 +97,8 @@ export class SceneManager {
         const p = this.pending as Pending;
         this.current = p.to;
         if (p.to === 'exterior') this.returnPlotId = null;
-        this.player.teleport(p.pos, p.facing);
+        const at = p.arrive ? p.arrive() : { pos: p.pos as Vec2, facing: p.facing };
+        this.player.teleport(at.pos, at.facing);
         this.onSwitch(p.to);
         this.pending = null;
         this.phase = 'in';

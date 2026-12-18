@@ -1,0 +1,24 @@
+{
+  "id": "parts-shipped",
+  "nodes": {
+    "start": {
+      "speaker": "narrator",
+      "text": "At four in the morning a utility van with no markings and a crate marked BRINE SAMPLES leaves Gate 3, takes the sea road with its lights off, and does not come back.",
+      "onEnter": {
+        "flags": [
+          "tide-shipped"
+        ]
+      },
+      "route": [
+        {
+          "to": "tide"
+        }
+      ]
+    },
+    "tide": {
+      "speaker": "tide",
+      "text": "It's gone. Impellers, seals, the motor, and a bearing for every pump at Station 7. If anyone asks, I wrote them off as corroded and the corrosion was very thorough. Go home. Tell Oye the crate's from the Saltworks and see what her face does. Then come back and tell me. I'd like to know.",
+      "end": true
+    }
+  }
+}

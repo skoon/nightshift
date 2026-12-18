@@ -8,7 +8,8 @@
     "speaker": null,
     "dialogue": null,
     "slots": [
-      "vent-rest"
+      "vent-rest",
+      "vent-lowpower"
     ],
     "shop": []
   },
@@ -22,7 +23,8 @@
     "dialogue": "kudo",
     "slots": [
       "kudo-dishes",
-      "kudo-deliver"
+      "kudo-deliver",
+      "kudo-ice"
     ],
     "shop": [
       {
@@ -90,7 +92,8 @@
     "dialogue": "oye",
     "slots": [
       "pump-intake",
-      "pump-log"
+      "pump-log",
+      "pump-parts"
     ],
     "shop": []
   },

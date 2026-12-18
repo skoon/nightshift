@@ -1,0 +1,11 @@
+{
+  "id": "district-03",
+  "name": "District 03 · The Spines",
+  "setting": "The Spines: tall, narrow residential towers packed shoulder to shoulder over deep alleys. Green neon, laundry lines between balconies, long queues for lifts that only run for tenants with a good rating. Talk turns on stairs, lifts, ratings and the long way down.",
+  "moodClock": "heat",
+  "sky": {
+    "top": "#050b08",
+    "horizon": "#12301f",
+    "glow": "#2f6a46"
+  }
+}

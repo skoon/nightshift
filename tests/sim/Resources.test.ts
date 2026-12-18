@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import balance from '../../src/content/district-01/balance.json';
+import balance from '../../src/content/shared/balance.json';
 import { applyDelta, canAfford, poolSize, resolveUpkeep } from '../../src/sim/Resources';
 import type { Balance, Resources } from '../../src/sim/types';
 

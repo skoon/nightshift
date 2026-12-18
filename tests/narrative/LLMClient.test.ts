@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LLMClient, type BarkRequest } from '../../src/narrative/LLMClient';
 
-const REQ: BarkRequest = { mood: 'restless', hour: 22, archetypes: ['vendor', 'kid'], count: 4 };
+const REQ: BarkRequest = { mood: 'restless', hour: 22, archetypes: ['vendor', 'kid'], count: 4, setting: 'the Sump' };
 const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -13,6 +13,13 @@ function client(fetchImpl: (input: RequestInfo | URL, init?: RequestInit) => Pro
 }
 
 describe('LLMClient', () => {
+  it('posts the setting with the mood, hour, archetypes and count', async () => {
+    const { c, fetchSpy } = client(async () => json({ barks: [] }));
+    await c.requestBarks(REQ);
+    const init = fetchSpy.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual({ mood: 'restless', hour: 22, archetypes: ['vendor', 'kid'], count: 4, setting: 'the Sump' });
+  });
+
   it('returns sanitized barks from a valid response', async () => {
     const { c, warnings } = client(async () =>
       json({ barks: [{ archetype: 'vendor', text: '  Fresh skewers!  ' }, { archetype: 'kid', text: 'Race you!' }] }),
@@ -94,6 +101,6 @@ describe('LLMClient', () => {
     await c.requestBarks(sneaky);
     const init = fetchSpy.mock.calls[0]?.[1];
     expect(init?.method).toBe('POST');
-    expect(JSON.parse(init?.body as string)).toEqual({ mood: 'restless', hour: 22, archetypes: ['vendor', 'kid'], count: 4 });
+    expect(JSON.parse(init?.body as string)).toEqual({ mood: 'restless', hour: 22, archetypes: ['vendor', 'kid'], count: 4, setting: 'the Sump' });
   });
 });

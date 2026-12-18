@@ -1,9 +1,9 @@
 // Pure request/response handling for the bark proxy, kept apart from the HTTP server so it can be tested
 // without a network or a key. Run by Node directly, so local imports carry .ts extensions.
-import { ARCHETYPES, MAX_BARKS_PER_REQUEST, MOODS, type BarkRequest, type Mood } from '../src/narrative/barks.ts';
+import { ARCHETYPES, MAX_BARKS_PER_REQUEST, MAX_SETTING_CHARS, MOODS, type BarkRequest, type Mood } from '../src/narrative/barks.ts';
 
 export const MAX_BODY_BYTES = 2048;
-const FIELDS = ['mood', 'hour', 'archetypes', 'count'];
+const FIELDS = ['mood', 'hour', 'archetypes', 'count', 'setting'];
 
 export type Validated = { ok: true; req: BarkRequest } | { ok: false; error: string };
 export type Read = { ok: true; barks: unknown[] } | { ok: false; error: string };
@@ -28,16 +28,18 @@ export function validateRequest(raw: string): Validated {
   if (!Array.isArray(v.archetypes) || v.archetypes.length === 0) return { ok: false, error: 'archetypes must be a non-empty array' };
   const bad = v.archetypes.find((a) => !(ARCHETYPES as readonly unknown[]).includes(a));
   if (bad !== undefined) return { ok: false, error: `unknown archetype "${String(bad)}"` };
-  return { ok: true, req: { mood: v.mood as Mood, hour: v.hour, archetypes: v.archetypes as string[], count: v.count } };
+  if (typeof v.setting !== 'string' || v.setting.length < 1 || v.setting.length > MAX_SETTING_CHARS) return { ok: false, error: `"setting" must be 1–${MAX_SETTING_CHARS} characters` };
+  return { ok: true, req: { mood: v.mood as Mood, hour: v.hour, archetypes: v.archetypes as string[], count: v.count, setting: v.setting } };
 }
 
 export const SYSTEM_PROMPT =
-  'You write ambient street barks for NIGHTSHIFT, a game set in Lantern Sump: a rain-soaked neighborhood built in a drained dry dock below the tide line, ' +
-  'kept dry by pumps a private utility bills by the liter. Barks are one-line things passers-by say or mutter: dry, wry, specific, grounded in the rain, ' +
-  'the pumps, ratings, leases, noodles, the monorail and the sea on the other side of the wall. They are flavor only.';
+  'You write ambient street barks for NIGHTSHIFT, a game set in a drowned, rain-soaked city of utilities, ratings and leases. ' +
+  'Barks are one-line things passers-by say or mutter: dry, wry, specific, and grounded in the place they are said, which each request describes. ' +
+  'They are flavor only.';
 
 export function buildPrompt(req: BarkRequest): string {
   return [
+    `Where: ${req.setting}`,
     `Write ${req.count} barks. Mood on the street: ${req.mood}. Time: ${String(req.hour).padStart(2, '0')}:00.`,
     `Spread them evenly across these speaker archetypes: ${req.archetypes.join(', ')}.`,
     'Each bark is one line, at most 90 characters, no line breaks.',

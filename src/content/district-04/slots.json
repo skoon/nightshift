@@ -1,0 +1,161 @@
+[
+  {
+    "id": "plant-shift",
+    "location": "desal-plant",
+    "label": "Work a shift on Tide's floor",
+    "risk": "standard",
+    "unlockIf": {
+      "flag": "met-tide"
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "parts:+2",
+        "cred": 2,
+        "text": "You keep the membranes clean and the logs dull, and Tide signs two impellers out as 'worn' that aren't. Two cred for the shift and a crate in the corner nobody will count."
+      },
+      "neutral": {
+        "clock": "parts:+1",
+        "text": "Ordinary night. Tide writes one valve off as corroded with the confidence of a man who has never once corroded a valve."
+      },
+      "negative": {
+        "condition": -6,
+        "text": "A membrane housing lets go at pressure and you take the spray across the chest. Salt water in the joints. The plant logs it as a cleaning event."
+      }
+    }
+  },
+  {
+    "id": "plant-skim",
+    "location": "desal-plant",
+    "label": "Skim the brine outfall for scrap",
+    "risk": "dangerous",
+    "unlockIf": {
+      "flag": "met-tide"
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "parts:+2",
+        "cred": 4,
+        "text": "At the outfall the utility dumps what it calls waste. You pull two sealed bearings and a pump seal out of the brine, still in their wrappers. Tide pays four cred and looks very tired."
+      },
+      "neutral": {
+        "clock": "parts:+1",
+        "text": "One coupling, one boot full of brine, one long look from the security lamp."
+      },
+      "negative": {
+        "condition": -12,
+        "clock": "parts:-1",
+        "text": "The outfall pulls harder than it looks. You come out with nothing but salt crust, and the noise brings a guard who confiscates the crate Tide had already filled."
+      }
+    }
+  },
+  {
+    "id": "yard-lift",
+    "location": "holdings-yard",
+    "label": "Lift parts from the Holdings yard",
+    "risk": "dangerous",
+    "unlockIf": {
+      "flag": "met-tide"
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "parts:+3",
+        "text": "Floodlights on a timer, a fence with one bolt missing, and three pallets marked FOR STATION 7 — DEFERRED. You defer them into Tide's van."
+      },
+      "neutral": {
+        "clock": "parts:+1",
+        "text": "You get one crate over the fence before the floodlights come back on and you lie in a puddle of brine pretending to be a puddle of brine."
+      },
+      "negative": {
+        "condition": -10,
+        "clock": "parts:-1",
+        "text": "The yard's dog is a drone and the drone is a dog about it. It chases you to the wall and reports the crate you were carrying, which the utility quietly takes back."
+      }
+    }
+  },
+  {
+    "id": "pans-rake",
+    "location": "evap-pans",
+    "label": "Rake salt in the pans",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 3,
+        "text": "You rake the crust into long white rows and the foreman says your lines are the straightest she's seen from a synth. Three cred."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "Rake, rake, rake. The salt is beautiful and the pay is not. Two cred."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "Salt gets into a servo and you spend the second half of the shift walking like a door with a bad hinge."
+      }
+    }
+  },
+  {
+    "id": "canteen-ladle",
+    "location": "gate-canteen",
+    "label": "Ladle soup at Gate 3",
+    "risk": "safe",
+    "unlockIf": null,
+    "usesPerCycle": 2,
+    "outcomes": {
+      "positive": {
+        "cred": 2,
+        "energy": 1,
+        "text": "Night shift comes in grey and goes out a little less grey. The cook pays two cred and a bowl for the ladler."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "A hundred bowls, a hundred nods. Two cred."
+      },
+      "negative": {
+        "cred": 1,
+        "text": "You knock the pot and lose a third of the soup to the drain. The cook pays one cred and doesn't say anything, which in a canteen is a speech."
+      }
+    }
+  },
+  {
+    "id": "wall-watch",
+    "location": "sea-wall",
+    "label": "Walk the sea wall for cracks",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 4,
+        "text": "You find a hairline crack the utility's sensor missed and log it with the wall office. They pay a finder's fee of four cred and send nobody."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "The wall holds. The sea leans on it, thinks about it, leans again. Two cred for watching."
+      },
+      "negative": {
+        "condition": -6,
+        "text": "A wave tops the wall at the worst moment and puts you on your back on the walkway. The wall office logs it as weather."
+      }
+    }
+  },
+  {
+    "id": "chapel-bell",
+    "location": "fog-chapel",
+    "label": "Ring the fog bell through the night",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "condition": 3,
+        "text": "Every quarter hour, three strokes. Between them the chapel is so quiet you can hear your own fans spin down. You come out feeling repaired in a way the clinic can't bill."
+      },
+      "neutral": {
+        "energy": 1,
+        "text": "You ring the bell. No ships come. An old dockworker sits at the back all night, and thanks you on the way out."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "The rope frays and you spend the night on a ladder in the belfry, splicing it with your teeth and a cable tie."
+      }
+    }
+  }
+]

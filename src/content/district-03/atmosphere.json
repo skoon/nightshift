@@ -1,0 +1,140 @@
+{
+  "base": {
+    "fogColor": "#1f3a2c",
+    "fogDensity": 0.04,
+    "fogHeight": 1.2,
+    "fogFalloff": 0.07,
+    "bloomStrength": 1.25,
+    "vignette": 0.5,
+    "aberration": 0.85,
+    "grain": 0.05,
+    "lift": [
+      0.01,
+      0.04,
+      0.03
+    ],
+    "gamma": [
+      1.02,
+      0.98,
+      1.02
+    ],
+    "gain": [
+      0.95,
+      1.06,
+      0.98
+    ],
+    "saturation": 1.05,
+    "exposure": 1.08
+  },
+  "keyframes": [
+    {
+      "hour": 20,
+      "sky": "#3e6a58",
+      "ground": "#14201a",
+      "grade": {
+        "fogColor": "#2a4a3a",
+        "fogDensity": 0.034,
+        "bloomStrength": 1.1,
+        "exposure": 1.14,
+        "saturation": 1.1,
+        "lift": [
+          0.02,
+          0.045,
+          0.035
+        ],
+        "gain": [
+          0.97,
+          1.06,
+          0.98
+        ]
+      }
+    },
+    {
+      "hour": 23,
+      "sky": "#2e5a4a",
+      "ground": "#0f1a14",
+      "grade": {}
+    },
+    {
+      "hour": 2,
+      "sky": "#1e3e34",
+      "ground": "#0a120e",
+      "grade": {
+        "fogColor": "#16302a",
+        "fogDensity": 0.05,
+        "bloomStrength": 1.4,
+        "exposure": 1.02,
+        "saturation": 1.0,
+        "vignette": 0.56,
+        "lift": [
+          0.008,
+          0.03,
+          0.025
+        ],
+        "gain": [
+          0.93,
+          1.05,
+          1.0
+        ]
+      }
+    },
+    {
+      "hour": 4,
+      "sky": "#1e3e40",
+      "ground": "#0a1212",
+      "grade": {
+        "fogColor": "#163032",
+        "fogDensity": 0.055,
+        "bloomStrength": 1.25,
+        "exposure": 0.98,
+        "saturation": 0.9,
+        "grain": 0.065,
+        "vignette": 0.56,
+        "lift": [
+          0.008,
+          0.025,
+          0.03
+        ],
+        "gamma": [
+          1.0,
+          1.02,
+          1.04
+        ],
+        "gain": [
+          0.93,
+          1.02,
+          1.02
+        ]
+      }
+    },
+    {
+      "hour": 6,
+      "sky": "#4a6e66",
+      "ground": "#18221e",
+      "grade": {
+        "fogColor": "#40605a",
+        "fogDensity": 0.045,
+        "fogHeight": 1.8,
+        "bloomStrength": 0.85,
+        "exposure": 1.12,
+        "saturation": 0.92,
+        "grain": 0.05,
+        "lift": [
+          0.03,
+          0.05,
+          0.045
+        ],
+        "gamma": [
+          1.0,
+          1.01,
+          1.02
+        ],
+        "gain": [
+          0.98,
+          1.02,
+          1.0
+        ]
+      }
+    }
+  ]
+}

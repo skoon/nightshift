@@ -1,0 +1,7 @@
+{
+  "id": "district-01",
+  "name": "District 01 · Lantern Sump",
+  "setting": "Lantern Sump: a rain-soaked neighborhood built in a drained dry dock below the tide line, kept dry by pumps a private utility bills by the liter. Talk turns on the rain, the pumps, ratings, leases, noodles, the monorail and the sea on the other side of the wall.",
+  "moodClock": "heat",
+  "sky": { "top": "#07070f", "horizon": "#231a35", "glow": "#5a2a55" }
+}

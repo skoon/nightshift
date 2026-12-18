@@ -1,0 +1,5 @@
+{
+  "you": { "name": "You", "portrait": "player" },
+  "narrator": { "name": "", "italic": true },
+  "chassis": { "name": "DIAGNOSTIC", "italic": true }
+}

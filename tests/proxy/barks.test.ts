@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BarkRequest } from '../../src/narrative/barks';
 import { BARK_SCHEMA, MAX_BODY_BYTES, buildPrompt, readBarks, validateRequest } from '../../proxy/barks';
 
-const OK: BarkRequest = { mood: 'tense', hour: 23, archetypes: ['vendor', 'kid'], count: 40 };
+const OK: BarkRequest = { mood: 'tense', hour: 23, archetypes: ['vendor', 'kid'], count: 40, setting: 'a cold market under a storage tower' };
 const body = (o: unknown) => JSON.stringify(o);
 
 describe('validateRequest', () => {
@@ -18,6 +18,15 @@ describe('validateRequest', () => {
   it('rejects malformed JSON and non-objects', () => {
     expect(validateRequest('{nope')).toEqual({ ok: false, error: 'body is not JSON' });
     expect(validateRequest('[1]')).toEqual({ ok: false, error: 'body must be an object' });
+  });
+
+  it('rejects a missing, empty or 301-character setting', () => {
+    const err = { ok: false, error: '"setting" must be 1–300 characters' };
+    const { setting: _s, ...noSetting } = OK;
+    expect(validateRequest(body(noSetting))).toEqual(err);
+    expect(validateRequest(body({ ...OK, setting: '' }))).toEqual(err);
+    expect(validateRequest(body({ ...OK, setting: 'x'.repeat(301) }))).toEqual(err);
+    expect(validateRequest(body({ ...OK, setting: 'x'.repeat(300) })).ok).toBe(true);
   });
 
   it('rejects unknown moods', () => {
@@ -50,6 +59,10 @@ describe('buildPrompt', () => {
     expect(p).toContain('40');
     expect(p).toMatch(/JSON/);
     expect(p).toMatch(/barks/);
+  });
+
+  it('puts the setting in the prompt', () => {
+    expect(buildPrompt(OK)).toContain('Where: a cold market under a storage tower');
   });
 
   it('forbids game numbers and mechanics, matching the client sanitizer', () => {

@@ -1,0 +1,11 @@
+{
+  "id": "district-04",
+  "name": "District 04 · Saltworks",
+  "setting": "Saltworks: low industrial sheds and evaporation pans along the sea wall, all owned by Sump Water Holdings. Orange sodium lamps, heavy fog, the smell of brine and diesel. Talk turns on shifts, salt, the sea wall, the utility's yard and who gets the spare parts.",
+  "moodClock": "heat",
+  "sky": {
+    "top": "#0b0806",
+    "horizon": "#3a2414",
+    "glow": "#8a4a1c"
+  }
+}

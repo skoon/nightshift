@@ -43,7 +43,7 @@ export class LLMClient {
       return [];
     }
     this.made++;
-    const body = JSON.stringify({ mood: req.mood, hour: req.hour, archetypes: req.archetypes, count: req.count });
+    const body = JSON.stringify({ mood: req.mood, hour: req.hour, archetypes: req.archetypes, count: req.count, setting: req.setting });
     const abort = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {

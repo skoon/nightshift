@@ -17,4 +17,8 @@ export interface BarkRequest {
   hour: number;
   archetypes: string[];
   count: number;
+  /** Where the barks are said: the district's one-line description. */
+  setting: string;
 }
+
+export const MAX_SETTING_CHARS = 300;

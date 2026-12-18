@@ -1,7 +1,9 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import params from '../../src/content/district-01/district.json';
-import { PLOT_REQUESTS } from '../../src/content/district-01';
+import { districtById, DISTRICTS } from '../../src/content';
 import { generateDistrict, type DistrictParams, type PlotRequest } from '../../src/world/DistrictGen';
+
+const PLOT_REQUESTS = districtById('district-01').plotRequests;
 
 const P = params as DistrictParams;
 const plots: PlotRequest[] = [
@@ -50,6 +52,30 @@ describe('generateDistrict', () => {
     expect(glowOf((k) => k === 'vending')).toEqual([2.5]);
     expect(glowOf((k) => k === 'lamp')).toEqual([1.25]);
     expect(glowOf((k) => k === 'barrier')).toEqual([0.375]);
+  });
+
+  it('every district generates every plot it requests, with the arrival plot reachable', () => {
+    expect(DISTRICTS.length).toBeGreaterThanOrEqual(2);
+    for (const c of DISTRICTS) {
+      const d = generateDistrict(c.params.seed, c.params, c.plotRequests);
+      const ids = new Set(d.plots.map((p) => p.id));
+      for (const r of c.plotRequests) expect(ids.has(r.id), `${c.meta.id}: ${r.id}`).toBe(true);
+      expect(d.plots.some((p) => p.id === c.params.spawnPlot), `${c.meta.id} arrival plot`).toBe(true);
+      expect(d.nav.isWalkable(d.spawn.x, d.spawn.z), `${c.meta.id} arrival walkable`).toBe(true);
+    }
+  });
+
+  it('generates each district in under 400 ms', () => {
+    for (const c of DISTRICTS) {
+      const times = [0, 1, 2].map(() => {
+        const t0 = performance.now();
+        generateDistrict(c.params.seed, c.params, c.plotRequests);
+        return performance.now() - t0;
+      });
+      const median = [...times].sort((a, b) => a - b)[1] as number;
+      genTimes.push(`  ${c.meta.id}: median ${median.toFixed(1)} ms`);
+      expect(median, c.meta.id).toBeLessThan(400);
+    }
   });
 
   it('produces ten distinct districts for ten seeds', () => {

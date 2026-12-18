@@ -92,6 +92,11 @@ describe('minimapModel', () => {
     expect(b?.v).toBeCloseTo(at.v, 10);
   });
 
+  it('marks only the locations it is given', () => {
+    const m = minimapModel(locations.slice(0, 2), plots, [], null, null, 128, MINIMAP_PX);
+    expect(m.markers.map((k) => k.id)).toEqual(['a', 'b']);
+  });
+
   it('labels a known place with its travel key and name', () => {
     const c = model().markers.find((k) => k.id === 'c');
     expect(c).toMatchObject({ known: true, label: '1', name: 'Place C', here: false });

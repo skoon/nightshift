@@ -1,0 +1,26 @@
+{
+  "id": "inspection-arrives",
+  "nodes": {
+    "start": {
+      "speaker": "narrator",
+      "text": "A white van parks across the Cold Market's main aisle and a woman in a white jacket walks the freezer row with a thermometer on a pole, touching each lid like she's taking its pulse.",
+      "onEnter": {
+        "cred": -6,
+        "clock": "cooler:-1",
+        "flags": [
+          "inspected"
+        ]
+      },
+      "route": [
+        {
+          "to": "fine"
+        }
+      ]
+    },
+    "fine": {
+      "speaker": "marrow",
+      "text": "Two shelves condemned and a fine I paid with your wages. Freezer eight is MONITORED now. Get back to the coils. They'll be back, and next time they'll bring a bigger pole.",
+      "end": true
+    }
+  }
+}

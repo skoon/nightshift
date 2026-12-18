@@ -166,5 +166,30 @@
       "neutral": { "cred": 3, "text": "The gig was real but the hours were half of what was posted. The kiosk thanks you for your flexibility." },
       "negative": { "cred": 1, "condition": -4, "text": "You lift something the posting described as light. Your rating goes up a point. Your shoulder goes the other way." }
     }
+  },
+  {
+    "id": "kudo-ice", "location": "kudo-stand", "label": "Carry Marrow's ice to the Counter", "risk": "safe", "unlockIf": { "flag": "marrow-supplying" }, "usesPerCycle": 1,
+    "outcomes": {
+      "positive": { "cred": 4, "text": "The block rides the monorail wrapped in a fish crate and arrives still squared. Kudo sets it in the back and pays four cred, which he calls the delivery fee and Marrow calls the debt." },
+      "neutral": { "cred": 3, "text": "Half the block survives the trip. Kudo weighs it in his hands, says Marrow's father would have charged full price for that, and pays you anyway." },
+      "negative": { "cred": 1, "text": "The block melts through the crate somewhere over the canal. You arrive with a wet crate and a story. Kudo pays one cred for the story." }
+    }
+  },
+  {
+    "id": "vent-lowpower", "location": "the-vent", "label": "Run Sel's low-power cycle", "risk": "safe", "unlockIf": { "flag": "sel-patched" }, "usesPerCycle": 1,
+    "outcomes": {
+      "positive": { "energy": 2, "text": "The cycle runs clean. Your servos idle down one by one like a building switching off its lights, and you wake with the grate warm against your back and two bars more than you lay down with." },
+      "neutral": { "energy": 1, "text": "The cycle runs, mostly. Something in the lease firmware notices and pings you twice an hour, asking if you are still working. You are not. One bar." },
+      "negative": { "condition": -3, "text": "The noodle row's generator coughs all night and keeps knocking you out of the cycle half-parked. You wake with a fault log and a dream about lifts." }
+    }
+  },
+  {
+    "id": "pump-parts", "location": "pump-station", "label": "Fit Tide's parts", "risk": "safe",
+    "unlockIf": { "all": [{ "flag": "tide-shipped" }, { "flag": "met-oye" }, { "not": { "flag": "parts-fitted" } }] },
+    "outcomes": {
+      "positive": { "clock": "intakes:+2", "cred": 2, "flags": ["parts-fitted"], "text": "New impellers in pumps three and five, a motor in six, and every seal greased the way Tide packed it. Oye listens to the station come up through its gears and pays you two cred without looking away from the needles." },
+      "neutral": { "clock": "intakes:+2", "flags": ["parts-fitted"], "text": "The motor fights you for an hour and then goes in all at once. Oye says it was always going to; it just wanted to be asked properly." },
+      "negative": { "clock": "intakes:+2", "energy": -1, "flags": ["parts-fitted"], "text": "You fit everything, but the motor mount is a size off and you rebuild it by hand until the sun is thinking about coming up. It runs. You barely do." }
+    }
   }
 ]

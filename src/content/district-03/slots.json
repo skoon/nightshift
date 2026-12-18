@@ -1,0 +1,158 @@
+[
+  {
+    "id": "sel-relay",
+    "location": "lift-hall",
+    "label": "Rewire a lift's rating relay with Sel",
+    "risk": "standard",
+    "unlockIf": {
+      "flag": "met-sel"
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "lift-access:+2",
+        "text": "You hold the panel, Sel strips the relay that reads tenant ratings, and the lift on the left opens for a man with a two-star rating and a bag of oranges. He doesn't get in. He just stands there, looking at it."
+      },
+      "neutral": {
+        "clock": "lift-access:+1",
+        "text": "One relay bridged, one fried. Sel swears at the fried one in a language that might be firmware."
+      },
+      "negative": {
+        "condition": -5,
+        "text": "The relay was live. Sel said it wouldn't be. Sel says that about a lot of relays."
+      }
+    }
+  },
+  {
+    "id": "lift-shaft",
+    "location": "lift-hall",
+    "label": "Climb the shaft to reset the controller",
+    "risk": "dangerous",
+    "unlockIf": {
+      "flag": "met-sel"
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "lift-access:+3",
+        "text": "Forty floors of ladder in the dark, a controller the size of a fridge, and a reset switch nobody has touched since the building was sold. You touch it. Every lift in the tower sighs."
+      },
+      "neutral": {
+        "clock": "lift-access:+1",
+        "text": "You reach the controller and reset one bank before the maintenance drone notices and you have to climb down faster than you climbed up."
+      },
+      "negative": {
+        "condition": -12,
+        "text": "A counterweight passes you closer than a counterweight should. You don't fall. You hold on hard enough to bend the rung, and the rung bends you back."
+      }
+    }
+  },
+  {
+    "id": "rating-appeal",
+    "location": "rating-office",
+    "label": "Appeal tenants' lift ratings",
+    "risk": "standard",
+    "unlockIf": {
+      "flag": "met-sel"
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "lift-access:+1",
+        "cred": 2,
+        "text": "Twelve appeals, nine upheld, three tenants who can take the lift to their own floors tonight. The office pays a filing bounty it didn't mean to offer."
+      },
+      "neutral": {
+        "clock": "lift-access:+1",
+        "text": "The clerk restores one rating and explains, at length, why the other eleven deserved it."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "You queue for four hours to be told the appeals window closed at three. The window is a window. It is open. Nobody is behind it."
+      }
+    }
+  },
+  {
+    "id": "stack-wash",
+    "location": "noodle-stack",
+    "label": "Rinse cups at the Noodle Stack",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 3,
+        "text": "The stack is a wall of empty cups by midnight and a clean wall by two. The owner pays three cred and a cup with the lid still on."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "Cups, cups, cups. You find a coin in one. It goes back in the tip jar, because you were raised by a firmware licence."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "The hot tap gets stuck open and you spend the shift wrestling it in a cloud of steam. The owner thanks you by not charging for the steam."
+      }
+    }
+  },
+  {
+    "id": "stair-run",
+    "location": "stair-couriers",
+    "label": "Carry a parcel up the stairs",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 5,
+        "text": "Fifty-two floors, one parcel, and a tenant who tips because the lift hasn't let her down in a year. Five cred."
+      },
+      "neutral": {
+        "cred": 3,
+        "text": "Thirty floors, then the parcel turns out to be for the tower next door. Same height. Three cred and a strong opinion about architects."
+      },
+      "negative": {
+        "condition": -5,
+        "cred": 1,
+        "text": "Somebody waxed the landing on floor nineteen. The parcel survives. Your left knee files a complaint."
+      }
+    }
+  },
+  {
+    "id": "garden-sit",
+    "location": "sky-garden",
+    "label": "Tend the tomatoes on the roof",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "condition": 2,
+        "energy": 1,
+        "text": "You water the tins, tie up the vines, and sit for an hour in the only quiet in the Spines. The wind up here sounds like the sea, if the sea were kinder."
+      },
+      "neutral": {
+        "energy": 1,
+        "text": "The tomatoes are doing better than you are. That's fine. Someone should."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "A gull takes the best tomato and most of your patience. You spend the hour rebuilding the net."
+      }
+    }
+  },
+  {
+    "id": "bar-repair",
+    "location": "antenna-bar",
+    "label": "Fix the bar's antenna splice",
+    "risk": "dangerous",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 8,
+        "text": "You splice the antenna feed on a gantry over the alley and the bar's screens come back mid-match. The bartender pays eight cred and the room cheers at the wrong thing."
+      },
+      "neutral": {
+        "cred": 3,
+        "text": "The splice holds, sort of. Half the screens show the match and half show a weather report from a city that drowned years ago. Three cred."
+      },
+      "negative": {
+        "condition": -10,
+        "text": "The feed is carrying more than signal. It goes through your hand and out through a tooth you didn't know you had."
+      }
+    }
+  }
+]

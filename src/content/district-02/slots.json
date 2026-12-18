@@ -1,0 +1,185 @@
+[
+  {
+    "id": "marrow-ice",
+    "location": "marrow-stall",
+    "label": "Cut and carry ice for Marrow",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 2,
+        "clock": "cooler:+1",
+        "text": "You saw the blocks along the score lines Marrow chalked and stack them in the one freezer that never complains. He pays two cred and shows you which coil to kick."
+      },
+      "neutral": {
+        "clock": "cooler:+1",
+        "text": "You carry ice until your hands read as a fault. Marrow pays you in knowledge: which compressor is lying about its temperature, and why."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "A block slips the tongs and shatters across the stones. You spend the hour sweeping ice off the market floor while people step around you as if you were weather."
+      }
+    }
+  },
+  {
+    "id": "marrow-coils",
+    "location": "marrow-stall",
+    "label": "Re-gas the dead freezer coils",
+    "risk": "standard",
+    "unlockIf": {
+      "flag": "met-marrow"
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "cooler:+2",
+        "text": "The coil takes the gas, frosts over in a slow white bloom, and freezer six starts humming in a key Marrow says he hasn't heard since his father ran the bank."
+      },
+      "neutral": {
+        "clock": "cooler:+1",
+        "text": "One coil holds pressure, the other hisses at you like a cat. Marrow writes the hissing one off in chalk. One is a good night."
+      },
+      "negative": {
+        "clock": "inspection:+1",
+        "text": "The line bursts in a cloud of frost that rolls down the aisle and right over the Health Office kiosk. Somebody in a white jacket writes down the time."
+      }
+    }
+  },
+  {
+    "id": "tower-salvage",
+    "location": "cold-tower",
+    "label": "Strip coils from the tower's dead floors",
+    "risk": "dangerous",
+    "unlockIf": {
+      "flag": "met-marrow"
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "cooler:+2",
+        "cred": 4,
+        "text": "Floor eleven is a cathedral of frost. You come down with two good coils, a sack of brass fittings and a fine coat of rime. Marrow pays four for the brass and nothing for the rime."
+      },
+      "neutral": {
+        "clock": "cooler:+1",
+        "text": "Half the floor is already stripped by someone with better tools. You find one coil behind a fallen shelf and carry it down nine flights like a sleeping child."
+      },
+      "negative": {
+        "condition": -12,
+        "clock": "inspection:+1",
+        "text": "The floor gives under a dead freezer and you go with it, one storey, into a room full of ice and an alarm that has been waiting years for someone to trip it. The Health Office hears about it before you get out."
+      }
+    }
+  },
+  {
+    "id": "auction-runner",
+    "location": "fish-auction",
+    "label": "Run crates for the auction floor",
+    "risk": "standard",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "cred": 5,
+        "text": "You learn the shouts by the third crate and the floor boss starts waving you to the good lots. Five cred, paid in coins that smell of brine."
+      },
+      "neutral": {
+        "cred": 3,
+        "text": "Crates in, crates out. A buyer argues with you about a tuna you did not price. Three cred."
+      },
+      "negative": {
+        "condition": -5,
+        "cred": 1,
+        "text": "A pallet slides on the frost and takes your knee with it. The boss pays you one cred for the crates you did carry."
+      }
+    }
+  },
+  {
+    "id": "auction-stamps",
+    "location": "fish-auction",
+    "label": "Lose the bank's paperwork in the auction's",
+    "risk": "standard",
+    "unlockIf": {
+      "flag": "met-marrow"
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "inspection:-2",
+        "text": "The auction clerk stamps everything that crosses the desk, so you put Marrow's complaint file on the desk under forty kilos of mackerel manifests. It is stamped, filed and gone."
+      },
+      "neutral": {
+        "clock": "inspection:-1",
+        "text": "You get one of the three complaints filed as a fish. The other two are still somewhere in the system, with Marrow's name on them."
+      },
+      "negative": {
+        "clock": "inspection:+1",
+        "text": "The clerk reads the page before stamping it. Nobody reads the page. He looks at you, then at the kiosk, then picks up a phone."
+      }
+    }
+  },
+  {
+    "id": "baths-shift",
+    "location": "steam-row",
+    "label": "Work a shift at the baths",
+    "risk": "safe",
+    "unlockIf": null,
+    "usesPerCycle": 2,
+    "outcomes": {
+      "positive": {
+        "cred": 2,
+        "energy": 1,
+        "text": "You hand out towels warmed on the compressor pipes and the steam gets into your joints like an apology. Two cred, and the attendant lets you sit in the hot room after."
+      },
+      "neutral": {
+        "cred": 2,
+        "text": "Towels, mops, towels. The fishers come in blue and go out pink. Two cred."
+      },
+      "negative": {
+        "cred": 1,
+        "text": "Your sensors fog and you mop the same tile for twenty minutes. The attendant pays you one cred out of pity, which she says is the expensive kind."
+      }
+    }
+  },
+  {
+    "id": "frost-tend",
+    "location": "frost-shrine",
+    "label": "Recarve the frost saint",
+    "risk": "safe",
+    "unlockIf": null,
+    "outcomes": {
+      "positive": {
+        "condition": 3,
+        "text": "You take the saint's face down a millimetre with a warm knife and it comes out kinder than it went in. An old woman leaves you a fish head. It is the thought."
+      },
+      "neutral": {
+        "energy": 1,
+        "text": "You sweep the meltwater and replace the candles. Somebody has left a coin and a note: for the cold to stay. You leave both."
+      },
+      "negative": {
+        "energy": -1,
+        "text": "The knife slips and the saint loses an ear. Three pilgrims arrive to watch you fix it. Nobody says anything. Everybody says it."
+      }
+    }
+  },
+  {
+    "id": "kiosk-appeal",
+    "location": "health-kiosk",
+    "label": "Appeal Marrow's violations at the kiosk",
+    "risk": "dangerous",
+    "unlockIf": {
+      "flag": "met-marrow"
+    },
+    "outcomes": {
+      "positive": {
+        "clock": "inspection:-2",
+        "cred": 2,
+        "text": "You find a violation filed against freezer twelve. There is no freezer twelve. The kiosk voids the batch, apologises in a font, and refunds a fee Marrow never paid."
+      },
+      "neutral": {
+        "clock": "inspection:-1",
+        "text": "One violation struck, four upheld, and the kiosk thanks you for your engagement with public health."
+      },
+      "negative": {
+        "condition": -10,
+        "text": "The kiosk asks to scan your chassis for the appeal. The scan doesn't stop when it should. It finds things to fine, and it reads them out loud."
+      }
+    }
+  }
+]

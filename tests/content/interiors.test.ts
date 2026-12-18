@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { INTERIORS, LOCATIONS } from '../../src/content/district-01';
+import { districtById, INTERIORS, LOCATIONS } from '../../src/content';
 import { validateInterior } from '../../src/world/Interior';
 
-describe('district-01 interiors and locations', () => {
-  it('has 12 locations with unique ids and the four interiors from the sketch', () => {
-    expect(LOCATIONS).toHaveLength(12);
-    expect(new Set(LOCATIONS.map((l) => l.id)).size).toBe(12);
-    expect([...INTERIORS.keys()].sort()).toEqual(['clinic', 'laundromat', 'pump', 'rooftop']);
+describe('interiors and locations', () => {
+  it('gives District 01 12 locations with unique ids and the four interiors from the sketch', () => {
+    const d01 = districtById('district-01').locations;
+    expect(d01).toHaveLength(12);
+    expect(new Set(d01.map((l) => l.id)).size).toBe(12);
+    expect(d01.flatMap((l) => (l.interior ? [l.interior] : [])).sort()).toEqual(['clinic', 'laundromat', 'pump', 'rooftop']);
   });
 
   it('validates every interior', () => {

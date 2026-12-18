@@ -1,0 +1,142 @@
+{
+  "archetypes": [
+    "vendor",
+    "courier",
+    "dockworker",
+    "gambler",
+    "tenant",
+    "pilgrim",
+    "kid",
+    "synth"
+  ],
+  "barks": [
+    {
+      "archetype": "vendor",
+      "text": "Mackerel! Cold as a landlord!"
+    },
+    {
+      "archetype": "vendor",
+      "text": "Ice by the kilo, honesty extra."
+    },
+    {
+      "archetype": "vendor",
+      "text": "That one's yesterday's. Today's is under it."
+    },
+    {
+      "archetype": "vendor",
+      "text": "If the freezer stops, the price goes up. Buy now."
+    },
+    {
+      "archetype": "courier",
+      "text": "Insulated bag, and it's still dripping."
+    },
+    {
+      "archetype": "courier",
+      "text": "Three drops to the tower and my fingers stopped answering."
+    },
+    {
+      "archetype": "courier",
+      "text": "The app says it's ten degrees. The app has never been here."
+    },
+    {
+      "archetype": "courier",
+      "text": "Rush order: two hundred kilos of ice, to a fourth floor, no lift."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "Compressor nine's whining again. Hear it?"
+    },
+    {
+      "archetype": "dockworker",
+      "text": "Boats came in light tonight. Sea's tired."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "Don't stand on the drain grates. They steam for a reason."
+    },
+    {
+      "archetype": "dockworker",
+      "text": "Back in my day the tower froze things for free. Then it froze us out."
+    },
+    {
+      "archetype": "gambler",
+      "text": "Bet you a squid the ice holds till dawn."
+    },
+    {
+      "archetype": "gambler",
+      "text": "I had the winning lot. The fish had other plans."
+    },
+    {
+      "archetype": "gambler",
+      "text": "Odds on the inspector: three to one he comes tonight."
+    },
+    {
+      "archetype": "gambler",
+      "text": "Lucky gloves. Haven't won in them. Haven't lost a finger either."
+    },
+    {
+      "archetype": "tenant",
+      "text": "My flat's above the freezers. I sleep in a coat."
+    },
+    {
+      "archetype": "tenant",
+      "text": "Rent went up because the building is 'climate controlled'. It is. Badly."
+    },
+    {
+      "archetype": "tenant",
+      "text": "The Health Office fined my stairwell for being damp. It's a stairwell."
+    },
+    {
+      "archetype": "tenant",
+      "text": "We pass the warm kettle round the floor like a baby."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "Leave a fish head at the frost shrine. For the cold."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "The saint's face changes every winter. That's the point."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "Pray for frost, not for snow. Snow is just weather."
+    },
+    {
+      "archetype": "pilgrim",
+      "text": "She keeps, the saint. Like everything here."
+    },
+    {
+      "archetype": "kid",
+      "text": "I licked the pipe. Don't lick the pipe."
+    },
+    {
+      "archetype": "kid",
+      "text": "Steam Row's free if you say you're somebody's cousin."
+    },
+    {
+      "archetype": "kid",
+      "text": "I found an eye in the ice. A fish eye. Probably."
+    },
+    {
+      "archetype": "kid",
+      "text": "Marrow lets me sit in freezer three when it's hot. It's never hot."
+    },
+    {
+      "archetype": "synth",
+      "text": "Cold's good for the joints. Bad for the battery."
+    },
+    {
+      "archetype": "synth",
+      "text": "My hands read minus four and I'm still on shift."
+    },
+    {
+      "archetype": "synth",
+      "text": "Condensation in the chassis. Again. Again."
+    },
+    {
+      "archetype": "synth",
+      "text": "Running warm in the Cold Market feels like a confession."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "cold-store", "name": "Cold Storage 9", "w": 12, "d": 9, "floor": "metal", "walls": "tiled",
+  "exit": { "x": 10.5, "z": 8.3 },
+  "npcs": [],
+  "props": [
+    { "sprite": "vending", "x": 1, "z": 0.6, "block": [1, 0.8] },
+    { "sprite": "crate", "x": 3, "z": 1, "block": [0.9, 0.9] },
+    { "sprite": "crate", "x": 3.9, "z": 1.1, "block": [0.9, 0.9] },
+    { "sprite": "crate", "x": 9, "z": 1, "block": [0.9, 0.9] },
+    { "sprite": "dumpster", "x": 6.5, "z": 1.2, "block": [1.7, 1] },
+    { "sprite": "barrier", "x": 5, "z": 6 }
+  ],
+  "anchors": [{ "location": "cold-tower", "x": 5, "z": 4 }],
+  "lights": [
+    { "x": 3.5, "y": 2.8, "z": 3, "color": "#cfefff", "radius": 7, "intensity": 1.2 },
+    { "x": 9, "y": 2.8, "z": 6, "color": "#8fd8ff", "radius": 5.5, "intensity": 0.9 }
+  ]
+}

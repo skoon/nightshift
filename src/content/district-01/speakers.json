@@ -1,8 +1,5 @@
 {
-  "you": { "name": "You", "portrait": "player" },
   "kudo": { "name": "Kudo", "portrait": "kudo" },
   "ide": { "name": "Doc Ide", "portrait": "ide" },
-  "oye": { "name": "Oye", "portrait": "oye" },
-  "narrator": { "name": "", "italic": true },
-  "chassis": { "name": "DIAGNOSTIC", "italic": true }
+  "oye": { "name": "Oye", "portrait": "oye" }
 }

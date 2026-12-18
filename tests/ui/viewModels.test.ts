@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import balance from '../../src/content/district-01/balance.json';
+import balance from '../../src/content/shared/balance.json';
 import type { Balance, SimContent, SimSnapshot } from '../../src/sim/types';
 import { formatEffects, hudModel, makeLabels, promptText, slotViewModel, upkeepModel } from '../../src/ui/viewModels';
 

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "brine",
+    "label": "Brine",
+    "summary": "The utility keeps spare pump parts in its Saltworks yard while Pump Station 7 drowns. Tide, a shift lead on the utility's own payroll, is setting them aside to ship to Oye.",
+    "clocks": [
+      "parts"
+    ],
+    "unlockIf": {
+      "flag": "met-tide"
+    },
+    "completeWhen": {
+      "clock": "parts",
+      "min": 6
+    }
+  }
+]

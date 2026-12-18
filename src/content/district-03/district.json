@@ -1,0 +1,58 @@
+{
+  "seed": 307,
+  "sizeM": 128,
+  "cell": 0.5,
+  "avenueWidth": 9,
+  "streetWidth": 6,
+  "alleyWidth": 3,
+  "sidewalk": 1.5,
+  "blockMin": 16,
+  "blockMax": 24,
+  "alleyChance": 0.6,
+  "lotMin": 4,
+  "lotMax": 8,
+  "plazaChance": 0.03,
+  "frontHeight": [
+    18,
+    46
+  ],
+  "occluderHeight": [
+    10,
+    18
+  ],
+  "setbackChance": 0.5,
+  "rooftopChance": 0.6,
+  "litRange": [
+    0.25,
+    0.7
+  ],
+  "spawnPlot": "stair-couriers",
+  "props": {
+    "lampSpacing": 10,
+    "wallSignChance": 0.6,
+    "bladeSignChance": 0.6,
+    "ventChance": 0.35,
+    "acChance": 0.7,
+    "crateChance": 0.3,
+    "trashChance": 0.35,
+    "vendingChance": 0.14,
+    "cableChance": 0.8,
+    "puddleChance": 0.05,
+    "steamChance": 0.02,
+    "pipeChance": 0.25,
+    "bikeChance": 0.12,
+    "dumpsterChance": 0.12,
+    "plantChance": 0.3,
+    "newsboxChance": 0.08,
+    "hydrantChance": 0.12,
+    "signFlickerChance": 0.12,
+    "emissive": {
+      "wallSign": 1.6,
+      "bladeSign": 1.8,
+      "vending": 1.4,
+      "lamp": 1.6,
+      "barrier": 0.6
+    },
+    "brokenSigns": 2
+  }
+}

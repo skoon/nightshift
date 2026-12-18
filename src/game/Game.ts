@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { buildAtlases, type Atlases } from '../art/buildAtlases';
 import { characterFrame, IDLE_FRAMES, WALK_FRAMES } from '../art/characters';
-import { BALANCE, DIALOGUE, FLAGS, INTERIORS, LOCATIONS, PLOT_REQUESTS, SIM_CONTENT, SPEAKERS, STATIC_BARKS } from '../content/district-01';
-import { AmbientPool, moodForHeat } from '../narrative/Ambient';
+import { BALANCE, DIALOGUE, districtById, DISTRICTS, FLAGS, HOME_DISTRICT, INTERIORS, LOCATIONS, SIM_CONTENT, SPEAKERS, type DistrictContent } from '../content';
+import { AmbientPool, BarkSwitch, moodForClock } from '../narrative/Ambient';
 import { LLMClient } from '../narrative/LLMClient';
 import { BarkDirector, BarkLayer } from '../ui/Barks';
 import { Crowd, sidewalkWaypoints, walkerFor } from './Npcs';
-import { ambientForHour, copyGrade, gradeForHour } from './TimeOfDay';
+import { ambientForHour, copyGrade, gradeForHour, type Keyframe } from './TimeOfDay';
 import { weatherForCycle, type Weather } from './Weather';
 import { Rain } from '../render/Rain';
 import { AudioSystem } from '../audio/AudioSystem';
@@ -18,14 +18,13 @@ import { mapModel } from '../ui/screens';
 import { MINIMAP_PX, minimapModel, minimapPixels } from '../ui/minimap';
 import type { TitleChoice } from '../ui/TitleView';
 import { exitPosition } from '../world/Interior';
-import { clearSave, loadGame, saveGame, type SaveV1 } from '../core/SaveGame';
+import { clearSave, loadGame, saveGame, type SaveV2 } from '../core/SaveGame';
 import { DialogueRunner, type DialogueMemory } from '../narrative/DialogueGraph';
 import type { Labels } from '../sim/types';
 import { DialogueView } from '../ui/DialogueView';
 import { EventBus } from '../core/EventBus';
 import type { GameEvents } from '../core/events';
 import { Rng } from '../core/Rng';
-import params from '../content/district-01/district.json';
 import { Loop } from '../core/Loop';
 import { IsoCamera } from '../render/Camera';
 import { FrameDriver } from '../render/FrameDriver';
@@ -36,7 +35,7 @@ import { Renderer } from '../render/Renderer';
 import { shared } from '../render/shaders/common';
 import { Sky } from '../render/Sky';
 import { SpriteBatch } from '../render/SpriteBatch';
-import { generateDistrict, type District, type DistrictParams } from '../world/DistrictGen';
+import { generateDistrict, type District } from '../world/DistrictGen';
 import { DistrictView } from '../world/DistrictView';
 import { buildInterior, DOOR_TRIGGER_M, interiorDoorPoint, type InteriorScene } from '../world/Interior';
 import { Sim } from '../sim/Sim';
@@ -48,7 +47,7 @@ import { hudModel, makeLabels, promptText } from '../ui/viewModels';
 import { facingFromWorldDir, PlayerController, type Facing } from '../world/Player';
 import { Input } from './Input';
 import { exteriorInteractables, interiorInteractables, nearestInteractable, type Interactable } from './Interaction';
-import { SceneManager } from './SceneManager';
+import { SceneManager, type Arrival } from './SceneManager';
 
 const TEXELS_PER_M = 16;
 const PEDESTRIAN_COUNT = 20;
@@ -79,8 +78,9 @@ export class Game {
   readonly lights = new LightPool(8);
   readonly driver: FrameDriver;
   readonly atlases: Atlases;
-  readonly district: District;
-  readonly view: DistrictView;
+  // Set by loadDistrict, which the constructor calls before anything reads them.
+  district!: District;
+  view!: DistrictView;
   readonly player: PlayerController;
   readonly scenes: SceneManager;
   readonly input = new Input(window);
@@ -92,8 +92,8 @@ export class Game {
   private readonly cycleView: CycleView;
   private readonly endView: EndView;
   private readonly mapView: MapView;
-  /** The district never changes during a session, so its mini-map image is drawn once. */
-  private minimapImage: Uint8ClampedArray | null = null;
+  /** Each district's mini-map image, drawn on its first map open. */
+  private readonly minimapImages = new Map<string, Uint8ClampedArray>();
   private readonly dialogueView: DialogueView;
   private readonly labels: Labels = makeLabels(SIM_CONTENT, FLAGS);
   private readonly memory = new Map<string, DialogueMemory>();
@@ -102,7 +102,7 @@ export class Game {
   private runSeed: number;
   private saveDue = false;
   private readonly pendingEvents: string[] = [];
-  private readonly streetTargets: Interactable[];
+  private streetTargets!: Interactable[];
   private readonly roomTargets = new Map<string, Interactable[]>();
   private readonly interiorNames = new Map([...INTERIORS.values()].map((d) => [d.id, d.name]));
   readonly grade: GradeParams = defaultGrade();
@@ -110,13 +110,20 @@ export class Game {
   private readonly interiorScene = new THREE.Scene();
   private readonly interiors = new Map<string, InteriorScene>();
   private readonly roofSky = new Sky(true);
+  private readonly sky = new Sky();
+  private keyframes: readonly Keyframe[] = [];
+  private districtId!: string;
+  private content!: DistrictContent;
   private active: THREE.Scene;
   private readonly actors: SpriteBatch;
   private readonly playerHandle: number;
   private readonly shadowHandle: number;
-  private readonly crowd: Crowd;
+  private crowd!: Crowd;
   private readonly pedHandles: { body: number; shadow: number }[] = [];
-  private readonly barkPool: AmbientPool;
+  private readonly barkClient: LLMClient;
+  /** One pool per district visited, each loaded once per session; all share barkClient's cap of 8. */
+  private readonly barkPools = new Map<string, AmbientPool>();
+  private readonly barks = new BarkSwitch();
   private readonly barkDirector: BarkDirector;
   private readonly barkLayer: BarkLayer;
   private gradeHour: number;
@@ -135,19 +142,22 @@ export class Game {
     window.addEventListener('resize', resize);
     this.driver = new FrameDriver(this.renderer, this.lights, ui);
     this.atlases = buildAtlases();
-    const p = params as DistrictParams;
-    this.district = generateDistrict(p.seed, p, PLOT_REQUESTS);
-    this.view = new DistrictView(this.district, this.atlases, this.cam.backAxis());
-    this.exterior.add(new Sky().mesh, this.view.root);
+    this.exterior.add(this.sky.mesh);
+    const fresh = opts.fresh;
+    const loaded = fresh ? ({ ok: false, error: 'none' } as const) : loadGame();
+    this.runSeed = loaded.ok ? loaded.save.seed : (crypto.getRandomValues(new Uint32Array(1))[0] as number);
+    this.sim = loaded.ok ? Sim.restore(SIM_CONTENT, BALANCE, loaded.save.sim, this.bus) : new Sim(SIM_CONTENT, BALANCE, Rng.fromSeed(this.runSeed), this.bus);
+    this.barkClient = new LLMClient({ endpoint: '/api/barks', fetch: (i, init) => fetch(i, init), timeoutMs: BARK_TIMEOUT_MS });
+    this.barkDirector = new BarkDirector(this.barks, Rng.fromSeed(this.runSeed + 202));
+    const s0 = this.sim.snapshot();
+    this.gradeHour = this.targetHour = s0.hour;
+    this.loadDistrict(loaded.ok ? loaded.save.district : HOME_DISTRICT);
 
     this.actors = new SpriteBatch('actors', this.atlases.sprite, 64, true);
     const frame = this.atlases.sprites.frame(characterFrame('player', 0, 'idle', 0).name);
     const sh = this.atlases.sprites.frame('shadow');
     this.shadowHandle = this.actors.add({ x: 0, y: 0.01, z: 0, frame: sh, widthM: sh.w / TEXELS_PER_M, heightM: sh.h / TEXELS_PER_M, mode: 'ground', emissive: 0, flipX: false, lit: 0 });
     this.playerHandle = this.actors.add({ x: 0, y: 0, z: 0, frame, widthM: frame.w / TEXELS_PER_M, heightM: frame.h / TEXELS_PER_M, mode: 'billboard', emissive: 1, flipX: false, lit: 1 });
-    const d = this.district;
-    const waypoints = sidewalkWaypoints(d.tiles, d.tilesW, d.nav, Rng.fromSeed(p.seed + 101), 80, 6);
-    this.crowd = new Crowd(d.nav, waypoints, Rng.fromSeed(p.seed + 102), Array.from({ length: PEDESTRIAN_COUNT }, (_, i) => walkerFor(i)));
     for (const ped of this.crowd.pedestrians) {
       const f = this.atlases.sprites.frame(characterFrame(ped.look, 0, 'idle', 0).name);
       this.pedHandles.push({
@@ -158,18 +168,12 @@ export class Game {
     this.exterior.add(this.actors.mesh, this.rain.mesh);
     this.active = this.exterior;
 
-    this.player = new PlayerController(this.district.nav, this.cam, this.district.spawn);
-    this.cam.jumpTo(new THREE.Vector3(this.district.spawn.x, 0, this.district.spawn.z));
+    const start = this.arrival();
+    this.player = new PlayerController(this.district.nav, this.cam, start.pos);
+    this.player.teleport(start.pos, start.facing);
+    this.cam.jumpTo(new THREE.Vector3(start.pos.x, 0, start.pos.z));
     this.scenes = new SceneManager(INTERIORS, this.player, this.cam, (to) => this.switchTo(to));
 
-    this.streetTargets = exteriorInteractables(this.district.plots, LOCATIONS);
-    const fresh = opts.fresh;
-    const loaded = fresh ? ({ ok: false, error: 'none' } as const) : loadGame();
-    this.runSeed = loaded.ok ? loaded.save.seed : (crypto.getRandomValues(new Uint32Array(1))[0] as number);
-    this.sim = loaded.ok ? Sim.restore(SIM_CONTENT, BALANCE, loaded.save.sim, this.bus) : new Sim(SIM_CONTENT, BALANCE, Rng.fromSeed(this.runSeed), this.bus);
-    const client = new LLMClient({ endpoint: '/api/barks', fetch: (i, init) => fetch(i, init), timeoutMs: BARK_TIMEOUT_MS });
-    this.barkPool = new AmbientPool(client, STATIC_BARKS.barks, Rng.fromSeed(this.runSeed + 201), STATIC_BARKS.archetypes);
-    this.barkDirector = new BarkDirector(this.barkPool, Rng.fromSeed(this.runSeed + 202));
     this.audio = new AudioSystem(this.bus);
     this.audio.setMuted(opts.muted);
     this.weather = weatherForCycle(this.runSeed, this.sim.snapshot().cycle);
@@ -217,17 +221,10 @@ export class Game {
       // Upkeep fires before the sim steps to the next shift, so name that shift directly
       // rather than reading a snapshot that still shows the old cycle and a past-midnight hour.
       const next = p.cycle + 1;
-      this.barkPool.onCycle(next, BALANCE.clock.shiftStartHour);
+      this.barkPool().onCycle(next, BALANCE.clock.shiftStartHour);
       this.weather = weatherForCycle(this.runSeed, next);
       this.applyWeather();
     });
-    const s0 = this.sim.snapshot();
-    this.gradeHour = this.targetHour = s0.hour;
-    this.applyHour(s0.hour);
-    const heat = s0.clocks.heat;
-    if (!heat) throw new Error('Game: content has no "heat" clock for the bark mood');
-    this.barkPool.onCycle(s0.cycle, s0.hour);
-    this.barkPool.loadDistrict(moodForHeat(heat.value), s0.hour);
     // A filled clock plays the event graph of the same name (brief §4.2), once any open panel closes.
     this.bus.on('sim:clockFilled', (p) => p.event && DIALOGUE.has(p.event) && this.pendingEvents.push(p.event));
     this.hud.update(hudModel(this.sim.snapshot(), SIM_CONTENT, BALANCE));
@@ -244,6 +241,51 @@ export class Game {
 
   start(): void {
     this.loop.start();
+  }
+
+  /**
+   * Makes `id` the district in memory: disposes the old view and its interiors, generates the new
+   * one, and switches the look, crowd, street targets and street chatter. Doesn't move the player.
+   */
+  private loadDistrict(id: string): void {
+    const c = districtById(id);
+    if (this.view) {
+      this.exterior.remove(this.view.root);
+      this.view.dispose();
+    }
+    this.interiorScene.clear();
+    for (const room of this.interiors.values()) room.dispose();
+    this.interiors.clear();
+    this.roomTargets.clear();
+    const p = c.params;
+    this.district = generateDistrict(p.seed, p, c.plotRequests);
+    this.view = new DistrictView(this.district, this.atlases, this.cam.backAxis());
+    this.exterior.add(this.view.root);
+    const d = this.district;
+    const waypoints = sidewalkWaypoints(d.tiles, d.tilesW, d.nav, Rng.fromSeed(p.seed + 101), 80, 6);
+    this.crowd = new Crowd(d.nav, waypoints, Rng.fromSeed(p.seed + 102), Array.from({ length: PEDESTRIAN_COUNT }, (_, i) => walkerFor(i)));
+    this.streetTargets = exteriorInteractables(d.plots, c.locations);
+    this.districtId = id;
+    this.content = c;
+    this.applyLook(c);
+    this.applyHour(this.gradeHour);
+    const s = this.sim.snapshot();
+    this.useBarks(c, s.cycle, s.hour);
+  }
+
+  /** Where travel into the current district lands: the street outside its arrival plot. */
+  private arrival(): Arrival {
+    const plot = this.district.plots.find((pl) => pl.id === this.content.params.spawnPlot);
+    if (!plot) throw new Error(`Game: district "${this.districtId}" has no arrival plot "${this.content.params.spawnPlot}"`);
+    return exitPosition(plot, this.cam);
+  }
+
+  private travelToDistrict(id: string): void {
+    if (id === this.districtId) return;
+    this.scenes.switchDistrict(() => {
+      this.loadDistrict(id);
+      return this.arrival();
+    });
   }
 
   private interior(id: string): InteriorScene {
@@ -322,11 +364,12 @@ export class Game {
     });
   }
 
-  private snapshotSave(): SaveV1 {
+  private snapshotSave(): SaveV2 {
     const memory = new Map(this.memory);
     if (this.runner) memory.set(this.runner.state().graph, this.runner.memory());
     return {
-      version: 1,
+      version: 2,
+      district: this.districtId,
       savedAt: new Date().toISOString(),
       seed: this.runSeed,
       sim: this.sim.serialize(),
@@ -344,7 +387,7 @@ export class Game {
     if (!r.ok) this.hud.toast(r.error, 5000);
   }
 
-  private restore(save: SaveV1): void {
+  private restore(save: SaveV2): void {
     for (const [g, m] of Object.entries(save.memory)) this.memory.set(g, m);
     for (const id of save.discovered) this.discovered.add(id);
     const facing = save.player.facing as Facing;
@@ -422,12 +465,27 @@ export class Game {
   private openMap(): void {
     const here = this.scenes.current === 'exterior' ? null : (LOCATIONS.find((l) => l.interior === this.scenes.current)?.id ?? null);
     const d = this.district;
-    const m = mapModel(LOCATIONS, this.discovered, here);
+    const content = this.content;
+    const m = mapModel(
+      DISTRICTS.map((x) => x.meta),
+      content.meta.id,
+      content.locations,
+      this.discovered,
+      here,
+      new Set(LOCATIONS.map((l) => l.id)),
+    );
     // Indoors the player's position is in room coordinates, so the map highlights the place instead.
     const player = this.scenes.current === 'exterior' ? this.player.pos : null;
-    const mini = minimapModel(LOCATIONS, d.plots, m.places, here, player, d.sizeM, MINIMAP_PX);
-    this.minimapImage ??= minimapPixels(d.tiles, d.tilesW, d.sizeM, MINIMAP_PX);
-    this.mapView.open(m, mini, this.minimapImage, (id) => this.travelTo(id));
+    const mini = minimapModel(content.locations, d.plots, m.places, here, player, d.sizeM, MINIMAP_PX);
+    let image = this.minimapImages.get(this.districtId);
+    if (!image) {
+      image = minimapPixels(d.tiles, d.tilesW, d.sizeM, MINIMAP_PX);
+      this.minimapImages.set(this.districtId, image);
+    }
+    this.mapView.open(m, mini, image, {
+      place: (id) => this.travelTo(id),
+      district: (id) => this.travelToDistrict(id),
+    });
   }
 
   /** Map travel: fade to the street outside the place's door. */
@@ -509,10 +567,40 @@ export class Game {
     this.audio.setAmbience({ rain: this.weather.rain, outdoors });
   }
 
+  /** Switches street chatter to a district's pool, loading it (one request) on the first visit only. */
+  private useBarks(d: DistrictContent, cycle: number, hour: number): void {
+    let pool = this.barkPools.get(d.meta.id);
+    if (!pool) {
+      const seed = this.runSeed + 201 + this.barkPools.size * 1000;
+      pool = new AmbientPool(this.barkClient, d.barks.barks, Rng.fromSeed(seed), d.barks.archetypes, d.meta.setting);
+      this.barkPools.set(d.meta.id, pool);
+      const clock = this.sim.snapshot().clocks[d.meta.moodClock];
+      if (!clock) throw new Error(`Game: district "${d.meta.id}" mood clock "${d.meta.moodClock}" is not in the sim`);
+      pool.onCycle(cycle, hour);
+      pool.loadDistrict(moodForClock(clock.value, clock.segments), hour);
+    }
+    this.barks.use(pool);
+  }
+
+  private barkPool(): AmbientPool {
+    const pool = this.barkPools.get(this.districtId);
+    if (!pool) throw new Error(`Game: no bark pool for "${this.districtId}"`);
+    return pool;
+  }
+
+  /** The district's night look: its time-of-day keyframes and its sky. */
+  private applyLook(d: DistrictContent): void {
+    this.keyframes = d.keyframes;
+    const u = this.sky.uniforms;
+    u.uSkyTop.value.set(d.meta.sky.top);
+    u.uSkyHorizon.value.set(d.meta.sky.horizon);
+    u.uSkyGlow.value.set(d.meta.sky.glow);
+  }
+
   /** Grade, fog and ambient light for an hour of the shift. */
   private applyHour(hour: number): void {
-    copyGrade(gradeForHour(hour), this.grade);
-    const a = ambientForHour(hour);
+    copyGrade(gradeForHour(hour, this.keyframes), this.grade);
+    const a = ambientForHour(hour, this.keyframes);
     shared.uSkyAmbient.value.copy(a.sky);
     shared.uGroundAmbient.value.copy(a.ground);
   }

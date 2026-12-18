@@ -1,0 +1,24 @@
+{
+  "id": "marrow-stocked",
+  "nodes": {
+    "start": {
+      "speaker": "narrator",
+      "text": "Eleven freezers, eleven compressors, one chord. Frost creeps across the lids of the back row and stays there. Somewhere down the aisle a fisher stops arguing to listen.",
+      "onEnter": {
+        "flags": [
+          "marrow-supplying"
+        ]
+      },
+      "route": [
+        {
+          "to": "marrow"
+        }
+      ]
+    },
+    "marrow": {
+      "speaker": "marrow",
+      "text": "I've got more cold than the market can rent. That's never happened. So here's what we do. The broth man under the pylon. Kudo. A block a night goes to him, on my account, and you carry it. My father sold his mother ice for thirty years. Someone in this family should finish the arrangement properly. Tell him it's not charity. Tell him it's a debt. He'll take a debt.",
+      "end": true
+    }
+  }
+}

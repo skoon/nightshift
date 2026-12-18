@@ -1,6 +1,6 @@
 # NIGHTSHIFT
 
-A vertical slice of a cyberpunk survival RPG built around shift cycles. You are a worn-out chassis sleeping behind the vents in District 01, the Lantern Sump. Each shift you roll dice and spend them on work, favors and risks, then pay upkeep at the end. Three story threads run through the district, and one of them, "A Seat at the Counter", can be finished in about half an hour.
+A vertical slice of a cyberpunk survival RPG built around shift cycles. You are a worn-out chassis sleeping behind the vents in District 01, the Lantern Sump. Each shift you roll dice and spend them on work, favors and risks, then pay upkeep at the end. Three story threads run through the district, and one of them, "A Seat at the Counter", can be finished in about half an hour. From the map (M) you can travel to three more districts, Cold Market, The Spines and Saltworks, each with about six places, one person with a short thread, and a payoff back in the Sump.
 
 The renderer is HD-2D: a 480×270 pixel-art frame upscaled with nearest filtering. It is built on Three.js and WebGL2, written in strict TypeScript and bundled with Vite. All art is procedural and all sound is synthesized by a build step.
 
@@ -60,9 +60,12 @@ Each request is billed to your Anthropic Console organization. The proxy never l
 | Path | What |
 |---|---|
 | `src/sim/` | the headless rules (dice, slots, clocks, drives, upkeep), driven by typed events |
-| `src/content/district-01/` | all authored content: locations, slots, clocks, drives, dialogue (validated at build time) |
-| `src/content/district-01/atmosphere.json` | the night's look: a base color grade and the 20:00–06:00 keyframes (fog, bloom, exposure, ambient light) |
-| `src/content/district-01/district.json` | the street layout and props, including neon glow strengths (`props.emissive`) and sign flicker |
+| `src/content/index.ts` | the content registry: loads every `district-*/` folder plus `shared/`, merges their ids into one namespace (a duplicate id fails loudly) and keeps each district's own layout, look, places and barks |
+| `src/content/shared/` | what every district shares: `balance.json` (dice, upkeep, risk bands) and the player, narrator and chassis speakers |
+| `src/content/district-0N/` | one district's authored content: locations, slots, clocks, drives, flags, speakers, interiors, dialogue and barks (validated at build time). 01 Lantern Sump (home), 02 Cold Market, 03 The Spines, 04 Saltworks |
+| `src/content/district-0N/meta.json` | the district's name, the one-line setting the bark proxy is given, the clock that sets its street mood, and its sky colors |
+| `src/content/district-0N/atmosphere.json` | the night's look: a base color grade and the 20:00–06:00 keyframes (fog, bloom, exposure, ambient light) |
+| `src/content/district-0N/district.json` | the street layout and props (seed, lot sizes, heights, neon glow, sign flicker) and `spawnPlot`, where travel arrives |
 | `src/render/`, `src/world/` | the renderer and the procedural district |
 | `src/narrative/`, `src/ui/` | dialogue runner, barks, and the DOM overlay |
 | `src/audio/`, `tools/gen-audio.ts` | the sound system and its synthesizer |

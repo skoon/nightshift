@@ -1,0 +1,8 @@
+[
+  {
+    "id": "parts",
+    "label": "Parts set aside",
+    "segments": 6,
+    "onFill": "parts-shipped"
+  }
+]

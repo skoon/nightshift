@@ -169,7 +169,8 @@
 .panel.map .districts { display: grid; gap: 0.3em; margin: 0.6em 0; }
 .panel.map .district { padding: 0.3em 0.6em; border: 1px solid var(--ink-faint); color: var(--ink-dim); }
 .panel.map .district.current { border-color: var(--cyan); color: #fff; box-shadow: 0 0 8px rgba(56, 231, 255, 0.35); }
-.panel.map .district.closed { opacity: 0.4; border-style: dashed; }
+.panel.map button.district { background: none; font: inherit; text-align: left; cursor: pointer; }
+.panel.map button.district:hover, .panel.map button.district:focus-visible { border-color: var(--cyan); color: #fff; }
 .panel.map .places { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4em; }
 .panel.map .place { text-align: left; }
 .panel.map .place.here { border-color: var(--cyan); }

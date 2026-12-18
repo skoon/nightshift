@@ -1,0 +1,17 @@
+{
+  "id": "sky-garden", "name": "The Hanging Garden", "w": 10, "d": 8, "floor": "tar", "walls": "concrete", "open": true,
+  "exit": { "x": 8.8, "z": 7.2 },
+  "npcs": [],
+  "props": [
+    { "sprite": "plant", "x": 2, "z": 1 },
+    { "sprite": "plant", "x": 3.2, "z": 1 },
+    { "sprite": "plant", "x": 4.4, "z": 1.1 },
+    { "sprite": "plant", "x": 1.2, "z": 3 },
+    { "sprite": "crate", "x": 7.5, "z": 1, "block": [0.9, 0.9] },
+    { "sprite": "ac", "x": 1.2, "z": 6.4, "block": [1.2, 0.8] }
+  ],
+  "anchors": [{ "location": "sky-garden", "x": 5, "z": 4 }],
+  "lights": [
+    { "x": 5, "y": 2.4, "z": 4, "color": "#7dffb0", "radius": 7, "intensity": 0.9 }
+  ]
+}

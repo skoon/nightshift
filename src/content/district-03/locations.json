@@ -1,0 +1,90 @@
+[
+  {
+    "id": "lift-hall",
+    "name": "Tower 4 Lift Hall",
+    "blurb": "Six lift doors, one working, and a queue that has its own weather.",
+    "plot": "door",
+    "interior": "lift-hall",
+    "speaker": "sel",
+    "dialogue": "sel",
+    "slots": [
+      "sel-relay",
+      "lift-shaft"
+    ],
+    "shop": []
+  },
+  {
+    "id": "rating-office",
+    "name": "Tenancy Rating Office",
+    "blurb": "Where your stars are counted, and recounted, and found wanting.",
+    "plot": "door",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "rating-appeal"
+    ],
+    "shop": []
+  },
+  {
+    "id": "noodle-stack",
+    "name": "The Noodle Stack",
+    "blurb": "Cup noodles stacked to the awning, hot water from a tap that never stops.",
+    "plot": "stall",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "stack-wash"
+    ],
+    "shop": [
+      {
+        "id": "cup-noodles",
+        "label": "Cup noodles",
+        "cost": 3,
+        "effects": {
+          "energy": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "stair-couriers",
+    "name": "Stairwell Couriers",
+    "blurb": "Fast legs for hire, for everyone the lifts won't carry.",
+    "plot": "kiosk",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "stair-run"
+    ],
+    "shop": []
+  },
+  {
+    "id": "sky-garden",
+    "name": "The Hanging Garden",
+    "blurb": "Tomatoes in paint tins on a roof nobody owns, forty floors over the alley.",
+    "plot": "door",
+    "interior": "sky-garden",
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "garden-sit"
+    ],
+    "shop": []
+  },
+  {
+    "id": "antenna-bar",
+    "name": "Antenna Bar",
+    "blurb": "A bar wired into the tower's old antenna. Drinks are cheap; repairs are not.",
+    "plot": "door",
+    "interior": null,
+    "speaker": null,
+    "dialogue": null,
+    "slots": [
+      "bar-repair"
+    ],
+    "shop": []
+  }
+]
